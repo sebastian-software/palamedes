@@ -1778,10 +1778,7 @@ function isModuleExportsMember(node: JsAstNode): boolean {
   return prop.type === "Identifier" && prop.name === "exports";
 }
 
-function unwrapTurbopackArrayNode(node: JsAstNode): JsAstNode | undefined {
-  if (node.type === "ArrayExpression") return node;
-  // Strict-mode IIFE table: `(() => { "use strict"; return [...]; })()` or
-  // `(function() { "use strict"; return [...]; })()`.
+function unwrapTurbopackIifeBody(node: JsAstNode): JsAstNode | undefined {
   if (node.type !== "CallExpression") return;
   const args = node.arguments;
   if (!Array.isArray(args) || args.length !== 0) return;
@@ -1811,10 +1808,17 @@ function unwrapTurbopackArrayNode(node: JsAstNode): JsAstNode | undefined {
     }
     return true;
   });
-  if (statements.length !== 1) return;
-  const only = statements[0]!;
-  if (only.type !== "ReturnStatement" || !isAstNode(only.argument)) return;
-  return only.argument.type === "ArrayExpression" ? only.argument : undefined;
+  return statements.length === 1 ? statements[0] : undefined;
+}
+
+function unwrapTurbopackArrayNode(node: JsAstNode): JsAstNode | undefined {
+  if (node.type === "ArrayExpression") return node;
+  // Strict-mode IIFE table: `(() => { "use strict"; return [...]; })()` or
+  // `(function() { "use strict"; return [...]; })()`.
+  const body = unwrapTurbopackIifeBody(node);
+  if (body?.type === "ArrayExpression") return body;
+  if (body?.type !== "ReturnStatement" || !isAstNode(body.argument)) return;
+  return body.argument.type === "ArrayExpression" ? body.argument : undefined;
 }
 
 function extractTurbopackFactoryTableFromArrayNode(
@@ -1898,10 +1902,23 @@ function extractTurbopackModulesFromSource(
   const topLevelTables = new Set<JsAstNode>();
   for (const stmt of program.body as JsAstNode[]) {
     if (stmt.type !== "ExpressionStatement" || !isAstNode(stmt.expression)) continue;
+    // Turbopack can wrap the whole export assignment in a strict-mode arrow
+    // IIFE. Its sole statement runs in the same order as a direct assignment.
+    const callee = stmt.expression.callee;
+    const wrapped =
+      isAstNode(callee) && callee.type === "ArrowFunctionExpression"
+        ? unwrapTurbopackIifeBody(stmt.expression)
+        : undefined;
+    const expression =
+      wrapped?.type === "ExpressionStatement" &&
+      isAstNode(wrapped.expression) &&
+      wrapped.expression.type === "AssignmentExpression"
+        ? wrapped.expression
+        : stmt.expression;
     const exprs =
-      stmt.expression.type === "SequenceExpression" && Array.isArray(stmt.expression.expressions)
-        ? (stmt.expression.expressions as JsAstNode[])
-        : [stmt.expression];
+      expression.type === "SequenceExpression" && Array.isArray(expression.expressions)
+        ? (expression.expressions as JsAstNode[])
+        : [expression];
     for (const expr of exprs) {
       if (
         expr.type === "AssignmentExpression" &&
@@ -3670,6 +3687,14 @@ function verifyReadOnlyTreeAliasInHandler(
     return;
   };
 
+  const routeModuleRefs = new Set(
+    collectLexicalScopeRefs(fnDecl, routeModVar, undefined).map((ref) => ref.node),
+  );
+  const callsRouteModule = (callee: JsAstNode): boolean =>
+    isRouteModuleRenderCall(callee, routeModVar) &&
+    isAstNode(callee.object) &&
+    routeModuleRefs.has(callee.object);
+
   const isVerifiedRenderCall = (
     callNode: JsAstNode,
     callAncestors: readonly JsAstNode[],
@@ -3684,13 +3709,23 @@ function verifyReadOnlyTreeAliasInHandler(
     }
     const argIndex = (callNode.arguments as JsAstNode[]).indexOf(argNode);
     if (argIndex === -1) return false;
-    if (isRouteModuleRenderCall(callNode.callee, routeModVar)) return true;
+    if (callsRouteModule(callNode.callee)) return true;
 
-    const helperName = unwrapIndirectCalleeIdent(callNode.callee);
-    if (!helperName) return false;
-    const helperFn = resolveLexicalHelperFunction(helperName, callAncestors);
+    // Turbopack can inline the render helper at its call site.
+    const callee = callNode.callee;
+    const helperName = unwrapIndirectCalleeIdent(callee);
+    const helperFn =
+      callee.type === "ArrowFunctionExpression"
+        ? callee
+        : helperName && resolveLexicalHelperFunction(helperName, callAncestors);
     if (!helperFn) return false;
-    if (!Array.isArray(helperFn.params) || argIndex >= helperFn.params.length) return false;
+    if (
+      !Array.isArray(helperFn.params) ||
+      !helperFn.params.every((param) => isAstNode(param) && param.type === "Identifier") ||
+      argIndex >= helperFn.params.length
+    ) {
+      return false;
+    }
     const paramNode = helperFn.params[argIndex];
     if (
       !isAstNode(paramNode) ||
@@ -3709,7 +3744,7 @@ function verifyReadOnlyTreeAliasInHandler(
         !pParent ||
         pParent.type !== "CallExpression" ||
         !isAstNode(pParent.callee) ||
-        !isRouteModuleRenderCall(pParent.callee, routeModVar) ||
+        !callsRouteModule(pParent.callee) ||
         !Array.isArray(pParent.arguments) ||
         !(pParent.arguments as JsAstNode[]).includes(pRef.node)
       ) {
@@ -3809,6 +3844,7 @@ function verifyReadOnlyTreeAliasInHandler(
 function verifyEntrypointRuntimeBodyUses(
   fnBody: string,
   treeParam: string,
+  nextAppVar: string,
   routeModVar: string,
   routeModDeclOffset: number,
   interopParam: string,
@@ -3818,7 +3854,32 @@ function verifyEntrypointRuntimeBodyUses(
 
   const statements = program.body as JsAstNode[];
   const finalReturn = statements.at(-1);
-  if (!finalReturn || finalReturn.type !== "ReturnStatement") return false;
+  if (finalReturn?.type !== "ReturnStatement" || !isAstNode(finalReturn.argument)) return false;
+  const returned = finalReturn.argument;
+  if (
+    returned.type !== "ObjectExpression" ||
+    !Array.isArray(returned.properties) ||
+    returned.properties.length !== 3
+  ) {
+    return false;
+  }
+  const nextApp = findObjectPropertyNode(returned, "__next_app__")?.value;
+  const routeModule = findObjectPropertyNode(returned, "routeModule")?.value;
+  const handlerProperty = findObjectPropertyNode(returned, "handler");
+  const handler = handlerProperty?.value;
+  if (
+    !isAstNode(nextApp) ||
+    nextApp.type !== "Identifier" ||
+    nextApp.name !== nextAppVar ||
+    !isAstNode(routeModule) ||
+    routeModule.type !== "Identifier" ||
+    routeModule.name !== routeModVar ||
+    !handlerProperty ||
+    !isAstNode(handler) ||
+    (handler.type !== "Identifier" && handler.type !== "FunctionExpression")
+  ) {
+    return false;
+  }
 
   const fnDeclNames = new Set<string>();
   let routeModDeclarator: JsAstNode | undefined;
@@ -4164,6 +4225,12 @@ function verifyEntrypointRuntimeBodyUses(
       checkNode(stmt, [program], emptyShadowed, "top-level");
     }
   }
+  // Next can inline the handler in the return value instead of declaring it
+  // first. Inspect the same captured bindings in either form.
+  if (handler.type === "FunctionExpression") {
+    currentFnDecl = handler;
+    checkNode(handler, [program, finalReturn, returned, handlerProperty], emptyShadowed, "fn-decl");
+  }
   return ok;
 }
 
@@ -4250,20 +4317,7 @@ function extractVerifiedAppPageModuleIdFromRuntimeFactory(
     return null;
   }
 
-  // Verify the function returns `{ __next_app__: nextAppVar, routeModule: routeModVar, handler: ... }`
-  // and neither `treeParam` nor `routeModVar` is mutated, reassigned, or
-  // indirectly tampered with via calls (such as `Object.assign`).
-  const returnMatch = /return\s*(\{[^{}]*\})\s*;?\s*$/u.exec(fnBody);
-  if (!returnMatch) return null;
-  const returnProps = parseTopLevelObjectProperties(returnMatch[1]!);
-  if (
-    !returnProps ||
-    returnProps.get("__next_app__")?.trim() !== nextAppVar ||
-    returnProps.get("routeModule")?.trim() !== routeModVar ||
-    !identRe.test(returnProps.get("handler")?.trim() ?? "")
-  ) {
-    return null;
-  }
+  // Verify the returned route module and reject mutations of its loader tree.
   const routeModDeclOffset = beforeRouteMod!.length;
   if (hasWriteToIdentifier(fnBody, treeParam)) return null;
   if (hasWriteToIdentifier(fnBody, routeModVar!, routeModDeclOffset)) return null;
@@ -4271,6 +4325,7 @@ function extractVerifiedAppPageModuleIdFromRuntimeFactory(
     !verifyEntrypointRuntimeBodyUses(
       fnBody,
       treeParam,
+      nextAppVar!,
       routeModVar!,
       routeModDeclOffset,
       interopParam,
