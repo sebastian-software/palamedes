@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use ferrocat::{
     CatalogMessageKey, CatalogMode, ConvertCatalogOptions, EffectiveTranslationRef, Header, MsgStr,
-    PoFile, PoItem, SerializeOptions,
+    ParseCatalogOptions, PoFile, PoItem, SerializeOptions,
     collation::{CollationKey, collation_key},
     convert_catalog, machine_translation_hash,
 };
@@ -2152,6 +2152,12 @@ fn validate_icu_native_po_item(item: &PoItem) -> PalamedesResult<()> {
     Ok(())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FclVersion {
+    V1,
+    V2,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum FclOrder {
     LegacyBytewise,
@@ -2179,18 +2185,17 @@ fn fcl_collated_key(item: &PoItem) -> FclCollatedKey {
 
 fn parse_fcl_as_po(content: &str, source_locale: &str, locale: &str) -> PalamedesResult<PoFile> {
     let mut lines = content.lines().enumerate();
-    let (_, header) = lines.next().ok_or_else(|| {
-        ferrocat::ApiError::InvalidArguments(
-            "FCL catalog must start with the `%FCL1` header".to_owned(),
-        )
-    })?;
-    let mut fields = header.split('\t');
-    if fields.next() != Some("%FCL1") {
-        return Err(ferrocat::ApiError::InvalidArguments(
-            "FCL catalog must start with the `%FCL1` header".to_owned(),
-        )
-        .into());
-    }
+    let mut fields = lines.next().map_or("", |(_, header)| header).split('\t');
+    let version = match fields.next() {
+        Some("%FCL1") => FclVersion::V1,
+        Some("%FCL2") => FclVersion::V2,
+        _ => {
+            return Err(ferrocat::ApiError::InvalidArguments(
+                "FCL catalog must start with a `%FCL1` or `%FCL2` header".to_owned(),
+            )
+            .into());
+        }
+    };
     let mut declared_source = None;
     let mut declared_locale = None;
     let mut declared_order = false;
@@ -2199,7 +2204,7 @@ fn parse_fcl_as_po(content: &str, source_locale: &str, locale: &str) -> Palamede
         let (key, raw_value) = tag.split_once('=').ok_or_else(|| {
             ferrocat::ApiError::InvalidArguments(format!("invalid FCL header tag {tag:?}"))
         })?;
-        let value = unescape_fcl(raw_value)?;
+        let value = unescape_fcl(raw_value, version)?;
         match key {
             "source" => declared_source = Some(value),
             "locale" => declared_locale = Some(value),
@@ -2247,6 +2252,15 @@ fn parse_fcl_as_po(content: &str, source_locale: &str, locale: &str) -> Palamede
         ))
         .into());
     }
+    if version == FclVersion::V2 {
+        // Ferrocat owns the FCL2 storage sort order. Keep the raw PO projection
+        // below for patching so opaque flags and translator comments survive.
+        ferrocat::parse_catalog(
+            ParseCatalogOptions::new(content, source_locale)
+                .with_locale(locale)
+                .with_mode(CatalogMode::IcuFcl),
+        )?;
+    }
     let mut po = PoFile {
         headers: vec![Header {
             key: "Language".to_owned(),
@@ -2267,12 +2281,16 @@ fn parse_fcl_as_po(content: &str, source_locale: &str, locale: &str) -> Palamede
             ))
             .into());
         }
-        let item = parse_fcl_item(line).map_err(|error| {
+        let item = parse_fcl_item(line, version).map_err(|error| {
             ferrocat::ApiError::InvalidArguments(format!(
                 "invalid FCL entry on line {}: {error}",
                 line_index + 1
             ))
         })?;
+        if version == FclVersion::V2 {
+            po.items.push(item);
+            continue;
+        }
         if let Some(previous) = po.items.last() {
             let identity_order = (item.msgid.as_str(), item.msgctxt.as_deref())
                 .cmp(&(previous.msgid.as_str(), previous.msgctxt.as_deref()));
@@ -2310,20 +2328,34 @@ fn parse_fcl_as_po(content: &str, source_locale: &str, locale: &str) -> Palamede
     Ok(po)
 }
 
-fn parse_fcl_item(line: &str) -> Result<PoItem, ferrocat::ApiError> {
+fn parse_fcl_item(line: &str, version: FclVersion) -> Result<PoItem, ferrocat::ApiError> {
     let mut fields = line.split('\t');
-    let msgid = unescape_fcl(fields.next().ok_or_else(|| {
-        ferrocat::ApiError::InvalidArguments("FCL entry is missing the id field".to_owned())
-    })?)?;
-    let context = unescape_fcl(fields.next().ok_or_else(|| {
-        ferrocat::ApiError::InvalidArguments("FCL entry is missing the ctxt field".to_owned())
-    })?)?;
-    let target = unescape_fcl(fields.next().ok_or_else(|| {
-        ferrocat::ApiError::InvalidArguments("FCL entry is missing the target field".to_owned())
-    })?)?;
+    let mut field = |name| {
+        fields.next().ok_or_else(|| {
+            ferrocat::ApiError::InvalidArguments(format!("FCL entry is missing the {name} field"))
+        })
+    };
+    let msgid = unescape_fcl(field("id")?, version)?;
+    let raw_context = field("ctxt")?;
+    let msgctxt = match version {
+        FclVersion::V1 => {
+            let context = unescape_fcl(raw_context, version)?;
+            (!context.is_empty()).then_some(context)
+        }
+        FclVersion::V2 if raw_context == "n" => None,
+        FclVersion::V2 => Some(unescape_fcl(
+            raw_context.strip_prefix('s').ok_or_else(|| {
+                ferrocat::ApiError::InvalidArguments(
+                    "invalid FCL2 context marker; expected `n` or `s`".to_owned(),
+                )
+            })?,
+            version,
+        )?),
+    };
+    let target = unescape_fcl(field("target")?, version)?;
     let mut item = PoItem {
         msgid,
-        msgctxt: (!context.is_empty()).then_some(context),
+        msgctxt,
         msgstr: MsgStr::Singular(target),
         ..PoItem::default()
     };
@@ -2345,7 +2377,7 @@ fn parse_fcl_item(line: &str) -> Result<PoItem, ferrocat::ApiError> {
         let (key, raw_value) = tag.split_once('=').ok_or_else(|| {
             ferrocat::ApiError::InvalidArguments(format!("invalid FCL tag {tag:?}"))
         })?;
-        let value = unescape_fcl(raw_value)?;
+        let value = unescape_fcl(raw_value, version)?;
         let rank = match key {
             "r" => 0,
             "c" => 1,
@@ -2411,7 +2443,7 @@ fn validate_fcl_tag_order(
     Ok(())
 }
 
-fn unescape_fcl(value: &str) -> Result<String, ferrocat::ApiError> {
+fn unescape_fcl(value: &str, version: FclVersion) -> Result<String, ferrocat::ApiError> {
     let mut output = String::with_capacity(value.len());
     let mut chars = value.chars();
     while let Some(character) = chars.next() {
@@ -2423,6 +2455,7 @@ fn unescape_fcl(value: &str) -> Result<String, ferrocat::ApiError> {
             Some('\\') => output.push('\\'),
             Some('t') => output.push('\t'),
             Some('n') => output.push('\n'),
+            Some('r') if version == FclVersion::V2 => output.push('\r'),
             Some(other) => {
                 return Err(ferrocat::ApiError::InvalidArguments(format!(
                     "invalid FCL escape `\\{other}`"
@@ -3295,7 +3328,7 @@ mod tests {
                 "en",
                 "de",
                 "declared collated order",
-                true,
+                false,
             ),
             (
                 "%FCL1\tsource=en\tlocale=de\torder=collated\nAlpha\t\tA\nAlpha\t\tB\n",
@@ -3343,6 +3376,40 @@ mod tests {
             "PO and FCL must share the empty source-locale contract"
         );
         assert_eq!(source_catalog_parse_count(), 1);
+    }
+
+    #[test]
+    fn fcl2_candidate_projection_distinguishes_contexts_and_preserves_metadata() {
+        let content = concat!(
+            "%FCL2\tsource=en\tlocale=de\torder=collated\r\n",
+            "Open\tn\tOpen\\rnow\tc=Label\ttc=Translator note\tf=x-custom\r\n",
+            "Open\ts\tEmpty context\r\n",
+        );
+        let format = PalamedesCatalogFormat::Fcl;
+        let po = parse_catalog_as_po(content, "en", "de", format).expect("read FCL2");
+        let [absent, empty] = po.items.as_slice() else {
+            panic!("expected two entries, got {:?}", po.items);
+        };
+        assert_eq!(absent.msgctxt, None);
+        assert_eq!(empty.msgctxt.as_deref(), Some(""));
+        assert_eq!(
+            absent.msgstr,
+            ferrocat::MsgStr::Singular("Open\rnow".to_owned())
+        );
+        assert_eq!(absent.extracted_comments.as_slice(), ["Label"]);
+        assert_eq!(absent.comments.as_slice(), ["Translator note"]);
+        assert_eq!(absent.flags.as_slice(), ["x-custom"]);
+
+        let rendered = super::render_target_catalog_from_po(&po, "en", "de", format, None)
+            .expect("write FCL2 with both contexts");
+        assert_eq!(rendered, content.replace("\r\n", "\n"));
+        for invalid in [
+            content.replace("\tn\t", "\t\t"),
+            content.replace("Open\\rnow", "Open\rnow"),
+            content.replace("Open\ts\t", "Open\tn\t"),
+        ] {
+            assert!(parse_catalog_as_po(&invalid, "en", "de", format).is_err());
+        }
     }
 
     #[test]
@@ -4473,11 +4540,11 @@ mod tests {
 
         let output =
             fs::read_to_string(fixture.path().join("features/de.fcl")).expect("read patched FCL");
-        assert!(output.starts_with("%FCL1"));
-        assert!(output.contains("Hello\t\tHallo"));
-        assert!(output.contains("Open\tverb\tÖffnen"));
+        assert!(output.starts_with("%FCL2"));
+        assert!(output.contains("Hello\tn\tHallo"));
+        assert!(output.contains("Open\tsverb\tÖffnen"));
         assert!(output.contains("\tc=Greeting shown on the home page"));
-        assert!(output.contains("Review me\t\tBitte prüfen"));
+        assert!(output.contains("Review me\tn\tBitte prüfen"));
         assert!(output.contains("\tf=fuzzy\tf=x-custom"));
     }
 

@@ -136,7 +136,7 @@ mod tests {
 
         let converted = fs::read_to_string(&output).expect("read FCL");
         assert_eq!(result.message_count, 1);
-        assert!(converted.starts_with("%FCL1"));
+        assert!(converted.starts_with("%FCL2"));
         assert!(converted.contains("tc=Translator note"));
         assert!(converted.contains("f=fuzzy"));
         assert!(converted.contains("Hallo"));

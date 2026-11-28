@@ -203,8 +203,8 @@ unsupported authored style.
 
 Authored text is literal text. `<Trans>` children, MDX text, and template
 literals in `t`, in descriptors, and in choice branches need no ICU escaping:
-the macros and the extractor quote apostrophes and braces on the way into the
-catalog. `` t`Ada's file` `` stays `Ada's file`, and `` t`Type {name} here` ``
+the macros and the extractor quote apostrophes, braces, and tag-like text on
+the way into the catalog. `` t`Ada's file` `` stays `Ada's file`, and `` t`Type {name} here` ``
 is stored as `Type '{name}' here` and renders `Type {name} here`. Brace groups
 separated only by apostrophes share one quote, with the apostrophe escaped as
 `''` inside it: `` t`Type {a}'{b}` `` is stored as `Type '{a}''{b}'` and renders
@@ -216,13 +216,19 @@ written by hand and nothing is auto-escaped: a descriptor with a
 string-literal `message` — `t({ message: "Hello {name}" }, { name })` — and the
 JSX `message` attribute (`<Trans message="Hello {name}" />`). Choice branch
 string literals such as `plural(count, { other: "# items" })` sit in between:
-apostrophes are text, while braces and `#` stay ICU syntax so a branch can hold
-a nested choice.
+apostrophes and tag-like text are literal, while braces and `#` stay ICU
+syntax so a branch can hold a nested choice.
 
-A literal `<` before a letter, digit, or `/` reads as a rich-text tag, and ICU
-quoting cannot escape it. Extraction and the transform report such text with
-its source location; add a space after `<`, pass the text as a placeholder
-value, or use inline code in MDX.
+For example, `` t`Use <name>` `` and JSX text `Use &lt;name&gt;` both produce
+`Use '<name>'` in the catalog. Write the quoted form directly in raw ICU and
+translations. Unquoted tags such as `<0>text</0>` still refer to rich components.
+A comparison such as `a < b` needs no quoting.
+
+When upgrading from the previous apostrophe rules, review existing raw ICU
+messages and translations with an apostrophe immediately before `<`. Use
+`''` for a literal apostrophe attached to real markup, as in
+`Joneses''<0> file</0>`. Re-extract affected messages and rebuild transformed
+modules and catalog artifacts together so they use the same lookup IDs.
 
 ICU quoting and plural offsets are resolved during compilation. Use authored
 macros, then run extraction and the normal framework build. Compiled renderers

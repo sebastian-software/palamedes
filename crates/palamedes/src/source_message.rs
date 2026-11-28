@@ -17,7 +17,7 @@ use crate::choice::{
     jsx_offset_value, normalize_choice_option_key,
 };
 use crate::error::{PalamedesError, PalamedesResult};
-use crate::icu_text::{escape_icu_apostrophes, escape_icu_literal, parse_runtime_icu};
+use crate::icu_text::{escape_icu_choice_literal, escape_icu_literal, parse_runtime_icu};
 use crate::jsx_entities::decode_jsx_entities;
 use crate::jsx_message::{JsxMessagePart, clean_jsx_text, join_jsx_message_parts};
 use crate::placeholder_name::{expression_name, jsx_expression_name};
@@ -260,9 +260,10 @@ fn lower_choice_branch(
     location: &(impl DiagnosticLocation + ?Sized),
 ) -> PalamedesResult<(String, Vec<SourceValue>)> {
     match value.without_parentheses() {
-        Expression::StringLiteral(literal) => {
-            Ok((escape_icu_apostrophes(literal.value.as_str()), Vec::new()))
-        }
+        Expression::StringLiteral(literal) => Ok((
+            escape_icu_choice_literal(literal.value.as_str()),
+            Vec::new(),
+        )),
         Expression::TemplateLiteral(template) => lower_template(
             template,
             source,
@@ -337,23 +338,17 @@ fn unsupported_choice_branch_at(
 /// generates, or returns `None` when it can.
 ///
 /// Lowering escapes literal text, so every ICU argument in the message should
-/// be a generated value and every rich-text tag a generated component. This
-/// check is the safety net for text the escaping cannot represent, such as a
-/// literal `<` before a letter, which reads as a tag and has no ICU quoting
-/// under the runtime apostrophe policy.
+/// be a generated value and every rich-text tag a generated component.
 pub(crate) fn lowered_message_problem<'a>(
     message: &str,
     values: impl IntoIterator<Item = &'a str>,
     components: impl IntoIterator<Item = &'a str>,
 ) -> Option<String> {
-    const TAG_HINT: &str = "A literal `<` before a letter, digit, or `/` reads as a rich-text tag, and ICU quoting cannot escape it; add a space after `<` or pass the text as a placeholder value (inline code in MDX).";
-
     let parsed = match parse_runtime_icu(message) {
         Ok(parsed) => parsed,
         Err(error) => {
-            let hint = if message.contains('<') { TAG_HINT } else { "" };
             return Some(format!(
-                "the lowered message `{message}` is not valid ICU ({error}). {hint}"
+                "the lowered message `{message}` is not valid ICU ({error})"
             ));
         }
     };
@@ -374,7 +369,7 @@ pub(crate) fn lowered_message_problem<'a>(
         .find(|name| !components.contains(&name.as_str()))
         .map(|tag| {
             format!(
-                "the lowered message `{message}` contains the rich-text tag `<{tag}>`, but the macro supplies no component named `{tag}`. {TAG_HINT}"
+                "the lowered message `{message}` contains the rich-text tag `<{tag}>`, but the macro supplies no component named `{tag}`"
             )
         })
 }
@@ -591,7 +586,7 @@ pub(crate) fn lower_choice_options_from_jsx(
         let (value, option_values) = match attr.value.as_ref() {
             None => return Err(unsupported("missing a value", attr.span.start)),
             Some(JSXAttributeValue::StringLiteral(literal)) => (
-                escape_icu_apostrophes(&decode_jsx_entities(literal.value.as_str())),
+                escape_icu_choice_literal(&decode_jsx_entities(literal.value.as_str())),
                 Vec::new(),
             ),
             Some(JSXAttributeValue::ExpressionContainer(container)) => {
@@ -1469,6 +1464,36 @@ mod literal_text_tests {
     }
 
     #[test]
+    fn tag_like_author_text_uses_the_same_lookup_key_in_extract_and_transform() {
+        for (body, message, text) in [
+            (
+                "<Trans>Use &lt;b&gt; tags</Trans>",
+                "Use '<b>' tags",
+                "Use <b> tags",
+            ),
+            (
+                "t`Wrap <b>text</b>`",
+                "Wrap '<b>'text'</b>'",
+                "Wrap <b>text</b>",
+            ),
+            ("t`Check a < b`", "Check a < b", "Check a < b"),
+            (
+                "<Trans>&lt;b&gt;<strong>real</strong></Trans>",
+                "'<b>'<0>real</0>",
+                "<b><0>real</0>",
+            ),
+        ] {
+            let lowered = lower(body);
+            assert_eq!(lowered, message, "{body}");
+            assert_eq!(rendered(&lowered), text, "{body}");
+        }
+        assert_eq!(
+            lower(r##"plural(count, { one: "<name> #", other: "# <names>" })"##),
+            "{count, plural, one {'<name>' #} other {# '<names>'}}",
+        );
+    }
+
+    #[test]
     fn choice_template_branches_quote_braces_but_keep_the_pound() {
         let lowered = lower("plural(count, { one: `# {item}`, other: `# {items} for ${name}` })");
         assert_eq!(
@@ -1511,17 +1536,6 @@ mod literal_text_tests {
 
     #[test]
     fn rejects_lowered_messages_that_cannot_render() {
-        // `<` cannot be quoted under the runtime apostrophe policy.
-        assert_unrenderable(
-            "<Trans>Use &lt;b&gt; tags</Trans>",
-            "<Trans>",
-            "ICU quoting cannot escape it",
-        );
-        assert_unrenderable(
-            "t`Wrap <b>text</b>`",
-            "t`",
-            "rich-text tag `<b>`, but the macro supplies no component named `b`",
-        );
         // Choice branch string literals keep ICU syntax, so an argument the
         // macro never binds is caught before the runtime throws.
         assert_unrenderable(

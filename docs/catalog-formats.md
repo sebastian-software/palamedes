@@ -61,6 +61,13 @@ catalogs:
 
 That writes `src/locales/en.fcl` and `src/locales/de.fcl`.
 
+Palamedes with Ferrocat 4 reads both FCL1 and FCL2 and writes FCL2. The FCL2
+header is `%FCL2`. Its context field distinguishes an absent context (`n`)
+from a present context (`s` followed by its escaped value), and carriage
+returns are escaped as `\r`. Update any tooling that reads these catalogs
+before regenerating them. Existing FCL1 catalogs can be migrated during the
+next write.
+
 FCL is not NDJSON. The older `ndjson` config value is intentionally rejected;
 use `format: fcl` instead.
 
