@@ -1715,6 +1715,48 @@ module.exports = [
           );
           expect(compiledRouteHasOptionalRootLocale(distDir, manifestPath)).toBe(false);
 
+          // Next 16.5 canary wraps a whole sibling chunk in a strict-mode IIFE.
+          const siblingSource = readFileSync(collidingFilenameChunk, "utf8");
+          writeFileSync(collidingFilenameChunk, `(() => { "use strict"; ${siblingSource} })();`);
+          expect(compiledRouteHasOptionalRootLocale(distDir, manifestPath)).toBe(false);
+          writeFileSync(
+            collidingFilenameChunk,
+            `(() => { "use strict"; if (condition) { ${siblingSource} } })();`,
+          );
+          expect(compiledRouteHasOptionalRootLocale(distDir, manifestPath)).toBeUndefined();
+          writeFileSync(collidingFilenameChunk, siblingSource);
+
+          // Canary can also inline the handler in the runtime's returned object.
+          const runtimeSource = readFileSync(namedRuntimeChunk, "utf8");
+          const inlineHandlerRuntime = runtimeSource.replace(
+            "async function W(){return null} return {__next_app__:U,routeModule:V,handler:W}",
+            "return {__next_app__:U,routeModule:V,handler:async function W(){return null}}",
+          );
+          expect(inlineHandlerRuntime).not.toBe(runtimeSource);
+          writeFileSync(namedRuntimeChunk, inlineHandlerRuntime);
+          expect(compiledRouteHasOptionalRootLocale(distDir, manifestPath)).toBe(false);
+          writeFileSync(
+            namedRuntimeChunk,
+            inlineHandlerRuntime.replace("return null}}", "return (O[0] = 'tampered')}}"),
+          );
+          expect(compiledRouteHasOptionalRootLocale(distDir, manifestPath)).toBeUndefined();
+          const inlineRender =
+            "(async (span, ctx, op) => (op === 'prerender' ? V.prerender(ctx) : V.render(req, res, ctx)).then(track))(span, context, op)";
+          const inlineRenderRuntime = inlineHandlerRuntime.replace(
+            "return null}}",
+            `const component = { tree: O }; const context = { renderOpts: { ComponentMod: component } }; return await ${inlineRender}}}`,
+          );
+          writeFileSync(namedRuntimeChunk, inlineRenderRuntime);
+          expect(compiledRouteHasOptionalRootLocale(distDir, manifestPath)).toBe(false);
+          for (const tampered of [
+            inlineRender.replace("V.prerender(ctx)", "mutate(ctx)"),
+            inlineRender.replace("async (span, ctx, op)", "async (V, ctx, op)"),
+          ]) {
+            writeFileSync(namedRuntimeChunk, inlineRenderRuntime.replace(inlineRender, tampered));
+            expect(compiledRouteHasOptionalRootLocale(distDir, manifestPath)).toBeUndefined();
+          }
+          writeFileSync(namedRuntimeChunk, runtimeSource);
+
           // Shadowed lexical bindings inside nested runtime handlers (for
           // example `tree: c` with an inner `let c = ...` inside `handler`)
           // must not be treated as writes to the outer `tree` parameter, while
