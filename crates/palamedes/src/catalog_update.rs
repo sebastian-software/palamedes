@@ -787,7 +787,9 @@ fn public_parse_result(parsed: ParsedCatalog) -> CatalogParseResult {
                         .collect(),
                     obsolete: message.obsolete.is_some(),
                     translated,
-                    machine: message.machine.map(MachineMetadata::from),
+                    machine: message
+                        .machine
+                        .map(|machine| MachineMetadata::from(*machine)),
                 }
             })
             .collect(),
@@ -1055,7 +1057,7 @@ mod tests {
 
         let output = std::fs::read_to_string(&path).expect("read FCL output");
         assert!(
-            output.starts_with("%FCL1\tsource=en\tlocale=en\torder=collated\n"),
+            output.starts_with("%FCL2\tsource=en\tlocale=en\torder=collated\n"),
             "{output}"
         );
         let parsed = parse_catalog(&CatalogParseRequest {
@@ -1412,7 +1414,7 @@ msgstr "Zebra""#;
 
         assert!(preview.created);
         assert!(preview.updated);
-        assert!(preview.content.starts_with("%FCL1"));
+        assert!(preview.content.starts_with("%FCL2"));
         assert!(!std::path::Path::new(&path).exists());
     }
 

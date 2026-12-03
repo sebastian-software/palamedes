@@ -10,7 +10,7 @@ use crate::choice::{
 };
 use crate::descriptor::{descriptor_property_value, unsupported_macro_syntax};
 use crate::error::{PalamedesError, PalamedesResult};
-use crate::icu_text::escape_icu_apostrophes;
+use crate::icu_text::escape_icu_choice_literal;
 use crate::jsx_message::{JsxMessagePart, join_jsx_message_parts};
 use crate::placeholder_name::expression_name;
 use crate::source::DiagnosticLocation;
@@ -129,9 +129,10 @@ pub(super) fn choice_from_call(
             return Err(invalid_choice_option(macro_name, location, &key));
         };
         let (option, option_values) = match property.value.without_parentheses() {
-            Expression::StringLiteral(literal) => {
-                (escape_icu_apostrophes(literal.value.as_str()), Vec::new())
-            }
+            Expression::StringLiteral(literal) => (
+                escape_icu_choice_literal(literal.value.as_str()),
+                Vec::new(),
+            ),
             Expression::TemplateLiteral(template) => {
                 let (message, values) = lower_template(
                     template,

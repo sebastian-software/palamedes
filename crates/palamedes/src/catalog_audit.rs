@@ -257,21 +257,21 @@ fn add_icu_compatibility_diagnostics(
     // Parse each active source ICU message once per catalog instead of once
     // per target locale. Malformed source messages are reported by Ferrocat's
     // syntax audit and skipped here.
-    let parsed_sources: Vec<(&ferrocat::CatalogMessageKey, ParsedSourceIcu)> = source_catalog
+    let parsed_sources: Vec<(&CatalogMessage, ParsedSourceIcu)> = source_catalog
         .iter()
-        .filter(|(_, source_message)| source_message.obsolete.is_none())
-        .filter_map(|(key, _)| {
-            ParsedSourceIcu::parse(&key.msgid)
+        .filter(|source_message| source_message.obsolete.is_none())
+        .filter_map(|source_message| {
+            ParsedSourceIcu::parse(&source_message.msgid)
                 .ok()
-                .map(|icu| (key, icu))
+                .map(|icu| (source_message, icu))
         })
         .collect();
 
     for (target_locale, target_catalog, target_path) in targets {
         let target_path_display = target_path.to_string_lossy().into_owned();
-        for (key, parsed_source) in &parsed_sources {
+        for (source_message, parsed_source) in &parsed_sources {
             let Some(target_message) = target_catalog
-                .get(key)
+                .get_by_parts(&source_message.msgid, source_message.msgctxt.as_deref())
                 .filter(|message| message.obsolete.is_none())
             else {
                 continue;
@@ -299,8 +299,8 @@ fn add_icu_compatibility_diagnostics(
                     catalog_path: target_path_display.clone(),
                     locale: Some(target_locale.clone()),
                     source_key: Some(CatalogDiagnosticSourceKey {
-                        message: key.msgid.clone(),
-                        context: key.msgctxt.clone(),
+                        message: source_message.msgid.clone(),
+                        context: source_message.msgctxt.clone(),
                     }),
                     name: diagnostic.name,
                     span: None,
@@ -337,13 +337,13 @@ fn add_target_text_diagnostics(
         let Some(path) = paths_by_locale.get(locale) else {
             continue;
         };
-        for (key, source_message) in source.catalog.iter() {
+        for source_message in source.catalog.iter() {
             if source_message.obsolete.is_some() {
                 continue;
             }
             let Some(target_message) = target
                 .catalog
-                .get(key)
+                .get_by_parts(&source_message.msgid, source_message.msgctxt.as_deref())
                 .filter(|message| message.obsolete.is_none())
             else {
                 continue;
@@ -353,7 +353,9 @@ fn add_target_text_diagnostics(
             else {
                 continue;
             };
-            for warning in crate::target_text::check_target_text(&key.msgid, value, checks) {
+            for warning in
+                crate::target_text::check_target_text(&source_message.msgid, value, checks)
+            {
                 result.summary.diagnostics += 1;
                 result.summary.warnings += 1;
                 result.diagnostics.push(CatalogAuditDiagnostic {
@@ -363,8 +365,8 @@ fn add_target_text_diagnostics(
                     catalog_path: path.to_string_lossy().into_owned(),
                     locale: Some(locale.clone()),
                     source_key: Some(CatalogDiagnosticSourceKey {
-                        message: key.msgid.clone(),
-                        context: key.msgctxt.clone(),
+                        message: source_message.msgid.clone(),
+                        context: source_message.msgctxt.clone(),
                     }),
                     name: None,
                     span: Some(warning.span),

@@ -2669,27 +2669,18 @@ const untranslated = "code";
     }
 
     #[test]
-    fn reports_literal_tags_that_icu_cannot_quote() {
-        let result = analyze_mdx(
-            "Intro.\n\nWrap &lt;tag&gt; text.\n",
-            "guide.mdx",
-            MdxOptions::default(),
-        );
-        assert!(result.code.is_none());
-        assert!(result.messages.is_empty());
-        let [diagnostic] = result.diagnostics.as_slice() else {
-            panic!("expected one diagnostic, got {:?}", result.diagnostics);
+    fn quotes_tag_like_mdx_text_with_the_same_lookup_key() {
+        let result = analyze_valid("Wrap &lt;tag&gt; text.\n", MdxOptions::default());
+        let [message] = result.messages.as_slice() else {
+            panic!("expected one message, got {:?}", result.messages);
         };
-        assert_eq!(diagnostic.code, "UnrenderableMessage");
-        assert_eq!((diagnostic.primary.line, diagnostic.primary.column), (3, 1));
-        assert!(
-            diagnostic.message.contains("ICU quoting cannot escape it"),
-            "{}",
-            diagnostic.message
+        assert_eq!(message.message, "Wrap '<tag>' text.");
+        assert!(message.placeholders.is_none());
+        assert_eq!(
+            result.compiled_ids,
+            [compiled_message_key(&message.message, None)]
         );
 
-        // Inline code stays a fixed placeholder, so it is the MDX route for
-        // literal markup.
         assert_eq!(messages("Wrap `<tag>` text.\n"), ["Wrap <0/> text."]);
     }
 

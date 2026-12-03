@@ -137,6 +137,19 @@ describe("formatMessagePattern", () => {
     );
   });
 
+  it("keeps quoted tag-like text literal while parsing unquoted rich text", () => {
+    expect(parseMessagePattern("Use '<name>' and <strong>text</strong>")).toEqual([
+      { type: "text", value: "Use " },
+      { type: "literal", value: "<name>" },
+      { type: "text", value: " and " },
+      { type: "tag", name: "strong", children: [{ type: "text", value: "text" }] },
+    ]);
+    expect(formatMessagePattern("{n, plural, other {'<item>' # '</item>'}}", { n: 5 }, "en")).toBe(
+      "<item> 5 </item>",
+    );
+    expect(formatMessagePattern("x < y and a''< b")).toBe("x < y and a'< b");
+  });
+
   it("renders an apostrophe between literal braces once inside one quote", () => {
     // The extractor and transform emit one quote across both brace groups.
     expect(formatMessagePattern("Type '{a}''{b}' to swap")).toBe("Type {a}'{b} to swap");

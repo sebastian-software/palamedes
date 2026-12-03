@@ -59,7 +59,7 @@ fn replaces_a_separate_existing_output() {
     assert!(
         fs::read_to_string(root.join("messages.fcl"))
             .unwrap()
-            .starts_with("%FCL1")
+            .starts_with("%FCL2")
     );
 }
 
@@ -77,7 +77,10 @@ fn replaces_a_write_only_destination() {
     let result = convert(root, "messages.po", "messages.fcl");
     assert!(result.status.success(), "{result:?}");
     assert_eq!(fs::read(root.join("messages.po")).unwrap(), PO.as_bytes());
+    let mode = fs::metadata(&destination).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o200);
+    fs::set_permissions(&destination, fs::Permissions::from_mode(0o600)).unwrap();
     let output = fs::read_to_string(destination).unwrap();
-    assert!(output.starts_with("%FCL1"));
+    assert!(output.starts_with("%FCL2"));
     assert!(!output.contains("old output"));
 }

@@ -308,8 +308,8 @@ pub fn parse_catalog_for_compile(
         if fuzzy.contains(&message.key()) {
             match &mut message.translation {
                 TranslationShape::Singular { value } => value.clear(),
-                TranslationShape::Plural { translation, .. } => {
-                    translation.values_mut().for_each(String::clear);
+                TranslationShape::Plural(plural) => {
+                    plural.translation.values_mut().for_each(String::clear);
                 }
             }
         }

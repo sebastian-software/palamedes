@@ -2248,6 +2248,7 @@ const rich = <Trans message="Don't wave at {name}" />;
 const authored = t`L'${title} est prêt`;
 const colliding = <Trans>{user.name} vs {team.name}</Trans>;
 const paired = t({ message: "You're {name}, aren't you?" }, { name });
+const quoted = <Trans>Use &lt;name&gt; or <b>real <i>markup</i></b></Trans>;
 "##;
     let scoped_source = scope_macro_test_source(source, "test.tsx");
     let extracted = crate::extract::extract_messages(&scoped_source, "test.tsx")
@@ -2274,6 +2275,7 @@ const paired = t({ message: "You're {name}, aren't you?" }, { name });
             "L''{title} est prêt",
             "{name} vs {name_1}",
             "You're {name}, aren't you?",
+            "Use '<name>' or <0>real <1>markup</1></0>",
         ]
     );
 
@@ -2296,49 +2298,84 @@ const paired = t({ message: "You're {name}, aren't you?" }, { name });
     write_test_catalog(&locale_dir, "en", &source_entries);
     write_test_catalog(&locale_dir, "de", &target_entries);
 
-    let request = CatalogArtifactRequest {
-        config: CatalogArtifactConfig {
-            root_dir: fixture.to_string_lossy().into_owned(),
-            locales: vec!["en".to_owned(), "de".to_owned()],
-            source_locale: "en".to_owned(),
-            fallback_locales: None,
-            pseudo_locale: None,
-            catalogs: vec![CatalogConfig {
-                path: "src/locales/{locale}".to_owned(),
-                format: PalamedesCatalogFormat::Po,
-            }],
-        },
-        resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
+    let config = |format| CatalogArtifactConfig {
+        root_dir: fixture.to_string_lossy().into_owned(),
+        locales: vec!["en".to_owned(), "de".to_owned()],
+        source_locale: "en".to_owned(),
+        fallback_locales: None,
+        pseudo_locale: None,
+        catalogs: vec![CatalogConfig {
+            path: "src/locales/{locale}".to_owned(),
+            format,
+        }],
     };
-    let result = compile_catalog_artifact(&request).expect("catalog artifact");
-
     assert_eq!(transformed.compiled_ids.len(), extracted.len());
-    let available = result.messages.keys().cloned().collect::<BTreeSet<_>>();
-    let unreachable = transformed
-        .compiled_ids
-        .iter()
-        .zip(&extracted)
-        .filter(|(id, _)| !available.contains(*id))
-        .map(|(id, message)| format!("{:?} -> {id}", message.message))
-        .collect::<Vec<_>>();
-    assert!(
-        unreachable.is_empty(),
-        "transform lookup ids missing from the compiled catalog {:?}: {unreachable:?}",
-        available
-    );
+    for format in [PalamedesCatalogFormat::Po, PalamedesCatalogFormat::Fcl] {
+        if format == PalamedesCatalogFormat::Fcl {
+            for locale in ["en", "de"] {
+                let po = fs::read_to_string(locale_dir.join(format!("{locale}.po"))).unwrap();
+                let fcl = crate::convert_catalog_content(
+                    &po,
+                    PalamedesCatalogFormat::Po,
+                    format,
+                    "en",
+                    Some(locale),
+                )
+                .expect("convert quoted catalog to FCL");
+                fs::write(locale_dir.join(format!("{locale}.fcl")), fcl).unwrap();
+            }
+        }
+        let request = CatalogArtifactRequest {
+            config: config(format),
+            resource_path: locale_dir
+                .join(format!("de.{}", format.extension()))
+                .to_string_lossy()
+                .into_owned(),
+        };
+        let result = compile_catalog_artifact(&request).expect("catalog artifact");
+        assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
 
-    // Each translation is actually reachable, not just present as some key.
-    // Keep the expected canonical strings independent of Ferrocat's helper so
-    // a future policy change cannot silently move both sides of this test.
-    let expected_translations = [
-        "DE Don''t greet {name}",
-        "DE Don''t wave at {name}",
-        "DE L''{title} est prêt",
-        "DE {name} vs {name_1}",
-        "DE You''re {name}, aren''t you?",
-    ];
-    for (id, expected) in transformed.compiled_ids.iter().zip(expected_translations) {
-        assert_eq!(result.messages.get(id).map(String::as_str), Some(expected));
+        let available = result.messages.keys().cloned().collect::<BTreeSet<_>>();
+        let unreachable = transformed
+            .compiled_ids
+            .iter()
+            .zip(&extracted)
+            .filter(|(id, _)| !available.contains(*id))
+            .map(|(id, message)| format!("{:?} -> {id}", message.message))
+            .collect::<Vec<_>>();
+        assert!(
+            unreachable.is_empty(),
+            "transform lookup ids missing from the compiled catalog {:?}: {unreachable:?}",
+            available
+        );
+
+        // Each translation is actually reachable, not just present as some key.
+        // Keep the expected canonical strings independent of Ferrocat's helper so
+        // a future policy change cannot silently move both sides of this test.
+        let expected_translations = [
+            "DE Don''t greet {name}",
+            "DE Don''t wave at {name}",
+            "DE L''{title} est prêt",
+            "DE {name} vs {name_1}",
+            "DE You''re {name}, aren''t you?",
+            "DE Use '<name>' or <0>real <1>markup</1></0>",
+        ];
+        for (id, expected) in transformed.compiled_ids.iter().zip(expected_translations) {
+            assert_eq!(result.messages.get(id).map(String::as_str), Some(expected));
+        }
+
+        let audit = crate::audit_catalogs(crate::CatalogAuditRequest {
+            config: config(format),
+            locales: vec!["de".to_owned()],
+            checks: crate::CatalogAuditCheckOptions {
+                icu_syntax: Some(true),
+                icu_compatibility: Some(true),
+                ..Default::default()
+            },
+            metadata: Vec::new(),
+        })
+        .expect("audit quoted catalog");
+        assert!(audit.diagnostics.is_empty(), "{:?}", audit.diagnostics);
     }
 
     // The raw-ICU surfaces resolve through the canonical form of their text ...
