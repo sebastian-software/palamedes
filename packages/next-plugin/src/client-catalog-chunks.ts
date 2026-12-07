@@ -18,10 +18,11 @@ type CatalogMarker = { start: number; end: number; key: string; sidecar: Sidecar
 
 export function* catalogMarkers(source: string, markerKey?: string): Iterable<CatalogMarker> {
   for (const match of source.matchAll(MARKER_PATTERN)) {
-    const [, , key, payload] = match;
+    const key = match[2]!;
+    const payload = match[3]!;
     let decoded: unknown;
     try {
-      decoded = JSON.parse(Buffer.from(payload!, "base64url").toString("utf8"));
+      decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     } catch {
       continue;
     }
@@ -45,12 +46,12 @@ export function* catalogMarkers(source: string, markerKey?: string): Iterable<Ca
       )
         continue;
       const expected = createHmac("sha256", markerKey)
-        .update(key!)
+        .update(key)
         .update(JSON.stringify(sidecar))
         .digest();
       if (!timingSafeEqual(expected, Buffer.from(decoded.signature, "hex"))) continue;
     }
-    yield { start: match.index, end: match.index + match[0].length, key: key!, sidecar };
+    yield { start: match.index, end: match.index + match[0].length, key, sidecar };
   }
 }
 
