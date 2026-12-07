@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -11,12 +12,52 @@ import { createMissingErrorMessage } from "@palamedes/transform";
  * the emitted client chunks and compile each catalog once per locale.
  */
 
-/** `"pmds-next:<key>:<payload>"`, with the key and the base64url payload captured. */
-export const MARKER_PATTERN = /["'`]pmds-next:([0-9a-f]{12}):([\w-]+)["'`]/gu;
+const MARKER_PATTERN = /(["'`])pmds-next:([0-9a-f]{12}):([\w-]+)\1/gu;
+
+type CatalogMarker = { start: number; end: number; key: string; sidecar: Sidecar };
+
+export function* catalogMarkers(source: string, markerKey?: string): Iterable<CatalogMarker> {
+  for (const match of source.matchAll(MARKER_PATTERN)) {
+    const key = match[2]!;
+    const payload = match[3]!;
+    let decoded: unknown;
+    try {
+      decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    } catch {
+      continue;
+    }
+    if (
+      !decoded ||
+      typeof decoded !== "object" ||
+      !("source" in decoded) ||
+      typeof decoded.source !== "string" ||
+      !("ids" in decoded) ||
+      !Array.isArray(decoded.ids) ||
+      !decoded.ids.every((id) => typeof id === "string")
+    ) {
+      continue;
+    }
+    const sidecar = { source: decoded.source, ids: decoded.ids };
+    if (markerKey !== undefined) {
+      if (
+        !("signature" in decoded) ||
+        typeof decoded.signature !== "string" ||
+        !/^[0-9a-f]{64}$/u.test(decoded.signature)
+      )
+        continue;
+      const expected = createHmac("sha256", markerKey)
+        .update(key)
+        .update(JSON.stringify(sidecar))
+        .digest();
+      if (!timingSafeEqual(expected, Buffer.from(decoded.signature, "hex"))) continue;
+    }
+    yield { start: match.index, end: match.index + match[0].length, key, sidecar };
+  }
+}
 
 const RENDERED_CATALOG_IMPORT =
   'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";';
-const RENDERED_CATALOG_EXPORT = "export const messages=__palamedesDefineCompiledCatalog(";
+const RENDERED_CATALOG_EXPORT = "\nexport const messages=__palamedesDefineCompiledCatalog(";
 const RENDERED_CATALOG_SUFFIX = ");export default { messages };";
 
 export type Sidecar = { source: string; ids: string[] };
@@ -40,16 +81,14 @@ export async function listChunks(directory: string): Promise<string[]> {
  * The chunks are the source of truth, so a cached loader result that never
  * ran in this build is still covered.
  */
-export function scanMarkers(chunks: Iterable<[string, string]>): MarkerScan {
+export function scanMarkers(chunks: Iterable<[string, string]>, markerKey?: string): MarkerScan {
   const sidecars = new Map<string, Sidecar>();
   const chunkKeys = new Map<string, string[]>();
   for (const [chunk, source] of chunks) {
     const keys = new Set<string>();
-    for (const [, key, payload] of source.matchAll(MARKER_PATTERN)) {
-      keys.add(key!);
-      if (!sidecars.has(key!)) {
-        sidecars.set(key!, JSON.parse(Buffer.from(payload!, "base64url").toString("utf8")));
-      }
+    for (const { key, sidecar } of catalogMarkers(source, markerKey)) {
+      keys.add(key);
+      sidecars.set(key, sidecar);
     }
     if (keys.size > 0) chunkKeys.set(chunk, [...keys].sort());
   }
@@ -172,11 +211,12 @@ export async function createCatalogCompiler(
  */
 export function splitRenderedCatalog(rendered: string): { declarations: string; literal: string } {
   const trimmed = rendered.trimEnd();
-  const exportIndex = trimmed.lastIndexOf(RENDERED_CATALOG_EXPORT);
+  const exportIndex = trimmed.indexOf(RENDERED_CATALOG_EXPORT);
   if (
     !trimmed.startsWith(RENDERED_CATALOG_IMPORT) ||
     !trimmed.endsWith(RENDERED_CATALOG_SUFFIX) ||
-    exportIndex === -1
+    exportIndex < RENDERED_CATALOG_IMPORT.length ||
+    exportIndex !== trimmed.lastIndexOf(RENDERED_CATALOG_EXPORT)
   ) {
     throw new Error(
       "Palamedes Next client catalogs: the native catalog module shape changed; cannot derive a message asset.",

@@ -184,7 +184,8 @@ and home link; pass trusted `errorHtml` when the host needs a different
 catalog-free document. Here `serverRequestContext` represents the host's
 request-scoped context containing a server-generated nonce; do not derive it
 from an arbitrary client-supplied header. The adapter's `nonce` applies only
-to its own import map and readiness/bootstrap delivery tags. Solid's
+to its own import map and readiness script. The replacement bootstrap is only
+emitted for an entry bearing the same nonce when a nonce is configured. Solid's
 `HydrationScript` and `renderToStream` own framework hydration scripts; pass
 the host request nonce to those Solid APIs as well when the document uses a
 nonce-based CSP. In Start Mode, set `event.nonce` before calling `next()`;

@@ -1,6 +1,6 @@
 "use strict";
 
-const { createHash } = require("node:crypto");
+const { createHash, createHmac } = require("node:crypto");
 const { lstatSync, realpathSync, statSync } = require("node:fs");
 const path = require("node:path");
 const { decode, encode } = require("@jridgewell/sourcemap-codec");
@@ -178,15 +178,17 @@ function selectedMessageImports(config, sourcePath, compiledIds) {
  * selected IDs in the emitted chunk as one string literal, which the
  * post-compile step reads back.
  */
-function clientCatalogMarker(config, sourcePath, compiledIds) {
+function clientCatalogMarker(config, sourcePath, compiledIds, markerKey) {
   if (!config.catalogs.some((catalog) => catalogMatchesSource(config, catalog, sourcePath))) {
     return null;
   }
   const modulePath = relativeModulePath(config.rootDir, sourcePath);
   const key = createHash("sha256").update(modulePath).digest("hex").slice(0, 12);
-  const payload = Buffer.from(JSON.stringify({ source: modulePath, ids: compiledIds })).toString(
-    "base64url",
-  );
+  const selection = { source: modulePath, ids: compiledIds };
+  const signature = markerKey
+    ? createHmac("sha256", markerKey).update(key).update(JSON.stringify(selection)).digest("hex")
+    : undefined;
+  const payload = Buffer.from(JSON.stringify({ ...selection, signature })).toString("base64url");
   return { key, literal: `pmds-next:${key}:${payload}` };
 }
 
@@ -194,8 +196,8 @@ function clientCatalogMarker(config, sourcePath, compiledIds) {
  * Production asset delivery keeps catalog fragments out of the bundler graph
  * and loads one message asset per chunk and locale at runtime.
  */
-function clientAssetBootstrap(config, sourcePath, compiledIds) {
-  const marker = clientCatalogMarker(config, sourcePath, compiledIds);
+function clientAssetBootstrap(config, sourcePath, compiledIds, markerKey) {
+  const marker = clientCatalogMarker(config, sourcePath, compiledIds, markerKey);
   if (!marker) {
     return null;
   }
@@ -222,8 +224,8 @@ ${identifier}_i18n.load(${identifier}_locale, ${identifier}_modules[0].defineCom
  * graph stays free of async modules. The imports are static; import
  * declarations are hoisted wherever they appear in the module.
  */
-function clientPermutationBootstrap(config, sourcePath, compiledIds) {
-  const marker = clientCatalogMarker(config, sourcePath, compiledIds);
+function clientPermutationBootstrap(config, sourcePath, compiledIds, markerKey) {
+  const marker = clientCatalogMarker(config, sourcePath, compiledIds, markerKey);
   if (!marker) {
     return null;
   }
@@ -239,12 +241,12 @@ ${identifier}_initializeClientI18n(
 `;
 }
 
-function clientMessageBootstrap(config, sourcePath, compiledIds, delivery) {
+function clientMessageBootstrap(config, sourcePath, compiledIds, delivery, markerKey) {
   if (delivery === "assets") {
-    return clientAssetBootstrap(config, sourcePath, compiledIds);
+    return clientAssetBootstrap(config, sourcePath, compiledIds, markerKey);
   }
   if (delivery === "permutations") {
-    return clientPermutationBootstrap(config, sourcePath, compiledIds);
+    return clientPermutationBootstrap(config, sourcePath, compiledIds, markerKey);
   }
   const importsByCatalog = selectedMessageImports(config, sourcePath, compiledIds);
   if (!importsByCatalog) {
@@ -647,6 +649,7 @@ module.exports = function palamedesLoader(source, inputSourceMap) {
           this.resourcePath,
           result.compiledIds,
           options.clientCatalogDelivery,
+          options.clientCatalogMarkerKey,
         );
     let code = result.code;
     let sourceMap = this.sourceMap ? (result.map ?? inputSourceMap ?? null) : null;

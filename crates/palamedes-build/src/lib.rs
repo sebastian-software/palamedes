@@ -226,12 +226,33 @@ impl CatalogBuilder {
         contract: &CatalogContract,
         output: &Path,
     ) -> BuildResult<CatalogUpdate> {
+        self.compile_updates_to(contract, |prepared| prepared.write_catalogs(output))
+    }
+
+    /// Compiles language files into a link-free path below a trusted directory.
+    /// This is used by the CLI when the working tree may be untrusted.
+    pub fn compile_updates_contained(
+        self,
+        contract: &CatalogContract,
+        root: &Path,
+        relative_output: &Path,
+    ) -> BuildResult<CatalogUpdate> {
+        self.compile_updates_to(contract, |prepared| {
+            prepared.write_contained_catalogs(root, relative_output)
+        })
+    }
+
+    fn compile_updates_to(
+        self,
+        contract: &CatalogContract,
+        write: impl FnOnce(&catalogs::PreparedCatalogs) -> BuildResult<Vec<PathBuf>>,
+    ) -> BuildResult<CatalogUpdate> {
         contract.validate()?;
         let prepared = catalogs::prepare(&self)?;
         if prepared.contract != *contract {
             return Err(Error::ContractMismatch);
         }
-        let files = prepared.write_catalogs(output)?;
+        let files = write(&prepared)?;
         Ok(CatalogUpdate {
             catalogs: files,
             missing: prepared.missing,

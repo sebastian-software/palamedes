@@ -10,7 +10,7 @@ import { renderCatalogModule } from "@palamedes/core-node";
 import {
   DEFAULT_IO_CONCURRENCY,
   DEFAULT_LOCALE_CONCURRENCY,
-  MARKER_PATTERN,
+  catalogMarkers,
   createCatalogCompiler,
   mapWithConcurrency,
   readChunks,
@@ -97,6 +97,7 @@ export function renderVariants(
   affected: ReadonlySet<string>,
   locale: string,
   messages: ReadonlyMap<string, string>,
+  markerKey?: string,
 ): Map<string, Variant> {
   const variants = new Map<string, Variant>();
   const visiting = new Set<string>();
@@ -111,14 +112,14 @@ export function renderVariants(
     visiting.add(key);
     const chunk = graph.get(key)!;
     const edits: [number, number, string][] = [];
-    for (const match of chunk.source.matchAll(MARKER_PATTERN)) {
-      const expression = messages.get(match[1]!);
+    for (const marker of catalogMarkers(chunk.source, markerKey)) {
+      const expression = messages.get(marker.key);
       if (expression === undefined) {
         throw new Error(
-          `Palamedes client catalog permutations: no "${locale}" messages were compiled for module key ${match[1]} in ${key}.`,
+          `Palamedes client catalog permutations: no "${locale}" messages were compiled for module key ${marker.key} in ${key}.`,
         );
       }
-      edits.push([match.index, match.index + match[0].length, expression]);
+      edits.push([marker.start, marker.end, expression]);
     }
     for (const match of chunk.source.matchAll(CHUNK_LITERAL_PATTERN)) {
       if (!affected.has(match[1]!)) continue;
@@ -6465,6 +6466,7 @@ export type EmitClientCatalogPermutationsOptions = {
   projectRoot: string;
   configPath?: string;
   failOnMissing: boolean;
+  markerKey?: string;
 };
 
 export type ClientCatalogPermutationReport = {
@@ -6491,7 +6493,7 @@ export async function emitClientCatalogPermutations(
   const chunksDir = path.join(distDir, "static", "chunks");
   const toKey = (file: string) => path.relative(distDir, file).split(path.sep).join("/");
   const sources = await readChunks(chunksDir);
-  const { sidecars, chunkKeys } = scanMarkers(sources);
+  const { sidecars, chunkKeys } = scanMarkers(sources, options.markerKey);
   const known = new Set([...sources.keys()].map(toKey));
   const graph: ChunkGraph = new Map(
     [...sources].map(([file, source]) => [
@@ -6528,7 +6530,7 @@ export async function emitClientCatalogPermutations(
       const expressions = new Map(
         [...compiled].map(([key, messages]) => [key, inlineMessageExpression(messages)]),
       );
-      const rendered = [...renderVariants(graph, affected, locale, expressions)];
+      const rendered = [...renderVariants(graph, affected, locale, expressions, options.markerKey)];
       await mapWithConcurrency(rendered, DEFAULT_IO_CONCURRENCY, ([, variant]) =>
         writeFile(path.join(distDir, variant.path), variant.body),
       );

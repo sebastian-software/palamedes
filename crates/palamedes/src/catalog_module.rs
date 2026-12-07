@@ -57,7 +57,7 @@ pub fn render_catalog_module(
     }
 
     Ok(format!(
-        "import{{defineCompiledCatalog as __palamedesDefineCompiledCatalog}}from\"@palamedes/core/compiled\";{}export const messages=__palamedesDefineCompiledCatalog({{{}}});export default {{ messages }};",
+        "import{{defineCompiledCatalog as __palamedesDefineCompiledCatalog}}from\"@palamedes/core/compiled\";{}\nexport const messages=__palamedesDefineCompiledCatalog({{{}}});export default {{ messages }};",
         renderer.declarations,
         entries.join(",")
     ))

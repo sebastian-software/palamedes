@@ -33,7 +33,7 @@ describe("catalog loader helpers", () => {
 
   it("renders catalog modules consistently", () => {
     expect(renderCatalogModule({ greeting: "Hallo" })).toBe(
-      'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";export const messages=__palamedesDefineCompiledCatalog({["greeting"]:"Hallo"});export default { messages };',
+      'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";\nexport const messages=__palamedesDefineCompiledCatalog({["greeting"]:"Hallo"});export default { messages };',
     );
   });
 
@@ -53,7 +53,7 @@ describe("catalog loader helpers", () => {
         inbox: "{count, plural, one {# Nachricht} other {# Nachrichten}}",
       }),
     ).toBe(
-      'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";const __pb0=(v,r,p)=>r.join(r.pound(p)," Nachricht");const __pb1=(v,r,p)=>r.join(r.pound(p)," Nachrichten");const __pc0={["one"]:__pb0,["other"]:__pb1};const __pm0=(v,r)=>r.plural(v,"count",0,"plural",__pc0);export const messages=__palamedesDefineCompiledCatalog({["inbox"]:__pm0});export default { messages };',
+      'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";const __pb0=(v,r,p)=>r.join(r.pound(p)," Nachricht");const __pb1=(v,r,p)=>r.join(r.pound(p)," Nachrichten");const __pc0={["one"]:__pb0,["other"]:__pb1};const __pm0=(v,r)=>r.plural(v,"count",0,"plural",__pc0);\nexport const messages=__palamedesDefineCompiledCatalog({["inbox"]:__pm0});export default { messages };',
     );
   });
 

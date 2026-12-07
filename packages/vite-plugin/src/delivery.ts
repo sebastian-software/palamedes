@@ -222,7 +222,11 @@ export function createViteCatalogDelivery(options: ViteCatalogDeliveryOptions): 
               const errorHtml =
                 transformOptions.errorHtml ??
                 '<main role="alert" data-palamedes-catalog-error><h1>This page is temporarily unavailable.</h1><p>Reload the page to try again.</p><a href="" target="_self">Reload page</a> <a href="/" target="_self">Go home</a></main>';
-              const preloads = binding ? modulePreloads(head, binding) : [];
+              const document = parse(head, { sourceCodeLocationInfo: true }) as StaticNode;
+              const htmlElement = document.childNodes?.find((node) => node.tagName === "html");
+              const headElement = htmlElement?.childNodes?.find((node) => node.tagName === "head");
+              const headChildren = headElement?.childNodes ?? [];
+              const preloads = binding ? modulePreloads(headChildren, binding) : [];
               // React Router imports initial routes before executing entry.client.
               // This independent module observes the same dependency promises and can
               // show ordinary host error markup even when that entry never executes.
@@ -238,18 +242,18 @@ export function createViteCatalogDelivery(options: ViteCatalogDeliveryOptions): 
               // the locale import map exists. They resolve as `/#pmds/...` and make
               // the browser request HTML as a JavaScript module. Replace them with
               // the locale-bound asset preloads generated above.
-              let sanitizedHead = head.replace(
-                /<link\b[^>]*\brel=["']modulepreload["'][^>]*\bhref=["'][^"']*#pmds\/[^"]+["'][^>]*>\s*/giu,
-                "",
-              );
               const htmlAttributes = {
                 ...transformOptions.htmlAttributes,
                 ...(transformOptions.lang === undefined ? {} : { lang: transformOptions.lang }),
               };
-              if (Object.keys(htmlAttributes).length > 0) {
-                sanitizedHead = setHtmlAttributes(sanitizedHead, htmlAttributes);
-              }
-              output = `${sanitizedHead.replace(/<head\b[^>]*>/iu, (tag) => `${tag}${importMap}`)}${probe}${links}${tail}`;
+              const rewritten = rewriteDocumentHead(
+                head,
+                htmlElement,
+                headElement,
+                htmlAttributes,
+                importMap,
+              );
+              output = `${rewritten}${probe}${links}${tail}`;
               passthrough = true;
               buffered = "";
             } else if (
@@ -625,35 +629,58 @@ function escapeAttribute(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }
 
-/** Replace or add attributes of the document's `<html>` start tag. */
-function setHtmlAttributes(head: string, attributes: Readonly<Record<string, string>>): string {
-  return head.replace(/<html(?=[\s/>])[^>]*>/iu, (tag) => {
-    let result = tag;
+/** Edit source ranges from the tokenizer, preserving all other document bytes. */
+function rewriteDocumentHead(
+  head: string,
+  htmlElement: StaticNode | undefined,
+  headElement: StaticNode | undefined,
+  attributes: Readonly<Record<string, string>>,
+  importMap: string,
+): string {
+  const edits: { start: number; end: number; value: string }[] = [];
+  const htmlTag = htmlElement?.sourceCodeLocation?.startTag;
+  if (htmlTag) {
     for (const [name, value] of Object.entries(attributes)) {
-      const attribute = ` ${name}="${escapeAttribute(value)}"`;
-      // The leading whitespace keeps `xml:lang` and `data-lang` apart from `lang`.
-      const existing = new RegExp(
-        `\\s${name}(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'=<>\`]+))?(?=[\\s/>])`,
-        "iu",
-      );
-      result = existing.test(result)
-        ? result.replace(existing, () => attribute)
-        : result.replace(/^<html/iu, () => `<html${attribute}`);
+      const existing = htmlTag.attrs?.[name.toLowerCase()];
+      const start = existing?.startOffset ?? htmlTag.startOffset + "<html".length;
+      const end = existing?.endOffset ?? start;
+      const attribute = `${existing ? "" : " "}${name}="${escapeAttribute(value)}"`;
+      edits.push({ start, end, value: attribute });
     }
-    return result;
-  });
+  }
+  const headOpen = headElement?.sourceCodeLocation?.startTag?.endOffset;
+  if (headOpen !== undefined) edits.push({ start: headOpen, end: headOpen, value: importMap });
+  for (const node of headElement?.childNodes ?? []) {
+    const location = node.sourceCodeLocation;
+    if (
+      location &&
+      node.tagName === "link" &&
+      htmlAttribute(node, "rel")?.toLowerCase() === "modulepreload" &&
+      htmlAttribute(node, "href")?.includes("#pmds/")
+    ) {
+      edits.push({ start: location.startOffset, end: location.endOffset, value: "" });
+    }
+  }
+  let output = head;
+  for (const { start, end, value } of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
+    output = output.slice(0, start) + value + output.slice(end);
+  }
+  return output;
 }
 
-function modulePreloads(head: string, binding: ViteCatalogBinding): string[] {
+function htmlAttribute(node: StaticNode, name: string): string | undefined {
+  return node.attrs?.find((attribute) => attribute.name === name)?.value;
+}
+
+function modulePreloads(head: StaticNode[], binding: ViteCatalogBinding): string[] {
   const preloads = new Set<string>();
-  for (const match of head.matchAll(/<(?:link|script)\b[^>]*>/giu)) {
-    const tag = match[0];
-    const isModulePreload =
-      /\brel=["']modulepreload["']/iu.test(tag) ||
-      (/\btype=["']module["']/iu.test(tag) && /\bsrc=["'][^"']+["']/iu.test(tag));
-    if (!isModulePreload) continue;
+  for (const node of head) {
     const href =
-      tag.match(/\bhref=["']([^"']+)["']/iu)?.[1] ?? tag.match(/\bsrc=["']([^"']+)["']/iu)?.[1];
+      node.tagName === "link" && htmlAttribute(node, "rel")?.toLowerCase() === "modulepreload"
+        ? htmlAttribute(node, "href")
+        : node.tagName === "script" && htmlAttribute(node, "type")?.toLowerCase() === "module"
+          ? htmlAttribute(node, "src")
+          : undefined;
     if (!href) continue;
     const key = assetKey(href);
     if (!Object.hasOwn(binding.chunkImports, key)) continue;
@@ -729,7 +756,11 @@ type StaticNode = {
   sourceCodeLocation?: {
     startOffset: number;
     endOffset: number;
-    startTag?: { endOffset: number };
+    startTag?: {
+      startOffset: number;
+      endOffset: number;
+      attrs?: Record<string, { startOffset: number; endOffset: number }>;
+    };
     endTag?: { startOffset: number };
   };
 };
@@ -837,6 +868,7 @@ function transformStaticViteDocument(
     throw new Error("Static locale policy must be a local JavaScript module.");
   const manifest = delivery.readManifest();
   if (!manifest) throw new Error("Static catalog delivery requires a production manifest.");
+  const moduleNodes = [...preloads, ...scripts];
   const maps: Record<string, { imports: Readonly<Record<string, string>> }> = Object.create(null);
   const probes: Record<string, string[]> = Object.create(null);
   for (const locale of manifest.locales) {
@@ -870,7 +902,7 @@ function transformStaticViteDocument(
     )
       throw new Error("Static catalog import map has an invalid binding.");
     maps[locale] = { imports: binding.imports };
-    probes[locale] = modulePreloads(input.html, binding);
+    probes[locale] = modulePreloads(moduleNodes, binding);
     cspHashes.push(staticHash(JSON.stringify(maps[locale])));
   }
   const localeExpr =

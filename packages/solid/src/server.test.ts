@@ -59,7 +59,7 @@ async function transformDocument(
 
 describe("createSolidCatalogDeliveryMiddleware", () => {
   it("injects active-locale delivery before the deferred Solid entry", async () => {
-    const html = `<!doctype html><html><head><script>const greeting = "Grüße 😀";</script><script type="module" src="${SOLID_CLIENT_ENTRY}"></script></head><body></body></html>`;
+    const html = `<!doctype html><html><head><script>const greeting = "Grüße 😀";</script><script type="module" nonce="solid-test" src="${SOLID_CLIENT_ENTRY}"></script></head><body></body></html>`;
     const output = await transformDocument(html, "solid-test");
 
     expect(output).toContain('type="importmap" nonce="solid-test"');
@@ -93,7 +93,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
 
   it("keeps long tags, Unicode boundaries, and the real nonce attribute intact", async () => {
     const attributes = "x".repeat(1200);
-    const html = `<html lang="de"><head><script data-nonce="not-a-csp-nonce" nonce = "existing">${"x".repeat(800)}😀</script><script data-padding="${attributes}">const marker = "😀";</script><script type = "module" src = "${SOLID_CLIENT_ENTRY}"></script></head><body></body></html>`;
+    const html = `<html lang="de"><head><script data-nonce="not-a-csp-nonce" nonce = "existing">${"x".repeat(800)}😀</script><script data-padding="${attributes}">const marker = "😀";</script><script type = "module" nonce="solid-test" src = "${SOLID_CLIENT_ENTRY}"></script></head><body></body></html>`;
     const output = await transformDocument(html, "solid-test", 1);
 
     expect(output).toContain('<html lang="de">');
@@ -190,7 +190,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
 
   it("gates the generated Solid entry beneath a custom Vite base", async () => {
     const html =
-      '<html><head><script type="module" src="/custom/base/assets/virtual_solid-ssr-entry-client-abc123.js"></script></head><body></body></html>';
+      '<html><head><script type="module" nonce="solid-test" src="/custom/base/assets/virtual_solid-ssr-entry-client-abc123.js"></script></head><body></body></html>';
     const output = await transformDocument(html, "solid-test");
 
     expect(output).toContain(
@@ -204,7 +204,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
   it("gates a generated Solid entry on a configured CDN base", async () => {
     const source = "https://cdn.example.test/app/assets/virtual_solid-ssr-entry-client-abc123.js";
     const output = await transformDocument(
-      `<html><head><script type="module" src="${source}"></script></head><body></body></html>`,
+      `<html><head><script type="module" nonce="solid-test" src="${source}"></script></head><body></body></html>`,
       "solid-test",
       3,
       false,
@@ -240,7 +240,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
   it("gates a same-origin authored client entry", async () => {
     const source = "https://example.test/app/assets/entry-client-abc123.js";
     const output = await transformDocument(
-      `<html><head><script type="module" src="${source}"></script></head><body></body></html>`,
+      `<html><head><script type="module" nonce="solid-test" src="${source}"></script></head><body></body></html>`,
       "solid-test",
     );
 
@@ -250,7 +250,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
 
   it("recognizes the development virtual Solid entry", async () => {
     const html =
-      '<html><head><script type="module" src="/custom/base/@id/__x00__virtual:solid-ssr-entry-client.tsx"></script></head><body></body></html>';
+      '<html><head><script type="module" nonce="solid-test" src="/custom/base/@id/__x00__virtual:solid-ssr-entry-client.tsx"></script></head><body></body></html>';
     const output = await transformDocument(html, "solid-test", 3, true);
 
     expect(output).toContain(
@@ -374,7 +374,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
         request,
         async () =>
           new Response(
-            `<html><head><script type="module" src="${SOLID_CLIENT_ENTRY}"></script></head></html>`,
+            `<html><head><script type="module" nonce="abc" src="${SOLID_CLIENT_ENTRY}"></script></head></html>`,
             {
               headers: { "content-type": "text/html" },
             },
@@ -387,6 +387,13 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
       expect(nonce).toHaveBeenCalledTimes(1);
       expect(nonce).toHaveBeenCalledWith(request);
     });
+  });
+
+  it("preserves a nonce-less module when the response declares a request nonce", async () => {
+    const script = `<script type="module" src="${SOLID_CLIENT_ENTRY}"></script>`;
+    const output = await transformDocument(`<html><head>${script}</head></html>`, "solid-test");
+    expect(output).toContain(script);
+    expect(output).not.toContain(`import("${SOLID_CLIENT_ENTRY}")`);
   });
 
   it("preserves a nonce already attached to the trusted Solid entry", async () => {
@@ -434,7 +441,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
   it("escapes Unicode line and paragraph separators in inline Solid bootstrap scripts", async () => {
     const source = "/assets/virtual_solid-ssr-entry-client-a\u2028b\u2029c.js";
     const output = await transformDocument(
-      `<html><head><script type="module" src="${source}"></script></head><body></body></html>`,
+      `<html><head><script type="module" nonce="solid-test" src="${source}"></script></head><body></body></html>`,
       "solid-test",
     );
 
@@ -474,7 +481,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
               await tailGate;
               controller.enqueue(
                 encoder.encode(
-                  `';</script><script type="module" src="${SOLID_CLIENT_ENTRY}"></script></body></html>`,
+                  `';</script><script type="module" nonce="solid-test" src="${SOLID_CLIENT_ENTRY}"></script></body></html>`,
                 ),
               );
               controller.close();
@@ -569,7 +576,7 @@ describe("createSolidCatalogDeliveryMiddleware", () => {
       { length: 1000 },
       (_, index) => `<script>/* İstanbul ${index} */</script>`,
     ).join("");
-    const html = `<html><head><title>İstanbul İZMİR</title></head><body><p>İstanbul</p>${manyScripts}<script type="module" src="${SOLID_CLIENT_ENTRY}"></script></body></html>`;
+    const html = `<html><head><title>İstanbul İZMİR</title></head><body><p>İstanbul</p>${manyScripts}<script type="module" nonce="solid-test" src="${SOLID_CLIENT_ENTRY}"></script></body></html>`;
     const output = await transformDocument(html, "solid-test", html.length);
 
     expect(output).toContain("<title>İstanbul İZMİR</title>");

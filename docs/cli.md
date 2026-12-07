@@ -616,6 +616,10 @@ output file.
 
 ## `pmds catalog compile`
 
+The JavaScript target writes below the configuration directory. The Rust
+target writes below the current working directory. Both reject output paths
+that traverse symbolic links or parent directory components.
+
 With `--target js`, compile the catalogs from `palamedes.yaml` into
 parser-free JavaScript modules, one `<locale>.mjs` per locale, for Node code
 that runs without a bundler:

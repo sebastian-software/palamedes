@@ -122,7 +122,7 @@ pub(crate) fn exceeds_icu_nesting_depth(pattern: &str, max_depth: usize) -> bool
                     index += 2;
                     continue;
                 }
-                if matches!(bytes.get(index + 1), Some(b'{' | b'}' | b'<')) {
+                if matches!(bytes.get(index + 1), Some(b'{' | b'}' | b'<' | b'#')) {
                     in_quote = true;
                 }
                 index += 1;
@@ -204,10 +204,7 @@ pub fn compile_runtime_catalog_messages(
     messages
         .iter()
         .filter_map(|(id, pattern)| {
-            if exceeds_icu_nesting_depth(pattern, MAX_NESTING_DEPTH) {
-                return Some((id.clone(), RuntimeCompiledMessage::Lazy));
-            }
-            let nodes = match parse_icu(pattern)
+            let nodes = match parse_icu_bounded(pattern)
                 .ok()
                 .and_then(|parsed| convert_nodes(parsed.nodes, false, 0))
             {
@@ -218,6 +215,20 @@ pub fn compile_runtime_catalog_messages(
                 .then(|| (id.clone(), RuntimeCompiledMessage::Nodes(nodes)))
         })
         .collect()
+}
+
+/// Enforces the same depth limit for all catalog parsing entry points.
+pub(crate) fn parse_icu_bounded(
+    pattern: &str,
+) -> Result<ferrocat_icu::IcuMessage, ferrocat_icu::IcuParseError> {
+    if exceeds_icu_nesting_depth(pattern, MAX_NESTING_DEPTH) {
+        return Err(ferrocat_icu::IcuParseError::syntax(
+            format!("ICU message exceeds maximum nesting depth of {MAX_NESTING_DEPTH}"),
+            pattern,
+            0,
+        ));
+    }
+    parse_icu(pattern)
 }
 
 fn is_constant_text(pattern: &str, nodes: &[RuntimeMessageNode]) -> bool {

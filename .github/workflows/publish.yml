@@ -254,6 +254,7 @@ jobs:
       - name: Set up workspace
         uses: ./.github/actions/setup-workspace
         with:
+          pnpm-cache: "false"
           rust-cache: "false"
           registry-url: https://registry.npmjs.org
 
@@ -360,6 +361,7 @@ jobs:
       - name: Set up workspace
         uses: ./.github/actions/setup-workspace
         with:
+          pnpm-cache: "false"
           rust-cache: "false"
           registry-url: https://registry.npmjs.org
 

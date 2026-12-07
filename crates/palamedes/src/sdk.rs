@@ -46,6 +46,10 @@ use ferrocat::{
     IcuSyntaxPolicy, NormalizedParsedCatalog, ParseCatalogOptions,
 };
 
+#[doc(hidden)]
+pub use crate::contained_fs::{
+    ContainedDir, ContainedFsError, ContainedNewFileMode, ContainedWriteDurability,
+};
 pub use crate::runtime_message::{
     RuntimeCompiledMessage, RuntimeCompiledMessages, RuntimeMessageChoiceKind,
     RuntimeMessageFormat, RuntimeMessageNode, compile_runtime_catalog_messages,

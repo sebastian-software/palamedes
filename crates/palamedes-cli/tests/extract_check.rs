@@ -217,18 +217,18 @@ catalogs:
     assert_catalog_unchanged(&fcl, &fcl_before, fixed_mtime);
 
     age_file(&fixture.join("src/messages.ts"));
-    let cached = pmds(&fixture, &["extract", "--check", "--json"]);
-    let warm = pmds(&fixture, &["extract", "--check", "--json"]);
-    assert_eq!(cached.status.code(), Some(3), "{cached:?}");
-    assert_eq!(warm.status.code(), Some(3), "{warm:?}");
-    assert_eq!(cold.stdout, cached.stdout);
-    assert_eq!(cached.stdout, warm.stdout);
-    assert!(fixture.join(".palamedes/extract-cache.json").exists());
+    let check = pmds(&fixture, &["extract", "--check", "--json"]);
+    assert_eq!(check.status.code(), Some(3), "{check:?}");
+    assert_eq!(cold.stdout, check.stdout);
+    assert!(!fixture.join(".palamedes").exists());
     assert_catalog_unchanged(&po, &po_before, fixed_mtime);
     assert_catalog_unchanged(&fcl, &fcl_before, fixed_mtime);
 
-    let update = pmds(&fixture, &["extract", "--no-cache"]);
+    let update = pmds(&fixture, &["extract"]);
     assert!(update.status.success(), "{update:?}");
+    let cache = fixture.join(".palamedes/extract-cache.json");
+    let cache_before = fs::read(&cache).expect("read cache after extract");
+    let cache_mtime = fs::metadata(&cache).unwrap().modified().unwrap();
     let clean_mtime = UNIX_EPOCH + Duration::from_secs(2_000_000);
     let po_clean = fs::read(&po).expect("read clean PO");
     let fcl_clean = fs::read(&fcl).expect("read clean FCL");
@@ -240,7 +240,7 @@ catalogs:
             .set_modified(clean_mtime)
             .expect("set clean catalog mtime");
     }
-    let clean = pmds(&fixture, &["extract", "--check", "--json", "--no-cache"]);
+    let clean = pmds(&fixture, &["extract", "--check", "--json"]);
     assert!(clean.status.success(), "{clean:?}");
     assert_eq!(
         json_stdout(&clean),
@@ -248,6 +248,7 @@ catalogs:
     );
     assert_catalog_unchanged(&po, &po_clean, clean_mtime);
     assert_catalog_unchanged(&fcl, &fcl_clean, clean_mtime);
+    assert_catalog_unchanged(&cache, &cache_before, cache_mtime);
 
     fs::remove_dir_all(fixture).expect("cleanup fixture");
 }

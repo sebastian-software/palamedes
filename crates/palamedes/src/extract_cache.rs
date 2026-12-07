@@ -565,13 +565,30 @@ impl ExtractCache {
         if !self.enabled || !self.dirty {
             return Ok(());
         }
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
         let payload = CachePayloadRef {
             stamp: &self.stamp,
             entries: &self.entries,
         };
+        if let Some(project_root) = default_cache_root(path) {
+            let directory =
+                crate::ContainedDir::open_subpath(project_root, Path::new(".palamedes"), true)
+                    .map_err(crate::ContainedFsError::into_io_error)?
+                    .ok_or(std::io::ErrorKind::NotFound)?;
+            let bytes = serde_json::to_vec(&payload).map_err(std::io::Error::other)?;
+            directory
+                .write_file_atomically(
+                    std::ffi::OsStr::new("extract-cache.json"),
+                    &bytes,
+                    crate::ContainedNewFileMode::Private,
+                    crate::ContainedWriteDurability::Rename,
+                )
+                .map_err(crate::ContainedFsError::into_io_error)?;
+            self.dirty = false;
+            return Ok(());
+        }
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
 
         /*
          * Written through a temporary file so a crash or a concurrent reader
@@ -598,9 +615,31 @@ pub fn default_cache_path(root_dir: &Path) -> PathBuf {
     root_dir.join(".palamedes").join("extract-cache.json")
 }
 
+fn default_cache_root(path: &Path) -> Option<&Path> {
+    let parent = path.parent()?;
+    (path.file_name()? == "extract-cache.json" && parent.file_name()? == ".palamedes")
+        .then(|| parent.parent())
+        .flatten()
+        .map(|root| {
+            if root.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                root
+            }
+        })
+}
+
 fn read_bounded_cache(path: &Path, max_bytes: u64) -> Option<Vec<u8>> {
     use std::io::Read;
 
+    if let Some(root) = default_cache_root(path) {
+        let directory =
+            crate::ContainedDir::open_subpath(root, Path::new(".palamedes"), false).ok()??;
+        let (content, _) = directory
+            .read_optional_file_bounded(std::ffi::OsStr::new("extract-cache.json"), max_bytes)
+            .ok()??;
+        return Some(content.into_bytes());
+    }
     let file = std::fs::File::open(path).ok()?;
     if file
         .metadata()
