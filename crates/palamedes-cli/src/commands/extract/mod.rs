@@ -267,7 +267,9 @@ fn run_extraction(
 ) -> Result<ExtractOutput, CliError> {
     let mut cache = load_extract_cache(config, options.no_cache);
     let result = run_extraction_with_cache(config, options, &mut cache);
-    persist_extract_cache(config, &mut cache);
+    if !options.check {
+        persist_extract_cache(config, &mut cache);
+    }
     result
 }
 
@@ -441,9 +443,25 @@ fn write_runtime_manifest(
     let manifest = collect_runtime_macro_manifest_with_threads(&requests, max_threads)?;
     let contents = format!("{}\n", serde_json::to_string_pretty(&manifest)?);
     let target = config.root_dir.join(manifest_path);
-    let current = fs::read_to_string(&target).ok();
-    if current.as_deref() == Some(contents.as_str()) {
-        return Ok(());
+    let at_target = |error: palamedes::ContainedFsError| CliError::Io {
+        path: target.clone(),
+        source: error.into_io_error(),
+    };
+    let file_name = manifest_path.file_name().ok_or_else(|| CliError::Io {
+        path: target.clone(),
+        source: std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "expected a manifest file path",
+        ),
+    })?;
+    let parent = manifest_path.parent().unwrap_or_else(|| Path::new(""));
+    let directory =
+        ContainedDir::open_subpath(&config.root_dir, parent, !check).map_err(at_target)?;
+    if let Some(directory) = &directory {
+        let current = directory.read_optional_file(file_name).map_err(at_target)?;
+        if current.as_deref() == Some(contents.as_str()) {
+            return Ok(());
+        }
     }
     if check {
         return Err(CliError::ExtractionCheckFailed {
@@ -453,41 +471,19 @@ fn write_runtime_manifest(
             ),
         });
     }
-    let write_target = match fs::symlink_metadata(&target) {
-        Ok(metadata) if metadata.file_type().is_symlink() => {
-            let resolved = fs::canonicalize(&target).map_err(|source| CliError::Io {
-                path: target.clone(),
-                source,
-            })?;
-            let resolved_metadata = fs::metadata(&resolved).map_err(|source| CliError::Io {
-                path: resolved.clone(),
-                source,
-            })?;
-            if !resolved_metadata.is_file() {
-                return Err(CliError::Io {
-                    path: target,
-                    source: std::io::Error::new(
-                        std::io::ErrorKind::InvalidInput,
-                        "runtime manifest symlink target must be a regular file",
-                    ),
-                });
-            }
-            resolved
-        }
-        _ => target.clone(),
-    };
-    if let Some(parent) = write_target.parent() {
-        fs::create_dir_all(parent).map_err(|source| CliError::Io {
-            path: parent.to_path_buf(),
-            source,
-        })?;
-    }
-    palamedes::atomic_write_file(&write_target, contents.as_bytes()).map_err(|source| {
-        CliError::Io {
-            path: target.clone(),
-            source,
-        }
-    })
+    let directory = directory.ok_or_else(|| CliError::Io {
+        path: target.clone(),
+        source: std::io::ErrorKind::NotFound.into(),
+    })?;
+    directory
+        .write_file_atomically(
+            file_name,
+            contents.as_bytes(),
+            ContainedNewFileMode::RespectUmask,
+            ContainedWriteDurability::Rename,
+        )
+        .map_err(at_target)?;
+    Ok(())
 }
 
 fn extract_from_catalog(
@@ -4124,28 +4120,24 @@ catalogs:
             0o640
         );
 
-        // Existing symlink to a regular file must remain a symlink and update its target.
-        let shared_target = root.join("shared/runtime-manifest.json");
-        fs::create_dir_all(shared_target.parent().unwrap()).expect("create shared dir");
+        let shared_target = root.join("shared-runtime-manifest.json");
         fs::write(&shared_target, "{}\n").expect("seed shared target");
         let symlink_rel = std::path::Path::new(".palamedes/linked-manifest.json");
-        let symlink_abs = root.join(symlink_rel);
-        std::os::unix::fs::symlink(&shared_target, &symlink_abs).expect("create manifest symlink");
-
-        super::write_runtime_manifest(&config, symlink_rel, &[source_file.as_path()], None, false)
-            .expect("manifest update through symlink");
+        std::os::unix::fs::symlink(&shared_target, root.join(symlink_rel))
+            .expect("create manifest symlink");
         assert!(
-            fs::symlink_metadata(&symlink_abs)
-                .expect("symlink meta")
-                .file_type()
-                .is_symlink(),
-            "symlink must not be replaced by a regular file"
+            super::write_runtime_manifest(
+                &config,
+                symlink_rel,
+                &[source_file.as_path()],
+                None,
+                false
+            )
+            .is_err()
         );
-        assert!(
-            fs::read_to_string(&shared_target)
-                .expect("read shared target")
-                .contains("Updated"),
-            "shared symlink target must receive the updated manifest"
+        assert_eq!(
+            fs::read_to_string(&shared_target).expect("read shared target"),
+            "{}\n"
         );
 
         // Dangling symlink must fail explicitly instead of silently replacing the link.

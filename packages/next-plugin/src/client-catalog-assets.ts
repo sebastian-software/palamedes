@@ -20,6 +20,7 @@ export type EmitClientCatalogAssetsOptions = {
   projectRoot: string;
   configPath?: string;
   failOnMissing: boolean;
+  markerKey?: string;
   /** The build token withPalamedes() inlined into the server code. */
   buildToken: string;
 };
@@ -71,7 +72,10 @@ export async function emitClientCatalogAssets(
   options: EmitClientCatalogAssetsOptions,
 ): Promise<Record<string, string>> {
   const staticDir = path.join(options.distDir, "static");
-  const { sidecars, chunkKeys } = scanMarkers(await readChunks(path.join(staticDir, "chunks")));
+  const { sidecars, chunkKeys } = scanMarkers(
+    await readChunks(path.join(staticDir, "chunks")),
+    options.markerKey,
+  );
   const importers = new Map<string, number>();
   for (const keys of chunkKeys.values()) {
     for (const key of keys) importers.set(key, (importers.get(key) ?? 0) + 1);

@@ -74,7 +74,8 @@ const BARE_MESSAGES_PREFIX = "#pmds/";
 const SPLIT_MANIFEST_NAME = "palamedes-split-manifest.json";
 const RENDERED_CATALOG_IMPORT =
   'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";';
-const RENDERED_CATALOG_DEFAULT_EXPORT = "export default { messages };";
+const RENDERED_CATALOG_EXPORT = "\nexport const messages=__palamedesDefineCompiledCatalog(";
+const RENDERED_CATALOG_SUFFIX = ");export default { messages };";
 
 /*
  * Rewrite the native renderer's module source into a dependency-free message
@@ -86,20 +87,24 @@ const RENDERED_CATALOG_DEFAULT_EXPORT = "export default { messages };";
  * catalogLoader tests.
  */
 function bareMessageAsset(rendered: string, locale: string): string {
+  const trimmed = rendered.trimEnd();
+  const exportIndex = trimmed.indexOf(RENDERED_CATALOG_EXPORT);
   if (
-    !rendered.startsWith(RENDERED_CATALOG_IMPORT) ||
-    !rendered.includes("__palamedesDefineCompiledCatalog(") ||
-    !rendered.trimEnd().endsWith(RENDERED_CATALOG_DEFAULT_EXPORT)
+    !trimmed.startsWith(RENDERED_CATALOG_IMPORT) ||
+    !trimmed.endsWith(RENDERED_CATALOG_SUFFIX) ||
+    exportIndex < RENDERED_CATALOG_IMPORT.length ||
+    exportIndex !== trimmed.lastIndexOf(RENDERED_CATALOG_EXPORT)
   ) {
     throw new Error(
       "Palamedes catalog delivery: the native catalog module shape changed; cannot derive a bare message asset.",
     );
   }
-  const body = rendered
-    .slice(RENDERED_CATALOG_IMPORT.length)
-    .replace("__palamedesDefineCompiledCatalog(", "(");
-  const withoutDefault = body.slice(0, body.lastIndexOf(RENDERED_CATALOG_DEFAULT_EXPORT));
-  return `export const locale=${JSON.stringify(locale)};${withoutDefault}`;
+  const declarations = trimmed.slice(RENDERED_CATALOG_IMPORT.length, exportIndex);
+  const literal = trimmed.slice(
+    exportIndex + RENDERED_CATALOG_EXPORT.length,
+    trimmed.length - RENDERED_CATALOG_SUFFIX.length,
+  );
+  return `export const locale=${JSON.stringify(locale)};${declarations}export const messages=(${literal});`;
 }
 
 /*

@@ -128,18 +128,39 @@ impl PreparedCatalogs {
         Ok(())
     }
 
+    pub fn write_contained_catalogs(
+        &self,
+        root: &Path,
+        relative: &Path,
+    ) -> BuildResult<Vec<PathBuf>> {
+        let output = root.join(relative);
+        let serialized = self.serialize_catalogs(&output)?;
+        let directory = palamedes::ContainedDir::open_subpath(root, relative, true)
+            .map_err(palamedes::ContainedFsError::into_io_error)
+            .map_err(Error::io(&output))?
+            .ok_or_else(|| Error::io(&output)(std::io::ErrorKind::NotFound.into()))?;
+        for (path, _) in &serialized {
+            directory
+                .reject_symlink_or_hard_link(path.file_name().unwrap_or_default())
+                .map_err(palamedes::ContainedFsError::into_io_error)
+                .map_err(Error::io(path))?;
+        }
+        for (path, bytes) in &serialized {
+            directory
+                .write_file_atomically(
+                    path.file_name().unwrap_or_default(),
+                    bytes,
+                    palamedes::ContainedNewFileMode::RespectUmask,
+                    palamedes::ContainedWriteDurability::Rename,
+                )
+                .map_err(palamedes::ContainedFsError::into_io_error)
+                .map_err(Error::io(path))?;
+        }
+        Ok(serialized.into_iter().map(|(path, _)| path).collect())
+    }
+
     pub fn write_catalogs(&self, output: &Path) -> BuildResult<Vec<PathBuf>> {
-        // Prepare every byte before changing any existing language file.
-        let serialized = self
-            .artifacts
-            .iter()
-            .map(|(locale, artifact)| {
-                Ok((
-                    output.join(format!("{locale}.pmd.json")),
-                    serde_json::to_vec(artifact).map_err(Error::serialize)?,
-                ))
-            })
-            .collect::<BuildResult<Vec<_>>>()?;
+        let serialized = self.serialize_catalogs(output)?;
         fs::create_dir_all(output).map_err(Error::io(output))?;
         let mut files = Vec::new();
         for (path, bytes) in serialized {
@@ -147,6 +168,19 @@ impl PreparedCatalogs {
             files.push(path);
         }
         Ok(files)
+    }
+
+    fn serialize_catalogs(&self, output: &Path) -> BuildResult<Vec<(PathBuf, Vec<u8>)>> {
+        // Prepare every byte before changing any existing language file.
+        self.artifacts
+            .iter()
+            .map(|(locale, artifact)| {
+                Ok((
+                    output.join(format!("{locale}.pmd.json")),
+                    serde_json::to_vec(artifact).map_err(Error::serialize)?,
+                ))
+            })
+            .collect()
     }
 }
 

@@ -1860,7 +1860,7 @@ describe("automatic graph splitting", () => {
   function nativeModuleShape(map: string): string {
     return (
       `import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";` +
-      `export const messages=__palamedesDefineCompiledCatalog(${map});export default { messages };`
+      `\nexport const messages=__palamedesDefineCompiledCatalog(${map});export default { messages };`
     );
   }
 

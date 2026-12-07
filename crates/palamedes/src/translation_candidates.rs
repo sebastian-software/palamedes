@@ -2864,7 +2864,7 @@ fn validate_plural_variable(
         TranslationPluralKind::Ordinal => "selectordinal",
     };
     let plural_wrapped = format!("{{{variable}, {formatter}, other {{#}}}}");
-    let plural_parsed = ferrocat_icu::parse_icu(&plural_wrapped)?;
+    let plural_parsed = crate::runtime_message::parse_icu_bounded(&plural_wrapped)?;
     match plural_parsed.nodes.as_slice() {
         [IcuNode::Plural { name, options, .. }]
             if name == variable
