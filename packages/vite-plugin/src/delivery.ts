@@ -662,7 +662,7 @@ function rewriteDocumentHead(
     }
   }
   let output = head;
-  for (const { start, end, value } of edits.sort((a, b) => b.start - a.start)) {
+  for (const { start, end, value } of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
     output = output.slice(0, start) + value + output.slice(end);
   }
   return output;
