@@ -868,6 +868,7 @@ function transformStaticViteDocument(
     throw new Error("Static locale policy must be a local JavaScript module.");
   const manifest = delivery.readManifest();
   if (!manifest) throw new Error("Static catalog delivery requires a production manifest.");
+  const moduleNodes = [...preloads, ...scripts];
   const maps: Record<string, { imports: Readonly<Record<string, string>> }> = Object.create(null);
   const probes: Record<string, string[]> = Object.create(null);
   for (const locale of manifest.locales) {
@@ -901,7 +902,7 @@ function transformStaticViteDocument(
     )
       throw new Error("Static catalog import map has an invalid binding.");
     maps[locale] = { imports: binding.imports };
-    probes[locale] = modulePreloads(input.html, binding);
+    probes[locale] = modulePreloads(moduleNodes, binding);
     cspHashes.push(staticHash(JSON.stringify(maps[locale])));
   }
   const localeExpr =
