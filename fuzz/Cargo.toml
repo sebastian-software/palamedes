@@ -9,7 +9,7 @@ license = "MIT OR Apache-2.0"
 cargo-fuzz = true
 
 [dependencies]
-ferrocat = "3.6.0"
+ferrocat = "4.0.1"
 libfuzzer-sys = "=0.4.13"
 palamedes = { version = "2.2.0", path = ".." }
 palamedes-i18n = { version = "2.2.0", path = "../crates/palamedes-i18n" }

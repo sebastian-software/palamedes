@@ -353,7 +353,9 @@ function parseTag(state: ParserState, poundIsSyntax: boolean): MessageTagNode {
 
 function startsQuotedLiteral(state: ParserState, poundIsSyntax: boolean): boolean {
   const next = state.input[state.index + 1];
-  return next === "'" || next === "{" || next === "}" || (poundIsSyntax && next === "#");
+  return (
+    next === "'" || next === "{" || next === "}" || next === "<" || (poundIsSyntax && next === "#")
+  );
 }
 
 function parseQuotedLiteral(state: ParserState): MessageLiteralNode {

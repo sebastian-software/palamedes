@@ -26,7 +26,7 @@
 # Digest-pinned official Rust toolchain image avoids remote shell installers.
 # Keep this stage free of RUN layers so BuildKit's mode=max cache does not
 # duplicate the toolchain before copying its sysroot into the build stage.
-FROM rust:1.96-bookworm@sha256:a339861ae23e9abb272cea45dfafde21760d2ce6577a70f8a926153677902663 AS rust-toolchain
+FROM rust:1.98-bookworm@sha256:93ce27a88655056a51dbdd8f5f2d7ddc071c7b0070fb288a37b5a285fc83971e AS rust-toolchain
 
 # --- Build stage -------------------------------------------------------------
 # glibc (Debian) base so the native @palamedes/core-node addon builds for

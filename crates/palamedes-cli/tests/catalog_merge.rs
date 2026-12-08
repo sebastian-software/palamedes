@@ -97,8 +97,8 @@ fn merge_driver_infers_fcl_from_the_logical_git_path() {
 
     git(&fixture, &["merge", "feature"]);
     let content = fs::read_to_string(fixture.join(FCL_CATALOG)).expect("read FCL catalog");
-    assert!(content.starts_with("%FCL1"), "{content}");
-    assert!(content.contains("Hello\t\tMain"), "{content}");
+    assert!(content.starts_with("%FCL2"), "{content}");
+    assert!(content.contains("Hello\tn\tMain"), "{content}");
 
     fs::remove_dir_all(fixture).expect("cleanup fixture");
 }

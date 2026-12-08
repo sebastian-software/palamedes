@@ -35,8 +35,8 @@ requires Vite 8, `@palamedes/next-plugin` requires `next@^16.4.1` (was `^16`),
 
 Prebuilt npm packages do not require Rust. Check the
 [platform support table](./platform-support.md) for the shared Node.js floor and
-native targets. Building from Rust source requires
-Rust 1.96 or newer. The CLI now uses Ferralk's native pattern syntax, including
+native targets. Starting with Palamedes 2.3, builds from Rust source require
+Rust 1.98 or newer. The CLI now uses Ferralk's native pattern syntax, including
 extglobs and POSIX classes; Windows patterns use `/` separators and `\` escapes.
 Review [source-pattern migration](./ferralk-adoption.md#pattern-migration) before
 running extraction with existing include/exclude patterns.
@@ -257,11 +257,9 @@ those entries again. Two related changes move IDs as well:
   shortest spelling, `It's`. Existing PO entries keep their old spelling and
   their translations.
 
-A literal `<` before a letter, digit, or `/` reads as a rich-text tag, and ICU
-quoting cannot escape it. Extraction and the transform now report it with its
-source location. Add a space after `<`, pass the text as a placeholder value,
-or use inline code in MDX. See
-[Quoting and literal text](../packages/core/README.md#quoting-and-literal-text).
+Palamedes 2.0 reported a literal `<` before a letter, digit, or `/` as a
+rich-text tag. For the spelling supported by newer Palamedes versions with
+Ferrocat 4, see [Quoting and literal text](../packages/core/README.md#quoting-and-literal-text).
 
 ## Regenerate messages with repeated expressions
 

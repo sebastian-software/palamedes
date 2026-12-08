@@ -455,9 +455,9 @@ mod tests {
 
         assert_eq!(result.format, PalamedesCatalogFormat::Fcl);
         let merged = fs::read_to_string(output).expect("read output");
-        assert!(merged.starts_with("%FCL1"));
-        assert!(merged.contains("Hello\t\tHallo"));
-        assert!(merged.contains("New\tnav\tNeu"));
+        assert!(merged.starts_with("%FCL2"));
+        assert!(merged.contains("Hello\tn\tHallo"));
+        assert!(merged.contains("New\tsnav\tNeu"));
         assert!(!merged.contains("Servus"));
     }
 

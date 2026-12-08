@@ -5,14 +5,14 @@
 //!
 //! * `''` renders a single literal apostrophe.
 //! * A single `'` starts a quoted literal only when the next character is `{`,
-//!   `}`, or — inside a plural/selectordinal branch — `#`.
+//!   `}`, `<`, or — inside a plural/selectordinal branch — `#`.
 //! * Every other apostrophe is ordinary text (`don't` renders verbatim).
 //! * An unterminated quote auto-closes at the end of the pattern.
 //!
 //! Authored literal text (JSX text, MDX text, template-literal quasis, and
 //! choice branch text) is lowered in two steps. [`escape_icu_literal`] turns
 //! one literal segment into unambiguous runtime ICU: apostrophes are doubled
-//! and literal braces are quoted. Extraction and the transform assemble the
+//! and literal braces and tag-like text are quoted. Extraction and the transform assemble the
 //! same lowered message from these segments. [`catalog_icu_spelling`] then
 //! rewrites the whole message into its shortest catalog spelling, which keeps
 //! natural prose apostrophes such as `don't` unchanged in persisted `msgid`s.
@@ -49,13 +49,22 @@ pub(crate) fn parse_runtime_icu_bounded(value: &str) -> Option<IcuMessage> {
 /// apostrophe-quoted: a `{` together with its matching `}`, so `Use {name}`
 /// becomes `Use '{name}'`, and an unmatched brace on its own (`'{'`). A quote
 /// never spans `#`, which stays plural syntax inside choice branches.
+/// Tag-like text is also quoted so it cannot become a rich-text component.
 ///
 /// The output never ends inside a quote or with a lone apostrophe, so a
 /// generated placeholder or branch brace appended after it stays ICU syntax.
-/// The runtime apostrophe policy cannot quote `<`; a literal `<` that reads as
-/// a rich-text tag is reported when the lowered message is checked instead.
 pub(crate) fn escape_icu_literal(text: &str) -> String {
-    if !text.contains(['\'', '{', '}']) {
+    escape_authored_text(text, true)
+}
+
+/// Escapes authored choice text while keeping nested ICU arguments and `#` active.
+pub(crate) fn escape_icu_choice_literal(text: &str) -> String {
+    escape_authored_text(text, false)
+}
+
+fn escape_authored_text(text: &str, quote_braces: bool) -> String {
+    let needs_escaping = text.contains(['\'', '<']) || (quote_braces && text.contains(['{', '}']));
+    if !needs_escaping {
         return text.to_owned();
     }
 
@@ -63,8 +72,8 @@ pub(crate) fn escape_icu_literal(text: &str) -> String {
     let mut output = String::with_capacity(text.len() + 4);
     let mut index = 0;
     while index < characters.len() {
-        if is_icu_brace(characters[index]) {
-            let end = quote_span_end(&characters, index);
+        if starts_literal_quote(&characters, index, quote_braces) {
+            let end = quote_span_end(&characters, index, quote_braces);
             output.push('\'');
             push_escaped_apostrophes(&characters[index..=end], &mut output);
             output.push('\'');
@@ -72,46 +81,29 @@ pub(crate) fn escape_icu_literal(text: &str) -> String {
             continue;
         }
 
-        let stop = characters[index..]
-            .iter()
-            .position(|character| is_icu_brace(*character))
-            .map_or(characters.len(), |offset| index + offset);
+        let stop = (index + 1..characters.len())
+            .find(|&offset| starts_literal_quote(&characters, offset, quote_braces))
+            .unwrap_or(characters.len());
         push_escaped_apostrophes(&characters[index..stop], &mut output);
         index = stop;
     }
     output
 }
 
-/// Doubles odd apostrophe runs and leaves every other character as ICU.
-///
-/// Choice branch string literals use this: their braces and `#` stay ICU
-/// syntax, so a branch can hold a nested choice, while apostrophes stay
-/// literal text as in every other authored message.
-pub(crate) fn escape_icu_apostrophes(text: &str) -> String {
-    if !text.contains('\'') {
-        return text.to_owned();
+fn starts_literal_quote(characters: &[char], index: usize, quote_braces: bool) -> bool {
+    match characters.get(index) {
+        Some('{' | '}') => quote_braces,
+        Some('<') => characters
+            .get(index + 1)
+            .is_some_and(|next| next.is_ascii_alphanumeric() || matches!(next, '/' | '_')),
+        _ => false,
     }
-    let characters = text.chars().collect::<Vec<_>>();
-    let mut output = String::with_capacity(text.len() + 2);
-    push_escaped_apostrophes(&characters, &mut output);
-    output
 }
 
-const fn is_icu_brace(character: char) -> bool {
-    matches!(character, '{' | '}')
-}
-
-/// Returns the index of the last character that a quote opened at the brace
-/// at `start` covers.
-///
-/// A `{` covers everything up to its matching `}`, so `{name}` is quoted as
-/// one unit; any other brace covers itself. A span followed by another brace,
-/// directly or after a run of apostrophes, absorbs that brace's span and the
-/// apostrophes too. Two separate quotes would otherwise touch through their
-/// closing and opening apostrophes, and the runtime would read the whole run
-/// as escaped apostrophes inside one quote: `'{a}'` + `''` + `'{b}'` renders
-/// `{a}''{b}`, while the single quote `'{a}''{b}'` renders `{a}'{b}`.
-fn quote_span_end(characters: &[char], start: usize) -> usize {
+/// Joins adjacent quote spans, including any apostrophes between them.
+/// Separate quotes would read the closing and opening apostrophes as escaped
+/// text. A single `'{a}''{b}'` renders `{a}'{b}`.
+fn quote_span_end(characters: &[char], start: usize, quote_braces: bool) -> usize {
     let mut end = single_quote_span_end(characters, start);
     loop {
         let next = end
@@ -120,10 +112,7 @@ fn quote_span_end(characters: &[char], start: usize) -> usize {
                 .iter()
                 .take_while(|character| **character == '\'')
                 .count();
-        if !characters
-            .get(next)
-            .is_some_and(|character| is_icu_brace(*character))
-        {
+        if !starts_literal_quote(characters, next, quote_braces) {
             return end;
         }
         end = single_quote_span_end(characters, next);
@@ -131,6 +120,16 @@ fn quote_span_end(characters: &[char], start: usize) -> usize {
 }
 
 fn single_quote_span_end(characters: &[char], start: usize) -> usize {
+    if characters[start] == '<' {
+        for (index, character) in characters.iter().enumerate().skip(start + 1) {
+            match character {
+                '>' => return index,
+                '<' | '{' | '}' | '#' | '\n' => break,
+                _ => {}
+            }
+        }
+        return start;
+    }
     if characters[start] != '{' {
         return start;
     }
@@ -177,7 +176,7 @@ fn push_escaped_apostrophes(characters: &[char], output: &mut String) {
 /// The input is assembled from [`escape_icu_literal`] segments and generated
 /// syntax, so every apostrophe outside a quote belongs to an escaped `''`
 /// pair. A pair collapses to one apostrophe unless the next character is `'`,
-/// `{`, `}`, or `#`, where a single apostrophe could start a quote. Quoted
+/// `{`, `}`, `<`, or `#`, where a single apostrophe could start a quote. Quoted
 /// literals are copied verbatim. The result canonicalizes to the same runtime
 /// ICU text as the input, so catalog and transform lookup keys stay equal.
 pub(crate) fn catalog_icu_spelling(message: &str) -> String {
@@ -200,11 +199,11 @@ pub(crate) fn catalog_icu_spelling(message: &str) -> String {
             Some('\'') => {
                 let keep_pair = characters
                     .get(index + 2)
-                    .is_some_and(|next| matches!(next, '\'' | '{' | '}' | '#'));
+                    .is_some_and(|next| matches!(next, '\'' | '{' | '}' | '<' | '#'));
                 output.push_str(if keep_pair { "''" } else { "'" });
                 index += 2;
             }
-            Some('{' | '}') => {
+            Some('{' | '}' | '<') => {
                 let end = quoted_literal_end(&characters, index + 1);
                 output.extend(&characters[index..end]);
                 index = end;
@@ -229,10 +228,13 @@ pub(crate) fn catalog_icu_spelling(message: &str) -> String {
 pub(crate) fn append_icu(left: &mut String, right: &str) {
     let escaped_apostrophes = right.bytes().take_while(|byte| *byte == b'\'').count();
     // An even run is escaped apostrophes; one more apostrophe opens a quote
-    // when a brace follows it.
+    // when an ICU quote introducer follows it.
     let pairs = escaped_apostrophes - escaped_apostrophes % 2;
     let right_opens_quote = escaped_apostrophes % 2 == 1
-        && matches!(right.as_bytes().get(escaped_apostrophes), Some(b'{' | b'}'));
+        && matches!(
+            right.as_bytes().get(escaped_apostrophes),
+            Some(b'{' | b'}' | b'<')
+        );
     if right_opens_quote && ends_with_quote_close(left) {
         left.pop();
         left.push_str(&right[..pairs]);
@@ -257,7 +259,7 @@ fn ends_with_quote_close(message: &str) -> bool {
         }
         match characters.get(index + 1) {
             Some('\'') => index += 2,
-            Some('{' | '}') => {
+            Some('{' | '}' | '<') => {
                 let end = quoted_literal_end(&characters, index + 1);
                 closed_at = Some(end - 1);
                 index = end;
@@ -409,6 +411,11 @@ mod tests {
             ("It''s", "It's"),
             ("{<b>}", "{<b>}"),
             ("a < b", "a < b"),
+            ("'a can be <b", "'a can be <b"),
+            ("a'< b", "a'< b"),
+            ("Use '<name>'", "Use '<name>'"),
+            ("{a}<b></b>'{c}", "{a}<b></b>'{c}"),
+            ("<b>{#}</b>", "<b>{#}</b>"),
         ] {
             for message in [escape_icu_literal(authored), catalog_literal(authored)] {
                 assert_eq!(rendered_literal(&message), rendered, "{authored:?}");

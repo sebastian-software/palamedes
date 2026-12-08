@@ -362,8 +362,8 @@ mod tests {
         .expect("FCL three-way merge");
 
         assert!(!result.content.contains("Removed"));
-        assert!(result.content.contains("New ours\t\tUnser"));
-        assert!(result.content.contains("New theirs\t\tIhr"));
+        assert!(result.content.contains("New ours\tn\tUnser"));
+        assert!(result.content.contains("New theirs\tn\tIhr"));
     }
 
     #[test]

@@ -436,6 +436,7 @@ pub fn compile_catalog_artifact(
             .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
             .with_source_fallback(true)
             .with_icu_compatibility(true)
+            .with_strict_icu(false)
             .with_icu_options(icu_options);
 
     let artifact = ferrocat_compile_catalog_artifact(&catalogs, &options)
@@ -485,6 +486,7 @@ pub fn compile_catalog_artifact_with_source_keys(
             .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
             .with_source_fallback(true)
             .with_icu_compatibility(true)
+            .with_strict_icu(false)
             .with_icu_options(icu_options);
     let report_options =
         CompileCatalogArtifactReportOptions::new(&prepared.locale, &request.config.source_locale)
@@ -581,6 +583,7 @@ pub(super) fn compile_selected_prepared(
             .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
             .with_source_fallback(true)
             .with_icu_compatibility(true)
+            .with_strict_icu(false)
             .with_icu_options(icu_options);
     let compiled_id_refs = request
         .compiled_ids
@@ -697,6 +700,7 @@ impl SharedCatalogSet {
             .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
             .with_source_fallback(true)
             .with_icu_compatibility(true)
+            .with_strict_icu(false)
             .with_icu_options(icu_options);
 
         let artifact = ferrocat_compile_catalog_artifact(&chain.catalogs, &options)
@@ -739,6 +743,7 @@ impl SharedCatalogSet {
                 .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
                 .with_source_fallback(true)
                 .with_icu_compatibility(true)
+                .with_strict_icu(false)
                 .with_icu_options(icu_options);
         let report_options =
             CompileCatalogArtifactReportOptions::new(locale, &self.config.source_locale)
