@@ -776,8 +776,8 @@ invalid build-time `PALAMEDES_UPDATE_ENDPOINT` values fail the build. Ordinary
 builds without that setting remain offline. Published v1 clients keep their
 existing version-service behavior.
 
-A regular native CLI invocation checks when due before command execution, with an hourly success cache,
-bounded failure suppression, and notice throttling. The service reads the
+A regular native CLI invocation schedules an update check before command execution,
+with an hourly success cache, bounded failure suppression, and notice throttling. The service reads the
 existing CDN-cached oss-metrics GitHub release snapshot and requires a release
 to be at least one hour old. This does not guarantee that every downstream
 package manager is already updated. There is no separate client GitHub/npm
@@ -789,12 +789,14 @@ the Node.js major. Network infrastructure processes connection metadata such
 as the requesting IP.
 
 A newer release produces an advisory stderr notice before command execution,
-including before a long-running watch session. Automatic checks run only with
-an interactive stderr terminal outside CI. CI and noninteractive commands do
-not access the update cache or network unless `PALAMEDES_UPDATE_CHECK=1`
-explicitly enables checks; this setting never grants telemetry consent.
-Stdout/JSON and exit status stay unchanged. Each due update request has a
-200 ms network deadline; filesystem and process overhead are additional.
+including before a long-running watch session. CI enables checks by default.
+A short-lived background process owns the CI cache and network attempt, with
+no advisory output and no wait for the result in the command. Runners may
+terminate it during job cleanup. Outside CI, checks run with an interactive
+stderr terminal or with `PALAMEDES_UPDATE_CHECK=1`. This setting never grants
+telemetry consent. Stdout, JSON, and exit status are unaffected. Each due
+request has a 200 ms network deadline; filesystem and process overhead are
+additional.
 Failures are silent. `DO_NOT_TRACK=1`, `PALAMEDES_UPDATE_CHECK=0`, `--offline`,
 or `PALAMEDES_OFFLINE=1` suppress update checks before cache/network access.
 Set `PALAMEDES_SERVICE_METRICS=off` to exclude due version requests from the
@@ -803,7 +805,8 @@ setting is independent of optional usage reporting.
 Help/version, telemetry controls, and automatic Git merge-driver execution do
 not trigger a check.
 
-The cache is `palamedes/app-tracking-updates` beneath `$XDG_CACHE_HOME`
+The local cache is `palamedes/app-tracking-updates` and CI uses the separate
+`palamedes/app-tracking-updates-ci` cache, both beneath `$XDG_CACHE_HOME`
 (or `$HOME/.cache`) on Linux, `$HOME/Library/Caches` on macOS, and
 `%LOCALAPPDATA%` on Windows. New clients do not reuse or transmit the old
 `update-check-v1` timestamp or `installed-since-v1` cohort.

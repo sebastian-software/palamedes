@@ -53,7 +53,11 @@ export async function verifyCliUpdateLifecycle(binary, catalogDirectory, { stall
         ...(process.platform === "darwin" ? ["Library", "Caches"] : []),
         "palamedes/app-tracking-updates/palamedes.github.stable.json",
       );
-      return { env, cache };
+      return {
+        env,
+        cache,
+        ciCache: cache.replace("app-tracking-updates", "app-tracking-updates-ci"),
+      };
     }
     function seed(p) {
       const now = Date.now();
@@ -112,12 +116,13 @@ export async function verifyCliUpdateLifecycle(binary, catalogDirectory, { stall
     const cases = [
       ["disabled", { PALAMEDES_UPDATE_CHECK: "0" }, false],
       ["noninteractive", {}, false],
-      ["ci-default", { CI: "1" }, false],
+      ["ci-disabled", { CI: "1", PALAMEDES_UPDATE_CHECK: "0" }, false],
       ["offline", { PALAMEDES_UPDATE_CHECK: "1", PALAMEDES_OFFLINE: "1" }, false],
       ["do-not-track", { PALAMEDES_UPDATE_CHECK: "1", DO_NOT_TRACK: "1" }, false],
       ["cached", { PALAMEDES_UPDATE_CHECK: "1" }, true],
       ["declined", { PALAMEDES_UPDATE_CHECK: "1", PALAMEDES_TELEMETRY: "on" }, true],
-      ["ci-explicit", { CI: "1", PALAMEDES_UPDATE_CHECK: "1" }, true],
+      ["ci-offline", { CI: "1", PALAMEDES_OFFLINE: "1" }, false],
+      ["ci-do-not-track", { CI: "1", DO_NOT_TRACK: "1" }, false],
     ];
     for (const [name, settings, expectedNotice] of cases) {
       const times = [];
@@ -137,6 +142,7 @@ export async function verifyCliUpdateLifecycle(binary, catalogDirectory, { stall
           JSON.parse(readFileSync(p.cache)).noticed_version,
           expectedNotice ? "99.0.0" : null,
         );
+        assert.throws(() => readFileSync(p.ciCache), { code: "ENOENT" });
         times.push(Math.round(result.ms * 100) / 100);
         if (expectedNotice) {
           const repeated = await run(p, settings);
@@ -236,6 +242,40 @@ export async function verifyCliUpdateLifecycle(binary, catalogDirectory, { stall
           milliseconds: [result.ms],
           backoffMilliseconds: repeated.ms,
         });
+
+        const ci = profile("ci-default-proxy");
+        const ciSettings = { CI: "1", HTTPS_PROXY: settings.HTTPS_PROXY, NO_PROXY: "" };
+        const before = connect.length;
+        const waitForWorker = async () => {
+          for (let attempt = 0; attempt < 160; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+            if (connect.length <= before) continue;
+            try {
+              if (JSON.parse(readFileSync(ci.ciCache)).failures === 1 && sockets.size === 0) return;
+            } catch (error) {
+              if (error.code !== "ENOENT") throw error;
+            }
+          }
+          assert.fail("CI did not finish its default background check through the stalled proxy");
+        };
+        const ciResult = await run(ci, ciSettings);
+        assert.equal(ciResult.code, baseline.code, ciResult.stderr);
+        assert.equal(ciResult.stdout, baseline.stdout);
+        assert.equal(ciResult.stderr, baseline.stderr);
+        assert.ok(
+          connect.length === before || sockets.size > 0,
+          "The CI command waited for the stalled request to finish",
+        );
+        await waitForWorker();
+        assert.match(connect.slice(before), /CONNECT sebastian-app-tracking\.b-cdn\.net:443/u);
+        assert.throws(() => readFileSync(ci.cache), { code: "ENOENT" });
+        const after = connect;
+        const ciRepeated = await run(ci, ciSettings);
+        assert.equal(ciRepeated.stdout, baseline.stdout);
+        assert.equal(ciRepeated.stderr, baseline.stderr);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        assert.equal(connect, after, "CI backoff made another request");
+        samples.push({ name: "ci-default-background-proxy", milliseconds: [ciResult.ms] });
       } finally {
         for (const socket of sockets) socket.destroy();
         await new Promise((resolve) => proxy.close(resolve));

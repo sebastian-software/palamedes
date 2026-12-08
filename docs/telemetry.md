@@ -97,7 +97,7 @@ names are not report fields.
 | `APP_TRACKING_CONSENT=telemetry-v1`  | Informed process/deployment consent after reviewing the same notice; it does not become persistent permission. Removing it stops environment-granted reporting. |
 | `PALAMEDES_UPDATE_CHECK=0`           | Disable updates; it does not grant or withdraw telemetry consent.                                                                                               |
 | `PALAMEDES_SERVICE_METRICS=off`      | Opt out of aggregate version request statistics while keeping update checks available.                                                                          |
-| `PALAMEDES_UPDATE_CHECK=1`           | Explicitly enable updates in CI or noninteractive use, subject to offline and do-not-track vetoes; it never grants telemetry consent.                           |
+| `PALAMEDES_UPDATE_CHECK=1`           | Enable update checks in noninteractive use outside CI, subject to offline and do-not-track vetoes. CI checks run in the background by default.                  |
 | `--offline` or `PALAMEDES_OFFLINE=1` | No update or telemetry networking, including deletion. Consented local counts can accumulate within bounds.                                                     |
 | `APP_TRACKING_STATE_DIR`             | Absolute private state root; mandatory and isolated per job/run in CI. Never put it in a repository or shared CI cache.                                         |
 
