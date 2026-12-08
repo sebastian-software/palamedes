@@ -93,6 +93,24 @@ this is pseudonymous data. The client never persists the raw repository URL.
 Arguments, source/catalog content, paths, plugin names, usernames, and machine
 names are not report fields.
 
+## Repository–device pairs
+
+If your reporting decision is still unset and update statistics are enabled,
+an eligible Palamedes update request can include a SHA-256 hash combining the
+local OS machine ID with the normalized Git origin of the command's
+repository. Palamedes reads those values only for a due check and sends
+neither value separately. If the origin or machine ID is unavailable, the
+check proceeds without the hash. On a shared machine, the count can represent
+several people using the same repository.
+
+We store the pseudonymous hash by UTC day for a 30-day statistics window to
+count distinct repository–device pairs. The separate opt-in usage reports use
+their own project hash and reporting profile. Choosing to decline or enable
+usage reporting removes the combined hash from future checks.
+`pmds telemetry disable` or `PALAMEDES_SERVICE_METRICS=off` also stops it.
+Use `--no-update-check` or `PALAMEDES_UPDATE_CHECK=0` to skip update
+requests themselves.
+
 ## Settings and state
 
 | Setting                              | Behavior                                                                                                                                                        |
@@ -109,7 +127,9 @@ names are not report fields.
 
 `pmds telemetry status` shows the effective privacy setting for update statistics
 as `service_statistics_allowed`. This field describes whether a due request can
-contribute to statistics. Update controls determine whether a request runs.
+contribute to statistics. `repository_device_statistics_allowed` shows
+whether the current reporting choice also allows a combined hash when
+usable inputs exist. Update controls determine whether a request runs.
 
 A stored refusal/withdrawal overrides an environment grant. Neither non-TTY nor
 JSON output establishes consent or agent use. CI additionally requires

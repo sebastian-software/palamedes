@@ -55,7 +55,7 @@ fn main() -> ExitCode {
     }
     if let Some(notice) = category
         .filter(|_| cli.update_check_allowed())
-        .and_then(|_| update_check::check())
+        .and_then(|_| update_check::check(cli.telemetry_project()))
     {
         // Advisory output must not turn a successful command into a broken-pipe
         // panic when stderr is closed by its caller.

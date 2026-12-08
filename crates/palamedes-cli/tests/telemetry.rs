@@ -56,11 +56,13 @@ fn explicit_disable_stops_update_statistics_until_explicit_enable() {
     let project = tempfile::tempdir().unwrap();
     let report = || status(profile.path(), project.path());
     assert_eq!(report()["service_statistics_allowed"], true);
+    assert_eq!(report()["repository_device_statistics_allowed"], true);
 
     for (command, allowed) in [("decline", true), ("disable", false)] {
         let output = run(profile.path(), project.path(), &["telemetry", command], &[]);
         assert!(output.status.success(), "{output:?}");
         assert_eq!(report()["service_statistics_allowed"], allowed);
+        assert_eq!(report()["repository_device_statistics_allowed"], false);
     }
 
     let report_with_environment_grant = run(
@@ -79,6 +81,30 @@ fn explicit_disable_stops_update_statistics_until_explicit_enable() {
 
     enable(profile.path(), project.path());
     assert_eq!(report()["service_statistics_allowed"], true);
+    assert_eq!(report()["repository_device_statistics_allowed"], false);
+}
+
+#[test]
+fn personal_disable_wins_in_isolated_ci() {
+    let profile = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    let output = run(
+        profile.path(),
+        project.path(),
+        &["telemetry", "disable"],
+        &[("APP_TRACKING_STATE_DIR", "")],
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report = run(
+        profile.path(),
+        project.path(),
+        &["telemetry", "status"],
+        &[("CI", "true")],
+    );
+    assert!(report.status.success(), "{report:?}");
+    let state: Value = serde_json::from_slice(&report.stdout).unwrap();
+    assert_eq!(state["service_statistics_allowed"], false);
+    assert_eq!(state["repository_device_statistics_allowed"], false);
 }
 
 #[test]

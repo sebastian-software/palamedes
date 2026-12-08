@@ -154,7 +154,7 @@ fn registered(root: PathBuf, policy: Policy) -> Result<Client, CliError> {
     )
 }
 
-pub(crate) fn service_statistics_allowed() -> bool {
+fn service_statistics_status() -> Option<(app_tracking::client::Status, Policy)> {
     let mut policy = telemetry::policy(false);
     if policy.do_not_track
         || policy.host_disabled
@@ -164,7 +164,7 @@ pub(crate) fn service_statistics_allowed() -> bool {
             .is_some_and(|setting| setting != "on")
         || telemetry::env("PALAMEDES_SERVICE_METRICS").is_some_and(|setting| setting != "on")
     {
-        return false;
+        return None;
     }
 
     // CI without an explicit reporting root can check the local privacy veto
@@ -172,10 +172,49 @@ pub(crate) fn service_statistics_allowed() -> bool {
     if policy.ci && telemetry::env("APP_TRACKING_STATE_DIR").is_none() {
         policy.ci = false;
     }
+    // An isolated CI profile does not override a personal disable.
+    if policy.ci
+        && let Some(root) = telemetry::personal_state_root()
+    {
+        let local = Policy {
+            ci: false,
+            ..policy.clone()
+        };
+        if registered(root, local).ok()?.status().ok()?.disabled {
+            return None;
+        }
+    }
+    let root = telemetry::state_root(policy.ci)?;
+    let status = registered(root, policy.clone()).ok()?.status().ok()?;
+    Some((status, policy))
+}
+
+pub(crate) fn service_statistics_allowed() -> bool {
+    service_statistics_status().is_some_and(|(status, _)| !status.disabled)
+}
+
+pub(crate) fn repository_device_statistics_allowed() -> bool {
+    let Some((status, policy)) = service_statistics_status() else {
+        return false;
+    };
+    if status.disabled
+        || status.decision != app_tracking::client::OptInDecision::Undecided
+        || status.collect_opt_in
+        || status.deletion_pending
+        || policy.environment_consent.as_deref() == Some(app_tracking::telemetry::CONSENT_REVISION)
+    {
+        return false;
+    }
     telemetry::state_root(policy.ci)
-        .and_then(|root| registered(root, policy).ok())
-        .and_then(|client| client.status().ok())
-        .is_some_and(|status| !status.disabled)
+        .and_then(|root| {
+            app_tracking::telemetry::Client::new(SERVICE_ORIGIN, root, "palamedes").ok()
+        })
+        .and_then(|legacy| legacy.status(&policy).ok())
+        .is_some_and(|legacy| {
+            legacy.decision == Decision::Undecided
+                && legacy.deletion == DeletionStatus::None
+                && !legacy.effective.collect
+        })
 }
 
 pub(crate) fn set_reporting_disabled(offline: bool, disabled: bool) -> Result<(), CliError> {

@@ -107,9 +107,10 @@ pub(crate) fn state_root(ci: bool) -> Option<PathBuf> {
     if let Some(root) = path_env("APP_TRACKING_STATE_DIR") {
         return root.is_absolute().then_some(root);
     }
-    if ci {
-        return None;
-    }
+    if ci { None } else { personal_state_root() }
+}
+
+pub(crate) fn personal_state_root() -> Option<PathBuf> {
     let root = if cfg!(target_os = "windows") {
         path_env("LOCALAPPDATA")?
     } else if cfg!(target_os = "macos") {
@@ -247,6 +248,8 @@ pub fn execute(options: &Options, offline: bool) -> Result<u8, CliError> {
             status["unified"] = crate::usage_settings::snapshot(offline)?;
             status["service_statistics_allowed"] =
                 crate::usage_settings::service_statistics_allowed().into();
+            status["repository_device_statistics_allowed"] =
+                crate::usage_settings::repository_device_statistics_allowed().into();
             output(&(serde_json::to_string_pretty(&status)? + "\n"))?;
         }
     }
@@ -289,20 +292,20 @@ pub(crate) fn unknown_context() -> RepositoryContext {
         package_json: None,
     }
 }
+fn project_directory(explicit_config: Option<&Path>) -> Option<PathBuf> {
+    match explicit_config {
+        Some(config) => Some(config.canonicalize().ok()?.parent()?.to_owned()),
+        None => std::env::current_dir().ok(),
+    }
+}
+
+pub(crate) fn version_request_origin(explicit_config: Option<&Path>) -> Origin {
+    project_directory(explicit_config).map_or(Origin::Unavailable, |cwd| git_origin(&cwd))
+}
+
 pub(crate) fn project_context(explicit_config: Option<&Path>) -> RepositoryContext {
-    let cwd = if let Some(config) = explicit_config {
-        let Ok(config) = config.canonicalize() else {
-            return unknown_context();
-        };
-        let Some(parent) = config.parent() else {
-            return unknown_context();
-        };
-        parent.to_owned()
-    } else {
-        let Ok(cwd) = std::env::current_dir() else {
-            return unknown_context();
-        };
-        cwd
+    let Some(cwd) = project_directory(explicit_config) else {
+        return unknown_context();
     };
     let origin = git_origin(&cwd);
     let package_json = if matches!(origin, Origin::Absent) {

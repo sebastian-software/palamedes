@@ -781,12 +781,16 @@ with an hourly success cache, bounded failure suppression, and notice throttling
 existing CDN-cached oss-metrics GitHub release snapshot and requires a release
 to be at least one hour old. This does not guarantee that every downstream
 package manager is already updated. There is no separate client GitHub/npm
-lookup. The version GET sends no usage body, installation ID, project hash,
-or install cohort. With a supporting SDK and service statistics enabled,
+lookup. The version GET has no usage body or reporting profile ID.
+With service statistics enabled,
 its User-Agent can include the stable Palamedes version, bounded OS version,
 a CI flag, and the npm launcher's Node.js major. Direct native launches omit
-the Node.js major. Network infrastructure processes connection metadata such
-as the requesting IP.
+the Node.js major. While your reporting decision is unset, the update request
+can also carry one SHA-256 hash combining the repository's configured Git
+origin and the local OS machine ID. The raw values stay on your machine.
+See the [telemetry guide](telemetry.md#repositorydevice-pairs) for the controls
+and retention. Network infrastructure processes connection metadata such as
+the requesting IP.
 
 A newer release produces an advisory stderr notice before command execution,
 including before a long-running watch session. CI enables checks by default.

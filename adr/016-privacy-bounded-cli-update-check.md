@@ -45,6 +45,12 @@ plugins, and application runtimes do not report automatically.
   explicitly consented local counts can
   accumulate within the client's limits. CI needs separate informed opt-in
   and a private state directory unique to the job/run.
+- In standard mode, a due update GET for a configured checkout can carry
+  one pseudonymous SHA-256 hash of the normalized Git origin and OS machine
+  ID. Both reporting generations must be undecided and the service statistics
+  veto must allow the check before project or device lookup. The private
+  dashboard counts distinct pairs in a 30-day window. Detailed usage reports
+  remain on their opt-in path with separate reporting and project identities.
 - Ordinary failures remain silent and advisory. Run invocation accounting and
   offer any update notice before command execution, so watch interruption does
   not bypass invocation accounting or advisory delivery. Watch rebuilds do not
@@ -82,9 +88,10 @@ cache preserves notices when the same machine is used interactively.
 ## Consequences
 
 A shared client avoids separate implementations of consent, persistence, and
-update delivery in each CLI. Stable installation IDs and repository hashes
-support active installation/project and command-distribution statistics, but
-require explicit consent and withdrawal/deletion controls. Opt-in reports do
+update delivery in each CLI. Separate installation IDs and repository hashes support detailed project and
+command-distribution statistics under explicit consent with withdrawal and
+deletion controls. The update service records only the combined pseudonymous
+pair and UTC day for its distinct-pair statistic. Opt-in reports do
 not measure people, all installations, or total adoption; resets, lost state,
 late/dropped batches, shared profiles, and fabricated clients affect coverage.
 
