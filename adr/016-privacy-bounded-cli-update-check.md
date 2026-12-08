@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-10-27
+**Last updated:** 2026-12-08
 
 Palamedes v2 uses the shared Rust `app-tracking` client and service. Version
 checks remain independent of optional usage reporting. The native `pmds`
@@ -14,8 +14,10 @@ plugins, and application runtimes do not report automatically.
 - Release builds validate and embed the owned app-tracking version route.
   Ordinary source builds without that configuration make no network calls.
   Updates use the existing oss-metrics release snapshot through the service,
-  accept only eligible GitHub releases at least one hour old, and do not send
-  an installed version, installation ID, project hash, or usage payload.
+  accept only eligible GitHub releases at least one hour old, and send no
+  installation ID, project hash, or usage payload. With service statistics
+  enabled and a supporting SDK, the User-Agent can supply bounded release,
+  OS, CI, and npm launcher Node.js categories for aggregate request counts.
 - Usage reporting is off until an explicit decision after disclosure.
   `pmds telemetry enable` displays the notice without granting consent;
   `--accept telemetry-v1` records the affirmative decision. Existing
@@ -45,10 +47,10 @@ plugins, and application runtimes do not report automatically.
 - Ordinary failures remain silent and advisory. Run invocation accounting and
   offer any update notice before command execution, so watch interruption does
   not bypass invocation accounting or advisory delivery. Watch rebuilds do not
-  re-enter this lifecycle. Automatic updates require an interactive stderr
-  terminal outside CI; `PALAMEDES_UPDATE_CHECK=1` explicitly enables checks in
-  CI/noninteractive use without granting telemetry consent. Existing offline
-  and do-not-track vetoes always win. No lossless counting is promised for a
+  re-enter this lifecycle. Automatic updates use a short-lived, silent worker
+  with a separate cache in CI. The command never waits for the update worker.
+  Outside CI, updates require an interactive stderr terminal or an explicit
+  update enable setting. Existing offline and do-not-track vetoes always win. No lossless counting is promised for a
   process killed before its local write or for state/queue failures.
   Persist telemetry locally and
   send one due operation in a short-lived background copy of the same binary;
@@ -71,9 +73,10 @@ A separate opted-in reporting lifecycle supports those measurements without
 making an ordinary update check a consent decision.
 
 Accounting and advisory delivery cannot depend on a long-running command
-returning. Automatic updates are useful when a person can see the notice;
-unattended pipelines should not pay for unsolicited checks. An explicit
-override retains that capability for deliberate automation.
+returning. CI checks make release demand visible for automation environments
+that rarely opt in to detailed reporting. They run in a silent worker so
+waiting for a version response does not delay projects. Separating the CI
+cache preserves notices when the same machine is used interactively.
 
 ## Consequences
 
@@ -100,6 +103,12 @@ own exact controls, wire values, and delivery evidence.
 
 ## Change history
 
+- 2026-12-08: Enable update checks in CI by default using a silent background
+  worker. Preserve runner cleanup and the existing update opt-outs.
+- 2026-12-08: Offer the SDK's ordinary unified reporting reminder after selected
+  successful, interactive commands. Preserve existing legacy choices and skip
+  unattended, machine-readable, and offline runs. The SDK owns the deferral
+  schedule and saves affirmative choices for future invocations.
 - 2026-10-27: Run the invocation lifecycle before commands; make automatic updates
   interactive and local, with explicit CI/noninteractive opt-in.
 - 2026-10-26: Move telemetry networking out of the command process after live
@@ -119,6 +128,6 @@ screened permitted population; private history is never republished implicitly.
 History withdrawal also revokes publication. Linking remains independent and cannot
 run in CI. Unlink/shared reset and ordinary deletion remain distinct. The shared
 library owns all three disclosures, choice persistence, exact acknowledgements,
-and future-only eligibility. The consumer supplies explicit notice/settings commands;
-ordinary commands never prompt or synchronize additional permissions. Dalo and
+and future-only eligibility. Explicit settings commands own all three additional
+choices and their synchronization. Dalo and
 Ferriki adoption remains outside this rollout.

@@ -17,6 +17,7 @@ export async function spawnNative(args, options = {}) {
     const isolatedSignalGroup = process.platform !== "win32";
     const child = spawn(executable, args, {
       cwd: options.cwd,
+      env: options.env,
       stdio: captureOutput ? ["inherit", "pipe", "pipe"] : "inherit",
       // On Unix the native CLI becomes its own process-group leader. Terminal
       // signals reach this launcher once and are forwarded to that group once,

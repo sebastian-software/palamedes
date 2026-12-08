@@ -31,6 +31,7 @@ export async function checkAppTrackingReady(fetcher = fetch) {
   const get = await fetcher(`${origin}/v1/versions/palamedes/github/stable`, {
     redirect: "error",
     credentials: "omit",
+    headers: { DNT: "1" },
     signal: AbortSignal.timeout(10_000),
   });
   assert.equal(get.status, 200, "Palamedes version route is unavailable");

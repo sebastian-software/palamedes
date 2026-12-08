@@ -13,9 +13,16 @@ export async function runCli(argv, options = {}) {
     return 1;
   }
   try {
+    const env = { ...process.env };
+    delete env.PALAMEDES_NPM_NODE_MAJOR;
+    if (process.versions.node && !process.versions.bun && !process.versions.deno) {
+      const major = process.versions.node.split(".")[0];
+      if (/^[1-9][0-9]{0,2}$/.test(major)) env.PALAMEDES_NPM_NODE_MAJOR = major;
+    }
     return await runNative(argv, {
       cwd: options.cwd ?? process.cwd(),
       nativeExecutable,
+      env,
     });
   } catch (error) {
     const stderr = options.io?.stderr ?? ((value) => process.stderr.write(value));

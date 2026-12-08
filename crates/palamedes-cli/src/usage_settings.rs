@@ -1,16 +1,26 @@
-//! Explicit settings for the unified client. Ordinary commands never prompt.
+//! Consent and settings for the unified reporting client.
 use crate::{error::CliError, telemetry, update_check::SERVICE_ORIGIN};
 use app_tracking::client::{
     Client, HISTORY_CONSENT_REVISION, HISTORY_NOTICE, PROFILE_CONSENT_REVISION, PROFILE_NOTICE,
     PUBLIC_USAGE_CONSENT_REVISION, PUBLIC_USAGE_NOTICE,
 };
-use app_tracking::telemetry::{Control, Policy};
+use app_tracking::telemetry::{Control, Decision, DeletionStatus, Policy};
 use clap::{Args, Subcommand};
-use std::io::{self, Write};
+use std::io::{self, IsTerminal, Write};
 use std::path::PathBuf;
 
 const USAGE_REVISION: &str = "palamedes-events-v1";
 const USAGE_NOTICE: &str = include_str!("../usage-notice.txt");
+const REMINDER_NOTICE: &str = concat!(
+    "We build Palamedes as open source. Knowing which commands and platforms you use helps us ",
+    "prioritize fixes and compatibility work. A report might count how often you run lint ",
+    "on macOS in a day.\n\n",
+    "Sebastian Software GmbH keeps detailed reports for up to 90 days. Linux reports can also ",
+    "include distribution and kernel versions. A repository hash can be matched against a known URL.\n",
+    "Full notice: https://sebastian-software.com/privacy#tool-usage-reports\n",
+    "Read it in the CLI with 'pmds telemetry usage enable'. Manage or delete reports with ",
+    "'pmds telemetry usage disable' or 'pmds telemetry usage delete'."
+);
 
 #[derive(Debug, Args)]
 pub struct UsageOptions {
@@ -138,6 +148,43 @@ fn configured(offline: bool) -> Result<Client, CliError> {
     }
     Ok(client)
 }
+/// The shared client owns the answer, cooldown, and concurrent prompt claims.
+pub(crate) fn offer_reminder(offline: bool) {
+    let policy = telemetry::policy(offline);
+    if policy.offline
+        || policy.ci
+        || policy.do_not_track
+        || policy.host_disabled
+        || policy
+            .telemetry
+            .as_deref()
+            .is_some_and(|setting| setting != "on")
+        || !io::stdin().is_terminal()
+        || !io::stdout().is_terminal()
+        || !io::stderr().is_terminal()
+    {
+        return;
+    }
+    let Some(root) = telemetry::state_root(false) else {
+        return;
+    };
+    let Ok(legacy) = app_tracking::telemetry::Client::new(SERVICE_ORIGIN, root, "palamedes") else {
+        return;
+    };
+    let Ok(status) = legacy.status(&policy) else {
+        return;
+    };
+    if status.decision != Decision::Undecided
+        || status.deletion != DeletionStatus::None
+        || status.effective.collect
+    {
+        return;
+    }
+    if let Ok(client) = configured(offline) {
+        let _ = client.request_opt_in_reminder(REMINDER_NOTICE);
+    }
+}
+
 pub(crate) fn snapshot(offline: bool) -> Result<serde_json::Value, CliError> {
     let client = configured(offline)?;
     Ok(serde_json::json!({

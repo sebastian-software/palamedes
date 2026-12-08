@@ -109,6 +109,18 @@ impl Cli {
         }
     }
 
+    pub fn allows_usage_reminder(&self) -> bool {
+        match &self.command {
+            Command::Extract(options) => options.allows_usage_reminder(),
+            Command::Lint(options) => options.is_human_output(),
+            Command::Audit(options) => options.is_human_output(),
+            Command::Report(options) => options.is_human_output(),
+            Command::Catalog(_) | Command::Plugin(_) | Command::Version | Command::Telemetry(_) => {
+                false
+            }
+        }
+    }
+
     pub fn parse_localized() -> Result<Self, clap::Error> {
         let matches = localize_help(Self::command()).try_get_matches()?;
         Self::from_arg_matches(&matches)
@@ -189,4 +201,36 @@ fn localize_built_help(command: clap::Command) -> clap::Command {
             localize_built_help(subcommand)
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Cli, Parser};
+
+    #[test]
+    fn only_human_facing_commands_can_offer_the_usage_reminder() {
+        for command in ["lint", "audit", "report"] {
+            assert!(
+                Cli::try_parse_from(["pmds", command])
+                    .unwrap()
+                    .allows_usage_reminder()
+            );
+            assert!(
+                !Cli::try_parse_from(["pmds", command, "--json"])
+                    .unwrap()
+                    .allows_usage_reminder()
+            );
+        }
+        for args in [
+            &["extract", "--watch"][..],
+            &["extract", "--check", "--json"],
+            &["version"],
+            &["telemetry", "status"],
+            &["plugin"],
+        ] {
+            let cli =
+                Cli::try_parse_from(std::iter::once("pmds").chain(args.iter().copied())).unwrap();
+            assert!(!cli.allows_usage_reminder(), "{args:?}");
+        }
+    }
 }

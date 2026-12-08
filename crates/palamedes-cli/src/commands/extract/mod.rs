@@ -3,6 +3,12 @@
 pub(crate) mod cache;
 pub(crate) mod sources;
 impl ExtractOptions {
+    pub(crate) fn allows_usage_reminder(&self) -> bool {
+        !self.watch
+            && !self.check
+            && crate::telemetry::env("PALAMEDES_TIMING_JSON").as_deref() != Some("1")
+    }
+
     pub(crate) fn telemetry_config(&self) -> Option<&std::path::Path> {
         self.config.as_deref()
     }

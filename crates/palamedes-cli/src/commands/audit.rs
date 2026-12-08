@@ -142,6 +142,10 @@ fn print_audit_result(result: &CatalogAuditResult, fail_on: FailOn) {
 }
 
 impl AuditOptions {
+    pub(crate) fn is_human_output(&self) -> bool {
+        !self.json
+    }
+
     pub(crate) fn telemetry_config(&self) -> Option<&std::path::Path> {
         self.config.as_deref()
     }

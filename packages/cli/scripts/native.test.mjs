@@ -5,6 +5,16 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { forwardTerminalInterrupt, spawnNative } from "./native.mjs";
+import { runCli } from "./run.mjs";
+
+test("the npm launcher passes its Node.js major to the native child", async () => {
+  const result = await runCli(["-p", "process.env.PALAMEDES_NPM_NODE_MAJOR"], {
+    nativeExecutable: process.execPath,
+    runNative: (args, options) => spawnNative(args, { ...options, captureOutput: true }),
+  });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.stdout.trim(), process.versions.node.split(".")[0]);
+});
 
 test("Windows terminal Ctrl+C relies on the shared console instead of hard-killing the child", () => {
   const forwarded = [];
