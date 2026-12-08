@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-10-27
+**Last updated:** 2026-12-08
 
 Palamedes v2 uses the shared Rust `app-tracking` client and service. Version
 checks remain independent of optional usage reporting. The native `pmds`
@@ -100,6 +100,10 @@ own exact controls, wire values, and delivery evidence.
 
 ## Change history
 
+- 2026-12-08: Offer the SDK's ordinary unified reporting reminder after selected
+  successful, interactive commands. Preserve existing legacy choices and skip
+  unattended, machine-readable, and offline runs. The SDK owns the 14-day
+  deferral and saves affirmative choices for future invocations.
 - 2026-10-27: Run the invocation lifecycle before commands; make automatic updates
   interactive and local, with explicit CI/noninteractive opt-in.
 - 2026-10-26: Move telemetry networking out of the command process after live
@@ -119,6 +123,6 @@ screened permitted population; private history is never republished implicitly.
 History withdrawal also revokes publication. Linking remains independent and cannot
 run in CI. Unlink/shared reset and ordinary deletion remain distinct. The shared
 library owns all three disclosures, choice persistence, exact acknowledgements,
-and future-only eligibility. The consumer supplies explicit notice/settings commands;
-ordinary commands never prompt or synchronize additional permissions. Dalo and
+and future-only eligibility. Explicit settings commands own all three additional
+choices and their synchronization. Dalo and
 Ferriki adoption remains outside this rollout.

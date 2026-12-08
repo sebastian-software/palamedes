@@ -57,7 +57,12 @@ fn main() -> ExitCode {
     }
 
     let exit_code = match cli.execute() {
-        Ok(code) => code,
+        Ok(code) => {
+            if code == 0 && cli.allows_usage_reminder() {
+                usage_settings::offer_reminder(cli.offline());
+            }
+            code
+        }
         Err(error) => {
             eprintln!("{} {}", tr!("Error:"), error.localized());
             error.exit_code()

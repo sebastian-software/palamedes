@@ -280,6 +280,10 @@ fn severity_name(severity: SourceDiagnosticSeverity) -> &'static str {
 }
 
 impl LintOptions {
+    pub(crate) fn is_human_output(&self) -> bool {
+        !self.json
+    }
+
     pub(crate) fn telemetry_config(&self) -> Option<&std::path::Path> {
         self.config.as_deref()
     }

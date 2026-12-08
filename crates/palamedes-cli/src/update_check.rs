@@ -20,7 +20,11 @@ pub fn check(offline: bool) -> Option<String> {
     }
     let root = super::telemetry::cache_root()?;
     let tool = Tool::new("palamedes", env!("CARGO_PKG_VERSION"), "github", "stable").ok()?;
-    let client = UpdateClient::new(SERVICE_ORIGIN, root.join("app-tracking-updates"), tool).ok()?;
+    let service_metrics =
+        super::telemetry::env("PALAMEDES_SERVICE_METRICS").is_none_or(|setting| setting == "on");
+    let client = UpdateClient::new(SERVICE_ORIGIN, root.join("app-tracking-updates"), tool)
+        .ok()?
+        .with_service_metrics(service_metrics);
     let update = client.check(Mode::Enabled).ok()??;
     Some(tr!(
         "pmds: Palamedes {latest} is available (installed {installed}). Update with your original package manager; for npm, run: npm install @palamedes/cli@latest",

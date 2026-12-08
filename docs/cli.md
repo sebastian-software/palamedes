@@ -794,6 +794,9 @@ Stdout/JSON and exit status stay unchanged. Each due update request has a
 200 ms network deadline; filesystem and process overhead are additional.
 Failures are silent. `DO_NOT_TRACK=1`, `PALAMEDES_UPDATE_CHECK=0`, `--offline`,
 or `PALAMEDES_OFFLINE=1` suppress update checks before cache/network access.
+Set `PALAMEDES_SERVICE_METRICS=off` to exclude due version requests from the
+server's aggregate statistics while keeping update checks available. This
+setting is independent of optional usage reporting.
 Help/version, telemetry controls, and automatic Git merge-driver execution do
 not trigger a check.
 
