@@ -117,6 +117,13 @@ history and use the migration guide for 2.0 behavior.
   bounded lazy parser and existing fallback behavior. Native and TypeScript
   entry points share one Ferrocat-backed code generator.
 
+## [2.4.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.3.0...palamedes-v2.4.0) (2026-12-08)
+
+
+### Features
+
+* **cli:** count repository-device pairs in update checks ([#1582](https://github.com/sebastian-software/palamedes/issues/1582)) ([dd50b9f](https://github.com/sebastian-software/palamedes/commit/dd50b9f4559d726c32ba36caa34122e0ecec286f))
+
 ## [2.3.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.2.0...palamedes-v2.3.0) (2026-12-08)
 
 
