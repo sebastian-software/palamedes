@@ -41,9 +41,9 @@ aho-corasick = "1.1"
 # Published crates use caret requirements so downstream graphs can resolve a
 # newer compatible Ferrocat. Cargo.lock still pins the exact versions that the
 # npm packages, the CLI, and CI build and test.
-ferrocat = "4.0.0"
-ferrocat-icu = "4.0.0"
-ferrocat-po = "4.0.0"
+ferrocat = "4.0.1"
+ferrocat-icu = "4.0.1"
+ferrocat-po = "4.0.1"
 ferromark = { version = "4.1.0", features = ["jsx"] }
 oxc_allocator = "0.146.0"
 oxc_ast = "0.146.0"
@@ -96,7 +96,7 @@ edition = "2024"
 homepage = "https://palamedes.dev"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/sebastian-software/palamedes"
-rust-version = "1.96"
+rust-version = "1.98"
 
 [profile.release]
 # Native npm packages ship the release artifacts, not their debug symbols.

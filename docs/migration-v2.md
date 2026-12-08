@@ -35,8 +35,8 @@ requires Vite 8, `@palamedes/next-plugin` requires `next@^16.4.1` (was `^16`),
 
 Prebuilt npm packages do not require Rust. Check the
 [platform support table](./platform-support.md) for the shared Node.js floor and
-native targets. Building from Rust source requires
-Rust 1.96 or newer. The CLI now uses Ferralk's native pattern syntax, including
+native targets. Starting with Palamedes 2.3, builds from Rust source require
+Rust 1.98 or newer. The CLI now uses Ferralk's native pattern syntax, including
 extglobs and POSIX classes; Windows patterns use `/` separators and `\` escapes.
 Review [source-pattern migration](./ferralk-adoption.md#pattern-migration) before
 running extraction with existing include/exclude patterns.

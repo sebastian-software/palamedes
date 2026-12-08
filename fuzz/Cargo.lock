@@ -242,9 +242,9 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "ferrocat"
-version = "4.0.0"
+version = "4.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07d8c2c442873aa47405cd697e62c7960d7b377da2ebe41b1dc5fe634078249e"
+checksum = "0fe59a8180b433d64c297575164ebf4bafba7468e32704fb8c6d2f2df512e87b"
 dependencies = [
  "ferrocat-icu",
  "ferrocat-po",
@@ -252,9 +252,9 @@ dependencies = [
 
 [[package]]
 name = "ferrocat-icu"
-version = "4.0.0"
+version = "4.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ef4ab0b2dc03f02527e9bfc488cc69e37d3eace93a5cf83f7d85df18c01fec7"
+checksum = "dc2d7a6f9bdb8203fd8ffe5b269300c23bad65be51041880bd6b24fd87c21461"
 dependencies = [
  "memchr",
  "serde",
@@ -262,9 +262,9 @@ dependencies = [
 
 [[package]]
 name = "ferrocat-po"
-version = "4.0.0"
+version = "4.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a2e5d356b4e39664d013a8104dc9d102c317127ae99f5286f2f7ec5d00e1a4b1"
+checksum = "4e141f26c220911eb7915900a54002f6d579c85e2de7649ec87406081a95e08a"
 dependencies = [
  "ferrocat-icu",
  "icu_locale",
