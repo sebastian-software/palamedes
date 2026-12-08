@@ -781,9 +781,12 @@ bounded failure suppression, and notice throttling. The service reads the
 existing CDN-cached oss-metrics GitHub release snapshot and requires a release
 to be at least one hour old. This does not guarantee that every downstream
 package manager is already updated. There is no separate client GitHub/npm
-lookup. The version GET contains no usage body, installation ID, project hash,
-installed version, platform, or install cohort. Network infrastructure still
-processes metadata such as the requesting IP.
+lookup. The version GET sends no usage body, installation ID, project hash,
+or install cohort. With a supporting SDK and service statistics enabled,
+its User-Agent can include the stable Palamedes version, bounded OS version,
+a CI flag, and the npm launcher's Node.js major. Direct native launches omit
+the Node.js major. Network infrastructure processes connection metadata such
+as the requesting IP.
 
 A newer release produces an advisory stderr notice before command execution,
 including before a long-running watch session. Automatic checks run only with
