@@ -20,11 +20,11 @@ pmds telemetry flush                          # Schedule one pending operation
 
 The CLI can offer optional unified reporting after a successful interactive
 `extract`, `lint`, `audit`, or `report`. The choices are **yes**, **later** (the
-Enter default), and **never**. A deferred choice may be offered again on an
-eligible run after 14 days. The reminder respects existing choices, including
-legacy grants and refusals. It skips CI, nonterminals, JSON, offline runs,
-extraction checks, and watch mode. The invocation that displayed the prompt
-remains outside the new grant.
+Enter default), and **never**. Choosing **later** moves the next prompt to the
+first eligible run after 1, 3, 7, 14, or 30 days. The sequence restarts after a
+90-day pause. The reminder respects existing grants, refusals, and withdrawals.
+It skips CI, nonterminals, JSON, offline runs, extraction checks, and watch mode.
+The invocation that displayed the prompt remains outside the new grant.
 
 Read the full notice with `pmds telemetry usage enable`. The reminder only
 grants ordinary unified reporting. Use `pmds telemetry usage disable` to

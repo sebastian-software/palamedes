@@ -107,8 +107,8 @@ own exact controls, wire values, and delivery evidence.
   worker. Preserve runner cleanup and the existing update opt-outs.
 - 2026-12-08: Offer the SDK's ordinary unified reporting reminder after selected
   successful, interactive commands. Preserve existing legacy choices and skip
-  unattended, machine-readable, and offline runs. The SDK owns the 14-day
-  deferral and saves affirmative choices for future invocations.
+  unattended, machine-readable, and offline runs. The SDK owns the deferral
+  schedule and saves affirmative choices for future invocations.
 - 2026-10-27: Run the invocation lifecycle before commands; make automatic updates
   interactive and local, with explicit CI/noninteractive opt-in.
 - 2026-10-26: Move telemetry networking out of the command process after live
