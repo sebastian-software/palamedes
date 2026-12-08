@@ -3276,7 +3276,7 @@ msgstr "${lineSeparators}"
       .map(([id, message]) => `[${escapeJsString(id)}]:${escapeJsString(message)}`)
       .join(",");
     expect(module.code).toBe(
-      `import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";export const messages=__palamedesDefineCompiledCatalog({${entries}});export default { messages };`,
+      `import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";\nexport const messages=__palamedesDefineCompiledCatalog({${entries}});export default { messages };`,
     );
     const decoded = runInNewContext(
       module.code

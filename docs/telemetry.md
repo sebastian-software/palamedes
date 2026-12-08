@@ -18,10 +18,19 @@ pmds telemetry delete                         # Stop and request remote deletion
 pmds telemetry flush                          # Schedule one pending operation
 ```
 
-There is no forced prompt, preselected consent, or installation hook. The full
-notice is available in English before consent through `telemetry enable`.
-Status and preview omit credentials. They can prune locally expired or vetoed
-data but do not send anything or create an initial identity.
+The CLI can offer optional unified reporting after a successful interactive
+`extract`, `lint`, `audit`, or `report`. The choices are **yes**, **later** (the
+Enter default), and **never**. Choosing **later** moves the next prompt to the
+first eligible run after 1, 3, 7, 14, or 30 days. The sequence restarts after a
+90-day pause. The reminder respects existing grants, refusals, and withdrawals.
+It skips CI, nonterminals, JSON, offline runs, extraction checks, and watch mode.
+The invocation that displayed the prompt remains outside the new grant.
+
+Read the full notice with `pmds telemetry usage enable`. The reminder only
+grants ordinary unified reporting. Use `pmds telemetry usage disable` to
+withdraw or `pmds telemetry usage delete` to request deletion. Status and preview
+omit credentials. They can prune locally expired or vetoed data but do not
+send anything or create an initial identity.
 
 Disabling stops collection/upload and drops unsent reports. Deletion also
 removes retained active contributions after an authenticated acknowledgement.
@@ -87,7 +96,8 @@ names are not report fields.
 | `APP_TRACKING_TELEMETRY=off`         | Shared collection/upload veto; invalid values also veto.                                                                                                        |
 | `APP_TRACKING_CONSENT=telemetry-v1`  | Informed process/deployment consent after reviewing the same notice; it does not become persistent permission. Removing it stops environment-granted reporting. |
 | `PALAMEDES_UPDATE_CHECK=0`           | Disable updates; it does not grant or withdraw telemetry consent.                                                                                               |
-| `PALAMEDES_UPDATE_CHECK=1`           | Explicitly enable updates in CI or noninteractive use, subject to offline and do-not-track vetoes; it never grants telemetry consent.                           |
+| `PALAMEDES_SERVICE_METRICS=off`      | Opt out of aggregate version request statistics while keeping update checks available.                                                                          |
+| `PALAMEDES_UPDATE_CHECK=1`           | Enable update checks in noninteractive use outside CI, subject to offline and do-not-track vetoes. CI checks run in the background by default.                  |
 | `--offline` or `PALAMEDES_OFFLINE=1` | No update or telemetry networking, including deletion. Consented local counts can accumulate within bounds.                                                     |
 | `APP_TRACKING_STATE_DIR`             | Absolute private state root; mandatory and isolated per job/run in CI. Never put it in a repository or shared CI cache.                                         |
 
@@ -203,7 +213,7 @@ pmds telemetry profile sync
 ```
 
 Each notice-only command leaves state unchanged. `--accept` requires its exact
-revision; there is no preselected choice or prompt during an ordinary command.
+revision. The interactive reminder also requires an affirmative choice.
 The expanded notice describes coarse OS/version, executable architecture, CPU
 family, and Linux distribution/kernel context. It links the official
 [English](https://sebastian-software.com/privacy#tool-usage-reports) and

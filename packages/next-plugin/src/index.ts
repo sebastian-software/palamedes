@@ -546,6 +546,12 @@ export function withPalamedes(
           ? "assets"
           : "graph";
 
+  // Keep the marker key in build-worker options, outside public Next env values.
+  const clientCatalogMarkerKey =
+    clientCatalogDelivery === "graph"
+      ? undefined
+      : (process.env.PALAMEDES_NEXT_MARKER_KEY ??= randomBytes(32).toString("hex"));
+
   const runtimeModule = resolveMacroRuntimeModule(explicitRuntimeModule);
   // Source metadata is optional diagnostics; compiled catalogs supply all message output.
   const includeSourceMetadata = explicitIncludeSourceMetadata ?? false;
@@ -632,6 +638,7 @@ export function withPalamedes(
           clientMessageSplitting: true,
           clientFragmentFailureMode,
           clientCatalogDelivery,
+          ...(clientCatalogMarkerKey ? { clientCatalogMarkerKey } : {}),
         },
       },
     ],
@@ -713,6 +720,7 @@ export function withPalamedes(
                 projectRoot,
                 ...(resolvedConfigPath ? { configPath: resolvedConfigPath } : {}),
                 failOnMissing,
+                markerKey: clientCatalogMarkerKey,
               });
               installClientCatalogPreload(metadata.distDir);
               console.log(
@@ -745,6 +753,7 @@ export function withPalamedes(
                   ...(resolvedConfigPath ? { configPath: resolvedConfigPath } : {}),
                   failOnMissing,
                   buildToken: clientCatalogBuild,
+                  markerKey: clientCatalogMarkerKey,
                 });
               },
             },
@@ -863,7 +872,12 @@ export function withPalamedes(
             options: {
               ...webpackTransformLoaderOptions,
               ...(!context.isServer
-                ? { clientMessageSplitting: true, clientFragmentFailureMode, clientCatalogDelivery }
+                ? {
+                    clientMessageSplitting: true,
+                    clientFragmentFailureMode,
+                    clientCatalogDelivery,
+                    ...(clientCatalogMarkerKey ? { clientCatalogMarkerKey } : {}),
+                  }
                 : {}),
             },
           },

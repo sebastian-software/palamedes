@@ -19,7 +19,7 @@ it("delays explicitly approved inline startup until the selected map is installe
     JSON.stringify({
       locales: ["en", "de"],
       importMaps: { en: "en.json", de: "de.json" },
-      chunkImports: {},
+      chunkImports: { "assets/route.js": ["#pmds/abc123abc123"] },
     }),
   );
   await writeFile(
@@ -48,6 +48,9 @@ it("delays explicitly approved inline startup until the selected map is installe
   expect(result.html).not.toContain('rel="modulepreload"');
   expect(result.html).toContain(result.bootstrap.fileName);
   expect(result.bootstrap.source).toContain("./route.js");
+  expect(result.bootstrap.source).toContain(
+    ',probes={"en":["/assets/palamedes-m-abc123abc123.en-12345678.js"],"de":["/assets/palamedes-m-abc123abc123.de-12345678.js"]},',
+  );
   expect(result.cspHashes).toContain(hash('import "./route.js";'));
   expect(() =>
     createStaticViteCatalogBootstrap({ clientDirectory }).transformDocument({

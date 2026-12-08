@@ -1359,6 +1359,14 @@ mod platform {
             &self,
             file_name: &OsStr,
         ) -> Result<Option<(String, super::ContainedFileMetadata)>, ContainedFsError> {
+            self.read_optional_file_bounded(file_name, u64::MAX)
+        }
+
+        pub(crate) fn read_optional_file_bounded(
+            &self,
+            file_name: &OsStr,
+            max_bytes: u64,
+        ) -> Result<Option<(String, super::ContainedFileMetadata)>, ContainedFsError> {
             validate_single_file_name(file_name)?;
             let c_name = os_str_to_cstring(file_name)?;
             // Open with `O_NONBLOCK` so a FIFO planted at `file_name` returns
@@ -1402,9 +1410,13 @@ mod platform {
                 }
             }
             let metadata = metadata_from_stat(&stat);
-            let mut file = File::from(fd);
+            let file = File::from(fd);
             let mut content = String::new();
-            file.read_to_string(&mut content)?;
+            file.take(max_bytes.saturating_add(1))
+                .read_to_string(&mut content)?;
+            if content.len() as u64 > max_bytes {
+                return Ok(None);
+            }
             Ok(Some((content, metadata)))
         }
 
@@ -8363,6 +8375,14 @@ mod platform {
             &self,
             file_name: &OsStr,
         ) -> Result<Option<(String, super::ContainedFileMetadata)>, ContainedFsError> {
+            self.read_optional_file_bounded(file_name, u64::MAX)
+        }
+
+        pub(crate) fn read_optional_file_bounded(
+            &self,
+            file_name: &OsStr,
+            max_bytes: u64,
+        ) -> Result<Option<(String, super::ContainedFileMetadata)>, ContainedFsError> {
             validate_single_file_name(file_name)?;
             let handle = match nt_create_relative(
                 self.handle.as_raw_handle(),
@@ -8386,9 +8406,13 @@ mod platform {
                 )));
             }
             let metadata = metadata_from_windows_handle(handle.as_raw_handle(), &info);
-            let mut file = File::from(handle);
+            let file = File::from(handle);
             let mut content = String::new();
-            file.read_to_string(&mut content)?;
+            file.take(max_bytes.saturating_add(1))
+                .read_to_string(&mut content)?;
+            if content.len() as u64 > max_bytes {
+                return Ok(None);
+            }
             Ok(Some((content, metadata)))
         }
 
@@ -10393,6 +10417,14 @@ mod platform {
         pub(crate) fn read_optional_file_with_metadata(
             &self,
             _file_name: &OsStr,
+        ) -> Result<Option<(String, super::ContainedFileMetadata)>, ContainedFsError> {
+            Err(unsupported_containment_error())
+        }
+
+        pub(crate) fn read_optional_file_bounded(
+            &self,
+            _file_name: &OsStr,
+            _max_bytes: u64,
         ) -> Result<Option<(String, super::ContainedFileMetadata)>, ContainedFsError> {
             Err(unsupported_containment_error())
         }

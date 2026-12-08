@@ -217,6 +217,8 @@ function createSolidBootstrapGateTransform(options: {
             : undefined;
         if (
           moduleSource &&
+          (options.nonce === undefined ||
+            readTagAttribute(openingTag, "nonce") === options.nonce) &&
           isTrustedSolidEntrySource(
             moduleSource,
             options.allowMissingPromise,
@@ -378,7 +380,7 @@ function createSolidBootstrapGateTransform(options: {
         );
       }
       const source = escapeScriptData(JSON.stringify(gatedModuleSource));
-      const nonceValue = options.nonce ?? readTagAttribute(gatedOpeningTag, "nonce");
+      const nonceValue = readTagAttribute(gatedOpeningTag, "nonce");
       const nonce = nonceValue ? ` nonce="${escapeAttribute(nonceValue)}"` : "";
       const importExpression = options.allowMissingPromise
         ? `(globalThis[${CATALOG_READY_PROMISE}] ? globalThis[${CATALOG_READY_PROMISE}].then(() => import(${source})) : import(${source}))`
@@ -410,23 +412,33 @@ function isTrustedSolidEntrySource(
   allowDevelopmentEntry: boolean,
   trustedOrigins: readonly string[],
 ): boolean {
-  if (UNSAFE_SCRIPT_SOURCE_PATTERN.test(source)) return false;
-  // Solid's generated entries are same-origin URLs by default. Absolute
-  // custom bases are trusted only when Vite's generated catalog assets identify
-  // the configured origin as part of this application.
-  const isAbsolute = /^https?:\/\//iu.test(source);
-  if ((!source.startsWith("/") || source.startsWith("//")) && !isAbsolute) return false;
+  if (
+    UNSAFE_SCRIPT_SOURCE_PATTERN.test(source) ||
+    source.includes("\\") ||
+    source.startsWith("//")
+  ) {
+    return false;
+  }
+  const rootRelative = source.startsWith("/");
+  if (!rootRelative && !/^https?:\/\//iu.test(source)) return false;
+  let url: URL;
+  try {
+    url = new URL(source, "https://palamedes.invalid");
+  } catch {
+    return false;
+  }
+  if (url.username || url.password) return false;
   if (allowDevelopmentEntry) {
-    if (!source.startsWith("/") || source.startsWith("//")) return false;
     return (
-      SOLID_DEVELOPMENT_ENTRY_PATTERN.test(source) || SOLID_AUTHORED_ENTRY_PATTERN.test(source)
+      rootRelative &&
+      (SOLID_DEVELOPMENT_ENTRY_PATTERN.test(url.pathname) ||
+        SOLID_AUTHORED_ENTRY_PATTERN.test(url.pathname))
     );
   }
-  const origin = isAbsolute ? urlOrigin(source) : undefined;
-  const originAllowed = !isAbsolute || (origin !== undefined && trustedOrigins.includes(origin));
   return (
-    originAllowed &&
-    (SOLID_PRODUCTION_ENTRY_PATTERN.test(source) || SOLID_AUTHORED_ENTRY_PATTERN.test(source))
+    (rootRelative || trustedOrigins.includes(url.origin)) &&
+    (SOLID_PRODUCTION_ENTRY_PATTERN.test(url.pathname) ||
+      SOLID_AUTHORED_ENTRY_PATTERN.test(url.pathname))
   );
 }
 

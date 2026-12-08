@@ -22,7 +22,10 @@ use std::io::{self, Write};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    if let Some(code) = usage_settings::worker_entry().or_else(telemetry::worker_entry) {
+    if let Some(code) = update_check::worker_entry()
+        .or_else(usage_settings::worker_entry)
+        .or_else(telemetry::worker_entry)
+    {
         return ExitCode::from(code);
     }
     if let Err(error) = i18n::initialize() {
@@ -57,7 +60,12 @@ fn main() -> ExitCode {
     }
 
     let exit_code = match cli.execute() {
-        Ok(code) => code,
+        Ok(code) => {
+            if code == 0 && cli.allows_usage_reminder() {
+                usage_settings::offer_reminder(cli.offline());
+            }
+            code
+        }
         Err(error) => {
             eprintln!("{} {}", tr!("Error:"), error.localized());
             error.exit_code()

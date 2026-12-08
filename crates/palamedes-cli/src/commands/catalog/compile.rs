@@ -8,7 +8,6 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
-use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use clap::{Args, ValueEnum};
@@ -218,6 +217,16 @@ impl CompileOptions {
         // Clap requires the schema for the Rust target.
         let schema = self.schema.as_deref().unwrap_or(Path::new(""));
         let contract = CatalogContract::load(cwd.join(schema))?;
+        let output = cwd.join(&self.output);
+        let relative = output
+            .strip_prefix(cwd)
+            .map_err(|_| palamedes_build::Error::Io {
+                path: output.clone(),
+                source: std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    "--output must be inside the working directory",
+                ),
+            })?;
         CatalogBuilder::new(self.rust_catalog_dir(cwd), &contract.source_locale)
             .locales(&self.locale.iter().map(String::as_str).collect::<Vec<_>>())
             .fallback_locales(
@@ -228,7 +237,7 @@ impl CompileOptions {
                     .collect::<Vec<_>>(),
             )
             .fail_on_missing(self.fail_on_missing)
-            .compile_updates(&contract, &cwd.join(&self.output))
+            .compile_updates_contained(&contract, cwd, relative)
     }
 }
 
@@ -708,9 +717,15 @@ fn compile_js(
     }
 
     if diagnostics.is_empty() {
-        create_output_dir_all(output).map_err(|error| format!("{}: {error}", output.display()))?;
-        let output_dir = ContainedDir::open_root(output)
-            .map_err(|error| format!("{}: {error}", output.display()))?;
+        let relative = output.strip_prefix(&config.root_dir).map_err(|_| {
+            format!(
+                "{}: --output must be inside the project directory",
+                output.display()
+            )
+        })?;
+        let output_dir = ContainedDir::open_subpath(&config.root_dir, relative, true)
+            .map_err(|error| format!("{}: {error}", output.display()))?
+            .ok_or_else(|| format!("{}: output directory is unavailable", output.display()))?;
         for (file_name, module_path, _) in &modules {
             output_dir
                 .reject_symlink_or_hard_link(file_name)
@@ -728,21 +743,6 @@ fn compile_js(
         update,
         diagnostics,
     })
-}
-
-/// Creates missing output directories with mode `0o755` on Unix (matching
-/// `ContainedDir::open_subpath`) so a relaxed umask such as `0002` does not
-/// produce a group-writable `0o775` directory that safe lock/staging checks
-/// reject, while leaving any pre-existing directory's permissions untouched.
-fn create_output_dir_all(output: &Path) -> std::io::Result<()> {
-    let mut builder = fs::DirBuilder::new();
-    builder.recursive(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o755);
-    }
-    builder.create(output)
 }
 
 fn resolve_compiled_js_module_path(

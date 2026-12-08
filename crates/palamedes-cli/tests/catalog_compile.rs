@@ -40,6 +40,7 @@ fn real_po_updates_run_in_a_copied_binary_and_changed_contracts_preserve_old_dat
     let output = directory.path().join("pmds-locales");
     let compile = || {
         compiler()
+            .current_dir(directory.path())
             .args([
                 "catalog",
                 "compile",
@@ -51,7 +52,7 @@ fn real_po_updates_run_in_a_copied_binary_and_changed_contracts_preserve_old_dat
             ])
             .arg(&po)
             .args(["--locale", "de", "--output"])
-            .arg(&output)
+            .arg("pmds-locales")
             .arg("--json")
             .output()
             .unwrap()
@@ -120,6 +121,7 @@ fn cli_uses_real_plural_translations_for_compilation_summaries() {
         for (locales, expected) in [(&["en"][..], singular), (&["en", "de"][..], plural)] {
             let mut command = compiler();
             command
+                .current_dir(output.path())
                 .env("PALAMEDES_UI_LOCALE", ui)
                 .args([
                     "catalog",
@@ -132,7 +134,7 @@ fn cli_uses_real_plural_translations_for_compilation_summaries() {
                     concat!(env!("CARGO_MANIFEST_DIR"), "/locales"),
                     "--output",
                 ])
-                .arg(output.path());
+                .arg(".");
             for locale in locales {
                 command.args(["--locale", locale]);
             }
@@ -157,6 +159,7 @@ fn fallback_diagnostics_quote_source_messages_and_leave_json_raw() {
     let compile = |json: bool| {
         let mut command = compiler();
         command
+            .current_dir(directory.path())
             .args([
                 "catalog",
                 "compile",
@@ -168,7 +171,7 @@ fn fallback_diagnostics_quote_source_messages_and_leave_json_raw() {
             ])
             .arg(&po)
             .args(["--locale", "de", "--output"])
-            .arg(directory.path().join("out"));
+            .arg("out");
         if json {
             command.arg("--json");
         }
@@ -208,8 +211,9 @@ fn versioned_json(output: &Output) -> serde_json::Value {
     serde_json::from_slice(&output.stdout).unwrap_or_else(|error| panic!("{error}: {output:?}"))
 }
 
-fn compile_rust(catalog_dir: &Path, output: &Path, extra: &[&str]) -> Output {
+fn compile_rust(project: &Path, catalog_dir: &Path, output: &Path, extra: &[&str]) -> Output {
     compiler()
+        .current_dir(project)
         .args([
             "catalog",
             "compile",
@@ -221,7 +225,7 @@ fn compile_rust(catalog_dir: &Path, output: &Path, extra: &[&str]) -> Output {
         ])
         .arg(catalog_dir)
         .args(["--locale", "de", "--output"])
-        .arg(output)
+        .arg(output.strip_prefix(project).unwrap())
         .args(extra)
         .output()
         .unwrap()
@@ -269,7 +273,7 @@ fn rust_target_reports_contract_mismatches_as_json_diagnostics() {
     .unwrap();
     let out = directory.path().join("out");
 
-    let output = compile_rust(&po, &out, &["--json"]);
+    let output = compile_rust(directory.path(), &po, &out, &["--json"]);
     let diagnostic = rust_failure(&output);
     assert_eq!(diagnostic["code"], "compile.contract_mismatch");
     assert!(
@@ -284,7 +288,7 @@ fn rust_target_reports_contract_mismatches_as_json_diagnostics() {
     assert!(!out.join("de.pmd.json").exists());
 
     // Without --json the failure stays plain text with the same exit code.
-    let plain = compile_rust(&po, &out, &[]);
+    let plain = compile_rust(directory.path(), &po, &out, &[]);
     assert_eq!(plain.status.code(), Some(1), "{plain:?}");
     assert!(plain.stdout.is_empty(), "{plain:?}");
     assert!(
@@ -308,6 +312,7 @@ fn rust_target_reports_missing_translations_with_locale_catalog_and_source() {
     fs::write(po.join("de.po"), "").unwrap();
 
     let output = compile_rust(
+        directory.path(),
         &po,
         &directory.path().join("out"),
         &["--fail-on-missing", "--json"],
@@ -337,7 +342,12 @@ fn rust_target_reports_unreadable_catalogs_with_their_path() {
     )
     .unwrap();
 
-    let output = compile_rust(&po, &directory.path().join("out"), &["--json"]);
+    let output = compile_rust(
+        directory.path(),
+        &po,
+        &directory.path().join("out"),
+        &["--json"],
+    );
     let diagnostic = rust_failure(&output);
     assert_eq!(diagnostic["code"], "compile.io_error");
     assert!(
