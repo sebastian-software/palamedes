@@ -456,6 +456,9 @@ msgstr "No se pudieron compilar los módulos de catálogo JavaScript: {source}"
 msgid "Disable network access for update checks and usage reporting."
 msgstr "Desactivar el acceso a la red para buscar actualizaciones y enviar informes de uso."
 
+msgid "Skip the update check for this command."
+msgstr "Omitir la comprobación de actualizaciones para este comando."
+
 msgid "Manage optional usage reporting."
 msgstr "Gestionar los informes de uso opcionales."
 
@@ -468,8 +471,8 @@ msgstr "Consultar la política efectiva sin enviar datos."
 msgid "Preview queued reports without sending data."
 msgstr "Previsualizar los informes pendientes sin enviar datos."
 
-msgid "Stop usage reporting and discard unsent reports."
-msgstr "Detener los informes de uso y descartar los no enviados."
+msgid "Turn off usage reporting and update statistics."
+msgstr "Desactivar los informes de uso y las estadísticas de actualización."
 
 msgid "Decline usage reporting."
 msgstr "Rechazar los informes de uso."

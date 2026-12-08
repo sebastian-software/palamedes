@@ -16,14 +16,14 @@ pub fn worker_entry() -> Option<u8> {
     if args.next().is_some() {
         return Some(1);
     }
-    if super::telemetry::ci() && updates_allowed(false) {
+    if super::telemetry::ci() && updates_allowed() {
         let _ = check_release(true);
     }
     Some(0)
 }
 
-pub fn check(offline: bool) -> Option<String> {
-    if !updates_allowed(offline) {
+pub fn check() -> Option<String> {
+    if !updates_allowed() {
         return None;
     }
     let ci = super::telemetry::ci();
@@ -44,9 +44,8 @@ pub fn check(offline: bool) -> Option<String> {
     ))
 }
 
-fn updates_allowed(offline: bool) -> bool {
+fn updates_allowed() -> bool {
     RELEASE_NETWORK_ENABLED
-        && !offline
         && super::telemetry::env("DO_NOT_TRACK").as_deref() != Some("1")
         && super::telemetry::env("PALAMEDES_UPDATE_CHECK").as_deref() != Some("0")
         && super::telemetry::env("PALAMEDES_OFFLINE").as_deref() != Some("1")
@@ -61,8 +60,7 @@ fn check_release(ci: bool) -> Option<Update> {
         "app-tracking-updates"
     };
     let tool = Tool::new("palamedes", env!("CARGO_PKG_VERSION"), "github", "stable").ok()?;
-    let service_metrics =
-        super::telemetry::env("PALAMEDES_SERVICE_METRICS").is_none_or(|setting| setting == "on");
+    let service_metrics = super::usage_settings::service_statistics_allowed();
     UpdateClient::new(SERVICE_ORIGIN, root.join(directory), tool)
         .ok()?
         .with_service_metrics(service_metrics)

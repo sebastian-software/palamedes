@@ -456,6 +456,9 @@ msgstr "Impossible de compiler les modules de catalogue JavaScript : {source}"
 msgid "Disable network access for update checks and usage reporting."
 msgstr "Désactiver le réseau pour les mises à jour et les rapports d’utilisation."
 
+msgid "Skip the update check for this command."
+msgstr "Ignorer la recherche de mises à jour pour cette commande."
+
 msgid "Manage optional usage reporting."
 msgstr "Gérer les rapports d’utilisation facultatifs."
 
@@ -468,8 +471,8 @@ msgstr "Consulter les réglages effectifs sans envoyer de données."
 msgid "Preview queued reports without sending data."
 msgstr "Prévisualiser les rapports en attente sans envoyer de données."
 
-msgid "Stop usage reporting and discard unsent reports."
-msgstr "Arrêter les rapports d’utilisation et supprimer les rapports non envoyés."
+msgid "Turn off usage reporting and update statistics."
+msgstr "Désactiver les rapports d’utilisation et les statistiques de mise à jour."
 
 msgid "Decline usage reporting."
 msgstr "Refuser les rapports d’utilisation."

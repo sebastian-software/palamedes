@@ -28,6 +28,8 @@ pub struct Cli {
     command: Command,
     #[arg(long, global = true, help = tr!("Disable network access for update checks and usage reporting."))]
     offline: bool,
+    #[arg(long, global = true, help = tr!("Skip the update check for this command."))]
+    no_update_check: bool,
 }
 
 #[derive(Debug, Subcommand)]
@@ -90,6 +92,10 @@ impl Cli {
 
     pub fn offline(&self) -> bool {
         self.offline
+    }
+
+    pub fn update_check_allowed(&self) -> bool {
+        !self.offline && !self.no_update_check
     }
 
     pub fn telemetry_category(&self) -> Option<&'static str> {

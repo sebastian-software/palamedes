@@ -456,6 +456,9 @@ msgstr "Could not compile JavaScript catalog modules: {source}"
 msgid "Disable network access for update checks and usage reporting."
 msgstr "Disable network access for update checks and usage reporting."
 
+msgid "Skip the update check for this command."
+msgstr "Skip the update check for this command."
+
 msgid "Manage optional usage reporting."
 msgstr "Manage optional usage reporting."
 
@@ -468,8 +471,8 @@ msgstr "Inspect the effective usage reporting policy without sending data."
 msgid "Preview queued reports without sending data."
 msgstr "Preview queued reports without sending data."
 
-msgid "Stop usage reporting and discard unsent reports."
-msgstr "Stop usage reporting and discard unsent reports."
+msgid "Turn off usage reporting and update statistics."
+msgstr "Turn off usage reporting and update statistics."
 
 msgid "Decline usage reporting."
 msgstr "Decline usage reporting."

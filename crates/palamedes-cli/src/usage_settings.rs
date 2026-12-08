@@ -139,14 +139,51 @@ fn configured(offline: bool) -> Result<Client, CliError> {
     let root = telemetry::state_root(policy.ci).ok_or_else(|| {
         error("A private absolute state directory is required; CI needs isolated state.")
     })?;
-    let mut client =
-        Client::registered(SERVICE_ORIGIN, root, "palamedes", env!("CARGO_PKG_VERSION"))
-            .map_err(error)?
-            .with_policy(policy);
+    let mut client = registered(root, policy)?;
     if let Some(root) = shared_root() {
         client = client.with_shared_profile(root);
     }
     Ok(client)
+}
+
+fn registered(root: PathBuf, policy: Policy) -> Result<Client, CliError> {
+    Ok(
+        Client::registered(SERVICE_ORIGIN, root, "palamedes", env!("CARGO_PKG_VERSION"))
+            .map_err(error)?
+            .with_policy(policy),
+    )
+}
+
+pub(crate) fn service_statistics_allowed() -> bool {
+    let mut policy = telemetry::policy(false);
+    if policy.do_not_track
+        || policy.host_disabled
+        || policy
+            .telemetry
+            .as_deref()
+            .is_some_and(|setting| setting != "on")
+        || telemetry::env("PALAMEDES_SERVICE_METRICS").is_some_and(|setting| setting != "on")
+    {
+        return false;
+    }
+
+    // CI without an explicit reporting root can check the local privacy veto
+    // without inheriting the local profile for CI usage reporting.
+    if policy.ci && telemetry::env("APP_TRACKING_STATE_DIR").is_none() {
+        policy.ci = false;
+    }
+    telemetry::state_root(policy.ci)
+        .and_then(|root| registered(root, policy).ok())
+        .and_then(|client| client.status().ok())
+        .is_some_and(|status| !status.disabled)
+}
+
+pub(crate) fn set_reporting_disabled(offline: bool, disabled: bool) -> Result<(), CliError> {
+    let client = configured(offline)?;
+    if client.status().map_err(error)?.disabled != disabled {
+        client.set_disabled(disabled).map_err(error)?;
+    }
+    Ok(())
 }
 /// The shared client owns the answer, cooldown, and concurrent prompt claims.
 pub(crate) fn offer_reminder(offline: bool) {
@@ -363,11 +400,10 @@ pub fn stop(offline: bool, delete: bool) -> Result<(), CliError> {
     }
     Ok(())
 }
-pub fn active(offline: bool) -> bool {
+pub(crate) fn reporting_status(offline: bool) -> Option<app_tracking::client::Status> {
     configured(offline)
         .ok()
-        .and_then(|c| c.status().ok())
-        .is_some_and(|s| s.collect_opt_in || s.deletion_pending)
+        .and_then(|client| client.status().ok())
 }
 pub fn record(
     category: &'static str,

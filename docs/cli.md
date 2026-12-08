@@ -797,11 +797,12 @@ stderr terminal or with `PALAMEDES_UPDATE_CHECK=1`. This setting never grants
 telemetry consent. Stdout, JSON, and exit status are unaffected. Each due
 request has a 200 ms network deadline; filesystem and process overhead are
 additional.
-Failures are silent. `DO_NOT_TRACK=1`, `PALAMEDES_UPDATE_CHECK=0`, `--offline`,
-or `PALAMEDES_OFFLINE=1` suppress update checks before cache/network access.
-Set `PALAMEDES_SERVICE_METRICS=off` to exclude due version requests from the
-server's aggregate statistics while keeping update checks available. This
-setting is independent of optional usage reporting.
+Failures are silent. `--no-update-check` skips the check for one invocation.
+`DO_NOT_TRACK=1`, `PALAMEDES_UPDATE_CHECK=0`, `--offline`, and
+`PALAMEDES_OFFLINE=1` also suppress updates before cache or network access.
+Use `pmds telemetry disable` to turn off usage reporting and update statistics
+while keeping update checks available. Set `PALAMEDES_SERVICE_METRICS=off` to
+opt out of update statistics alone.
 Help/version, telemetry controls, and automatic Git merge-driver execution do
 not trigger a check.
 
@@ -835,7 +836,7 @@ pmds telemetry enable                         # Display the full notice only
 pmds telemetry enable --accept telemetry-v1   # Give informed consent
 pmds telemetry status                         # Local policy and queue status
 pmds telemetry preview                        # Inspect data without sending
-pmds telemetry disable                        # Stop and discard unsent usage
+pmds telemetry disable                        # Stop usage reporting and update statistics
 pmds telemetry delete                         # Request remote deletion
 pmds telemetry flush                          # Try one pending operation
 ```

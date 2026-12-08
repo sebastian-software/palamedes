@@ -38,10 +38,11 @@ plugins, and application runtimes do not report automatically.
   and `preview` send nothing. Disabling clears unsent reports; deletion stays
   visibly pending until the service acknowledges it. Lost credentials cannot
   authenticate remote deletion.
-- `DO_NOT_TRACK=1` vetoes telemetry and preserves Palamedes' existing update
-  opt-out. `PALAMEDES_UPDATE_CHECK=0` controls only updates;
-  `PALAMEDES_TELEMETRY=off` controls collection/upload. Offline settings prevent
-  networking, including deletion, but explicitly consented local counts can
+- `DO_NOT_TRACK=1` vetoes telemetry and updates. `--no-update-check` and
+  `PALAMEDES_UPDATE_CHECK=0` control only updates. `pmds telemetry disable`
+  and the telemetry environment vetoes suppress usage reporting and update
+  statistics. Offline settings prevent networking, including deletion, but
+  explicitly consented local counts can
   accumulate within the client's limits. CI needs separate informed opt-in
   and a private state directory unique to the job/run.
 - Ordinary failures remain silent and advisory. Run invocation accounting and

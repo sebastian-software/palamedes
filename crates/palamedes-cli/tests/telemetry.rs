@@ -51,6 +51,37 @@ fn enable(profile: &Path, cwd: &Path) {
 }
 
 #[test]
+fn explicit_disable_stops_update_statistics_until_explicit_enable() {
+    let profile = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    let report = || status(profile.path(), project.path());
+    assert_eq!(report()["service_statistics_allowed"], true);
+
+    for (command, allowed) in [("decline", true), ("disable", false)] {
+        let output = run(profile.path(), project.path(), &["telemetry", command], &[]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(report()["service_statistics_allowed"], allowed);
+    }
+
+    let report_with_environment_grant = run(
+        profile.path(),
+        project.path(),
+        &["telemetry", "status"],
+        &[
+            ("APP_TRACKING_CONSENT", "telemetry-v1"),
+            ("PALAMEDES_SERVICE_METRICS", "on"),
+        ],
+    );
+    assert!(report_with_environment_grant.status.success());
+    let state: Value = serde_json::from_slice(&report_with_environment_grant.stdout).unwrap();
+    assert_eq!(state["service_statistics_allowed"], false);
+    assert_eq!(state["effective"]["collect"], false);
+
+    enable(profile.path(), project.path());
+    assert_eq!(report()["service_statistics_allowed"], true);
+}
+
+#[test]
 fn no_consent_or_notice_alone_creates_no_state() {
     let profile = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();

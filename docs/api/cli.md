@@ -24,8 +24,9 @@ worker handles the request. Outside CI, checks run with an interactive stderr
 terminal or with `PALAMEDES_UPDATE_CHECK=1`. With a supporting SDK and service
 statistics enabled, the GET User-Agent can supply bounded version, platform,
 CI, and Node.js fields for aggregate counts. Stdout, JSON output, and exit
-status are unaffected. `DO_NOT_TRACK=1`, `PALAMEDES_UPDATE_CHECK=0`, `--offline`, or
-`PALAMEDES_OFFLINE=1` turn it off. See
+status are unaffected. `--no-update-check`, `DO_NOT_TRACK=1`,
+`PALAMEDES_UPDATE_CHECK=0`, `--offline`, and `PALAMEDES_OFFLINE=1` turn off the
+check. `pmds telemetry disable` excludes version requests from service statistics. See
 [advisory update checks](../cli.md#advisory-update-checks) and
 [optional CLI usage reporting](../telemetry.md).
 
