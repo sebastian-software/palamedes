@@ -28,6 +28,8 @@ pub struct Cli {
     command: Command,
     #[arg(long, global = true, help = tr!("Disable network access for update checks and usage reporting."))]
     offline: bool,
+    #[arg(long, global = true, help = tr!("Skip the update check for this command."))]
+    no_update_check: bool,
 }
 
 #[derive(Debug, Subcommand)]
@@ -55,41 +57,38 @@ impl Cli {
     pub fn telemetry_context(
         &self,
     ) -> impl FnOnce() -> app_tracking::project::RepositoryContext + Send + 'static {
-        let explicit = match &self.command {
-            Command::Extract(options) => {
-                Some(options.telemetry_config().map(std::path::Path::to_owned))
-            }
-            Command::Lint(options) => {
-                Some(options.telemetry_config().map(std::path::Path::to_owned))
-            }
-            Command::Audit(options) => {
-                Some(options.telemetry_config().map(std::path::Path::to_owned))
-            }
-            Command::Report(options) => {
-                Some(options.telemetry_config().map(std::path::Path::to_owned))
-            }
-            Command::Catalog(options) => match &options.command {
-                CatalogSubcommand::Merge(options) => {
-                    options.telemetry_config().map(|p| Some(p.to_owned()))
-                }
-                CatalogSubcommand::Convert(options) => {
-                    options.telemetry_config().map(|p| Some(p.to_owned()))
-                }
-                CatalogSubcommand::Compile(options) => {
-                    options.telemetry_config().map(|p| Some(p.to_owned()))
-                }
-                CatalogSubcommand::MergeDriver(_) => None,
-            },
-            Command::Plugin(_) | Command::Version | Command::Telemetry(_) => None,
-        };
-        move || match explicit {
+        let project = self
+            .telemetry_project()
+            .map(|config| config.map(std::path::Path::to_owned));
+        move || match project {
             Some(path) => crate::telemetry::project_context(path.as_deref()),
             None => crate::telemetry::unknown_context(),
         }
     }
 
+    /// The command's checkout, with an explicit config path when supplied.
+    pub fn telemetry_project(&self) -> Option<Option<&std::path::Path>> {
+        match &self.command {
+            Command::Extract(options) => Some(options.telemetry_config()),
+            Command::Lint(options) => Some(options.telemetry_config()),
+            Command::Audit(options) => Some(options.telemetry_config()),
+            Command::Report(options) => Some(options.telemetry_config()),
+            Command::Catalog(options) => match &options.command {
+                CatalogSubcommand::Merge(options) => options.telemetry_config().map(Some),
+                CatalogSubcommand::Convert(options) => options.telemetry_config().map(Some),
+                CatalogSubcommand::Compile(options) => options.telemetry_config().map(Some),
+                CatalogSubcommand::MergeDriver(_) => None,
+            },
+            Command::Plugin(_) | Command::Version | Command::Telemetry(_) => None,
+        }
+    }
+
     pub fn offline(&self) -> bool {
         self.offline
+    }
+
+    pub fn update_check_allowed(&self) -> bool {
+        !self.offline && !self.no_update_check
     }
 
     pub fn telemetry_category(&self) -> Option<&'static str> {

@@ -12,7 +12,7 @@ pmds telemetry enable                         # Read the complete notice only
 pmds telemetry enable --accept telemetry-v1   # Affirm informed consent
 pmds telemetry status                         # Local JSON status, no request
 pmds telemetry preview                        # Local payload preview, no request
-pmds telemetry disable                        # Withdraw and discard unsent data
+pmds telemetry disable                        # Stop usage reporting and update statistics
 pmds telemetry decline                        # Record a refusal
 pmds telemetry delete                         # Stop and request remote deletion
 pmds telemetry flush                          # Schedule one pending operation
@@ -32,10 +32,16 @@ withdraw or `pmds telemetry usage delete` to request deletion. Status and previe
 omit credentials. They can prune locally expired or vetoed data but do not
 send anything or create an initial identity.
 
-Disabling stops collection/upload and drops unsent reports. Deletion also
-removes retained active contributions after an authenticated acknowledgement.
-Offline deletion remains visibly pending. Later ordinary invocations or another
-`delete` attempt can retry online. A busy control reports failure rather than
+`pmds telemetry disable` stops usage reporting and drops unsent reports. It also
+opts out of aggregate update statistics. Updates can still check for a release
+using a generic User-Agent and `DNT: 1`. An explicit enable command restores the
+saved reporting setting. Use `--no-update-check` to skip the update check for one
+invocation, or `PALAMEDES_UPDATE_CHECK=0` to disable checks for a shell or CI job.
+
+Deletion removes retained active contributions after an authenticated
+acknowledgement. Offline deletion remains visibly pending. Later ordinary
+invocations or another `delete` attempt can retry online. A busy control reports
+failure rather than
 claiming that withdrawal or deletion succeeded. `reset` deletes the old identity
 before a separate new `enable` decision. If local authority is lost or corrupt,
 `forget --acknowledge-unverified-deletion` abandons it without confirming remote
@@ -87,19 +93,43 @@ this is pseudonymous data. The client never persists the raw repository URL.
 Arguments, source/catalog content, paths, plugin names, usernames, and machine
 names are not report fields.
 
+## Repository–device pairs
+
+If your reporting decision is still unset and update statistics are enabled,
+an eligible Palamedes update request can include a SHA-256 hash combining the
+local OS machine ID with the normalized Git origin of the command's
+repository. Palamedes reads those values only for a due check and sends
+neither value separately. If the origin or machine ID is unavailable, the
+check proceeds without the hash. On a shared machine, the count can represent
+several people using the same repository.
+
+We store the pseudonymous hash by UTC day for a 30-day statistics window to
+count distinct repository–device pairs. The separate opt-in usage reports use
+their own project hash and reporting profile. Choosing to decline or enable
+usage reporting removes the combined hash from future checks.
+`pmds telemetry disable` or `PALAMEDES_SERVICE_METRICS=off` also stops it.
+Use `--no-update-check` or `PALAMEDES_UPDATE_CHECK=0` to skip update
+requests themselves.
+
 ## Settings and state
 
 | Setting                              | Behavior                                                                                                                                                        |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DO_NOT_TRACK=1`                     | Veto collection/upload, discard unsent usage, and preserve the existing update opt-out. Explicit deletion remains available.                                    |
-| `PALAMEDES_TELEMETRY=off`            | Disable collection/upload independently of updates. Any supplied value other than `on` vetoes collection.                                                       |
-| `APP_TRACKING_TELEMETRY=off`         | Shared collection/upload veto; invalid values also veto.                                                                                                        |
+| `PALAMEDES_TELEMETRY=off`            | Disable usage reporting and update statistics. Only `on` leaves collection eligible.                                                                            |
+| `APP_TRACKING_TELEMETRY=off`         | Disable usage reporting and update statistics. Only `on` leaves collection eligible.                                                                            |
 | `APP_TRACKING_CONSENT=telemetry-v1`  | Informed process/deployment consent after reviewing the same notice; it does not become persistent permission. Removing it stops environment-granted reporting. |
 | `PALAMEDES_UPDATE_CHECK=0`           | Disable updates; it does not grant or withdraw telemetry consent.                                                                                               |
 | `PALAMEDES_SERVICE_METRICS=off`      | Opt out of aggregate version request statistics while keeping update checks available.                                                                          |
 | `PALAMEDES_UPDATE_CHECK=1`           | Enable update checks in noninteractive use outside CI, subject to offline and do-not-track vetoes. CI checks run in the background by default.                  |
 | `--offline` or `PALAMEDES_OFFLINE=1` | No update or telemetry networking, including deletion. Consented local counts can accumulate within bounds.                                                     |
 | `APP_TRACKING_STATE_DIR`             | Absolute private state root; mandatory and isolated per job/run in CI. Never put it in a repository or shared CI cache.                                         |
+
+`pmds telemetry status` shows the effective privacy setting for update statistics
+as `service_statistics_allowed`. This field describes whether a due request can
+contribute to statistics. `repository_device_statistics_allowed` shows
+whether the current reporting choice also allows a combined hash when
+usable inputs exist. Update controls determine whether a request runs.
 
 A stored refusal/withdrawal overrides an environment grant. Neither non-TTY nor
 JSON output establishes consent or agent use. CI additionally requires

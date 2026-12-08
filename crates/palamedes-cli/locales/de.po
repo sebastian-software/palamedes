@@ -456,6 +456,9 @@ msgstr "JavaScript-Katalogmodule konnten nicht kompiliert werden: {source}"
 msgid "Disable network access for update checks and usage reporting."
 msgstr "Netzwerkzugriffe für Update-Prüfungen und Nutzungsberichte deaktivieren."
 
+msgid "Skip the update check for this command."
+msgstr "Update-Prüfung für diesen Befehl überspringen."
+
 msgid "Manage optional usage reporting."
 msgstr "Optionale Nutzungsberichte verwalten."
 
@@ -468,8 +471,8 @@ msgstr "Wirksame Einstellungen ohne Datenversand anzeigen."
 msgid "Preview queued reports without sending data."
 msgstr "Vorgemerkte Berichte ohne Datenversand anzeigen."
 
-msgid "Stop usage reporting and discard unsent reports."
-msgstr "Nutzungsberichte stoppen und ungesendete Berichte verwerfen."
+msgid "Turn off usage reporting and update statistics."
+msgstr "Nutzungsberichte und Update-Statistik deaktivieren."
 
 msgid "Decline usage reporting."
 msgstr "Nutzungsberichte ablehnen."

@@ -139,14 +139,90 @@ fn configured(offline: bool) -> Result<Client, CliError> {
     let root = telemetry::state_root(policy.ci).ok_or_else(|| {
         error("A private absolute state directory is required; CI needs isolated state.")
     })?;
-    let mut client =
-        Client::registered(SERVICE_ORIGIN, root, "palamedes", env!("CARGO_PKG_VERSION"))
-            .map_err(error)?
-            .with_policy(policy);
+    let mut client = registered(root, policy)?;
     if let Some(root) = shared_root() {
         client = client.with_shared_profile(root);
     }
     Ok(client)
+}
+
+fn registered(root: PathBuf, policy: Policy) -> Result<Client, CliError> {
+    Ok(
+        Client::registered(SERVICE_ORIGIN, root, "palamedes", env!("CARGO_PKG_VERSION"))
+            .map_err(error)?
+            .with_policy(policy),
+    )
+}
+
+fn service_statistics_status() -> Option<(app_tracking::client::Status, Policy)> {
+    let mut policy = telemetry::policy(false);
+    if policy.do_not_track
+        || policy.host_disabled
+        || policy
+            .telemetry
+            .as_deref()
+            .is_some_and(|setting| setting != "on")
+        || telemetry::env("PALAMEDES_SERVICE_METRICS").is_some_and(|setting| setting != "on")
+    {
+        return None;
+    }
+
+    // CI without an explicit reporting root can check the local privacy veto
+    // without inheriting the local profile for CI usage reporting.
+    if policy.ci && telemetry::env("APP_TRACKING_STATE_DIR").is_none() {
+        policy.ci = false;
+    }
+    // An isolated CI profile does not override a personal disable.
+    if policy.ci
+        && let Some(root) = telemetry::personal_state_root()
+    {
+        let local = Policy {
+            ci: false,
+            ..policy.clone()
+        };
+        if registered(root, local).ok()?.status().ok()?.disabled {
+            return None;
+        }
+    }
+    let root = telemetry::state_root(policy.ci)?;
+    let status = registered(root, policy.clone()).ok()?.status().ok()?;
+    Some((status, policy))
+}
+
+pub(crate) fn service_statistics_allowed() -> bool {
+    service_statistics_status().is_some_and(|(status, _)| !status.disabled)
+}
+
+pub(crate) fn repository_device_statistics_allowed() -> bool {
+    let Some((status, policy)) = service_statistics_status() else {
+        return false;
+    };
+    if status.disabled
+        || status.decision != app_tracking::client::OptInDecision::Undecided
+        || status.collect_opt_in
+        || status.deletion_pending
+        || policy.environment_consent.as_deref() == Some(app_tracking::telemetry::CONSENT_REVISION)
+    {
+        return false;
+    }
+    telemetry::state_root(policy.ci)
+        .and_then(|root| {
+            app_tracking::telemetry::Client::new(SERVICE_ORIGIN, root, "palamedes").ok()
+        })
+        .and_then(|legacy| legacy.status(&policy).ok())
+        .is_some_and(|legacy| {
+            legacy.decision == Decision::Undecided
+                && legacy.deletion == DeletionStatus::None
+                && !legacy.effective.collect
+        })
+}
+
+pub(crate) fn set_reporting_disabled(offline: bool, disabled: bool) -> Result<(), CliError> {
+    let client = configured(offline)?;
+    if client.status().map_err(error)?.disabled != disabled {
+        client.set_disabled(disabled).map_err(error)?;
+    }
+    Ok(())
 }
 /// The shared client owns the answer, cooldown, and concurrent prompt claims.
 pub(crate) fn offer_reminder(offline: bool) {
@@ -363,11 +439,10 @@ pub fn stop(offline: bool, delete: bool) -> Result<(), CliError> {
     }
     Ok(())
 }
-pub fn active(offline: bool) -> bool {
+pub(crate) fn reporting_status(offline: bool) -> Option<app_tracking::client::Status> {
     configured(offline)
         .ok()
-        .and_then(|c| c.status().ok())
-        .is_some_and(|s| s.collect_opt_in || s.deletion_pending)
+        .and_then(|client| client.status().ok())
 }
 pub fn record(
     category: &'static str,

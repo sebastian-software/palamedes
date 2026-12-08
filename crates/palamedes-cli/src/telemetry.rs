@@ -27,7 +27,9 @@ pub fn worker_entry() -> Option<u8> {
     let success = token
         .filter(|_| args.next().is_none())
         .is_some_and(|token| {
-            configured(false).is_some_and(|(client, policy)| {
+            configured(false).is_some_and(|(client, mut policy)| {
+                policy.host_disabled |= crate::usage_settings::reporting_status(false)
+                    .is_none_or(|status| status.disabled);
                 client.run_background_worker(&policy, &token).is_ok()
             })
         });
@@ -63,7 +65,7 @@ enum Operation {
     Status,
     #[command(about = tr!("Preview queued reports without sending data."))]
     Preview,
-    #[command(about = tr!("Stop usage reporting and discard unsent reports."))]
+    #[command(about = tr!("Turn off usage reporting and update statistics."))]
     Disable,
     #[command(about = tr!("Decline usage reporting."))]
     Decline,
@@ -105,9 +107,10 @@ pub(crate) fn state_root(ci: bool) -> Option<PathBuf> {
     if let Some(root) = path_env("APP_TRACKING_STATE_DIR") {
         return root.is_absolute().then_some(root);
     }
-    if ci {
-        return None;
-    }
+    if ci { None } else { personal_state_root() }
+}
+
+pub(crate) fn personal_state_root() -> Option<PathBuf> {
     let root = if cfg!(target_os = "windows") {
         path_env("LOCALAPPDATA")?
     } else if cfg!(target_os = "macos") {
@@ -191,6 +194,9 @@ pub fn execute(options: &Options, offline: bool) -> Result<u8, CliError> {
     match &options.command {
         Operation::Preview => output(&(client.preview(&policy).map_err(error)? + "\n"))?,
         operation => {
+            if matches!(operation, Operation::Disable) {
+                crate::usage_settings::set_reporting_disabled(offline, true)?;
+            }
             if matches!(
                 operation,
                 Operation::Disable
@@ -222,6 +228,9 @@ pub fn execute(options: &Options, offline: bool) -> Result<u8, CliError> {
             if let Some(control) = control {
                 client.control(control, &policy).map_err(error)?;
             }
+            if matches!(operation, Operation::Enable { .. }) {
+                crate::usage_settings::set_reporting_disabled(offline, false)?;
+            }
             if matches!(
                 operation,
                 Operation::Delete | Operation::Reset | Operation::Flush
@@ -237,6 +246,10 @@ pub fn execute(options: &Options, offline: bool) -> Result<u8, CliError> {
             }
             let mut status = serde_json::to_value(client.status(&policy).map_err(error)?)?;
             status["unified"] = crate::usage_settings::snapshot(offline)?;
+            status["service_statistics_allowed"] =
+                crate::usage_settings::service_statistics_allowed().into();
+            status["repository_device_statistics_allowed"] =
+                crate::usage_settings::repository_device_statistics_allowed().into();
             output(&(serde_json::to_string_pretty(&status)? + "\n"))?;
         }
     }
@@ -248,13 +261,18 @@ pub fn record(
     offline: bool,
     context: impl FnOnce() -> RepositoryContext + Send + 'static,
 ) {
-    if crate::usage_settings::active(offline) {
+    let usage = crate::usage_settings::reporting_status(offline);
+    if usage
+        .as_ref()
+        .is_some_and(|status| status.collect_opt_in || status.deletion_pending)
+    {
         crate::usage_settings::record(category, offline, context);
         return;
     }
-    let Some((client, policy)) = configured(offline) else {
+    let Some((client, mut policy)) = configured(offline) else {
         return;
     };
+    policy.host_disabled |= usage.is_none_or(|status| status.disabled);
     // Advisory failures never change command output or exit status. All project
     // discovery stays inside the closure, after effective collection consent.
     let _ = client.run_in_background(
@@ -274,20 +292,20 @@ pub(crate) fn unknown_context() -> RepositoryContext {
         package_json: None,
     }
 }
+fn project_directory(explicit_config: Option<&Path>) -> Option<PathBuf> {
+    match explicit_config {
+        Some(config) => Some(config.canonicalize().ok()?.parent()?.to_owned()),
+        None => std::env::current_dir().ok(),
+    }
+}
+
+pub(crate) fn version_request_origin(explicit_config: Option<&Path>) -> Origin {
+    project_directory(explicit_config).map_or(Origin::Unavailable, |cwd| git_origin(&cwd))
+}
+
 pub(crate) fn project_context(explicit_config: Option<&Path>) -> RepositoryContext {
-    let cwd = if let Some(config) = explicit_config {
-        let Ok(config) = config.canonicalize() else {
-            return unknown_context();
-        };
-        let Some(parent) = config.parent() else {
-            return unknown_context();
-        };
-        parent.to_owned()
-    } else {
-        let Ok(cwd) = std::env::current_dir() else {
-            return unknown_context();
-        };
-        cwd
+    let Some(cwd) = project_directory(explicit_config) else {
+        return unknown_context();
     };
     let origin = git_origin(&cwd);
     let package_json = if matches!(origin, Origin::Absent) {

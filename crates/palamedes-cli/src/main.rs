@@ -53,7 +53,10 @@ fn main() -> ExitCode {
     if let Some(category) = category {
         telemetry::record(category, cli.offline(), cli.telemetry_context());
     }
-    if let Some(notice) = category.and_then(|_| update_check::check(cli.offline())) {
+    if let Some(notice) = category
+        .filter(|_| cli.update_check_allowed())
+        .and_then(|_| update_check::check(cli.telemetry_project()))
+    {
         // Advisory output must not turn a successful command into a broken-pipe
         // panic when stderr is closed by its caller.
         let _ = writeln!(io::stderr().lock(), "{notice}");

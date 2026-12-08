@@ -1,6 +1,7 @@
 //! Advisory version delivery, independent of opt-in usage reporting.
-use app_tracking::{Mode, Tool, Update, UpdateClient};
+use app_tracking::{Mode, Tool, Update, UpdateClient, project::Origin};
 use std::io::IsTerminal;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const WORKER_ARG: &str = "--palamedes-update-worker-v1";
@@ -13,22 +14,27 @@ pub fn worker_entry() -> Option<u8> {
     if args.next()? != WORKER_ARG {
         return None;
     }
+    let repository = match args.next() {
+        None => None,
+        Some(marker) if marker == "--repository" => Some(args.next().map(PathBuf::from)),
+        Some(_) => return Some(1),
+    };
     if args.next().is_some() {
         return Some(1);
     }
-    if super::telemetry::ci() && updates_allowed(false) {
-        let _ = check_release(true);
+    if super::telemetry::ci() && updates_allowed() {
+        let _ = check_release(true, repository.as_ref().map(|path| path.as_deref()));
     }
     Some(0)
 }
 
-pub fn check(offline: bool) -> Option<String> {
-    if !updates_allowed(offline) {
+pub fn check(repository: Option<Option<&Path>>) -> Option<String> {
+    if !updates_allowed() {
         return None;
     }
     let ci = super::telemetry::ci();
     if ci {
-        start_ci_worker();
+        start_ci_worker(repository);
         return None;
     }
     if !std::io::stderr().is_terminal()
@@ -36,7 +42,7 @@ pub fn check(offline: bool) -> Option<String> {
     {
         return None;
     }
-    let update = check_release(false)?;
+    let update = check_release(false, repository)?;
     Some(tr!(
         "pmds: Palamedes {latest} is available (installed {installed}). Update with your original package manager; for npm, run: npm install @palamedes/cli@latest",
         latest = update.latest_version,
@@ -44,15 +50,14 @@ pub fn check(offline: bool) -> Option<String> {
     ))
 }
 
-fn updates_allowed(offline: bool) -> bool {
+fn updates_allowed() -> bool {
     RELEASE_NETWORK_ENABLED
-        && !offline
         && super::telemetry::env("DO_NOT_TRACK").as_deref() != Some("1")
         && super::telemetry::env("PALAMEDES_UPDATE_CHECK").as_deref() != Some("0")
         && super::telemetry::env("PALAMEDES_OFFLINE").as_deref() != Some("1")
 }
 
-fn check_release(ci: bool) -> Option<Update> {
+fn check_release(ci: bool, repository: Option<Option<&Path>>) -> Option<Update> {
     let root = super::telemetry::cache_root()?;
     // A silent CI check must not consume the notice stored for local users.
     let directory = if ci {
@@ -61,16 +66,22 @@ fn check_release(ci: bool) -> Option<Update> {
         "app-tracking-updates"
     };
     let tool = Tool::new("palamedes", env!("CARGO_PKG_VERSION"), "github", "stable").ok()?;
-    let service_metrics =
-        super::telemetry::env("PALAMEDES_SERVICE_METRICS").is_none_or(|setting| setting == "on");
+    let service_metrics = super::usage_settings::service_statistics_allowed();
     UpdateClient::new(SERVICE_ORIGIN, root.join(directory), tool)
         .ok()?
         .with_service_metrics(service_metrics)
-        .check(Mode::Enabled)
+        .check_with_repository_origin(Mode::Enabled, || {
+            repository
+                .filter(|_| super::usage_settings::repository_device_statistics_allowed())
+                .map_or(
+                    Origin::Unavailable,
+                    super::telemetry::version_request_origin,
+                )
+        })
         .ok()?
 }
 
-fn start_ci_worker() {
+fn start_ci_worker(repository: Option<Option<&Path>>) {
     let Ok(executable) = std::env::current_exe() else {
         return;
     };
@@ -80,6 +91,9 @@ fn start_ci_worker() {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    if let Some(config) = repository {
+        command.arg("--repository").args(config);
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

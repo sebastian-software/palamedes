@@ -38,12 +38,19 @@ plugins, and application runtimes do not report automatically.
   and `preview` send nothing. Disabling clears unsent reports; deletion stays
   visibly pending until the service acknowledges it. Lost credentials cannot
   authenticate remote deletion.
-- `DO_NOT_TRACK=1` vetoes telemetry and preserves Palamedes' existing update
-  opt-out. `PALAMEDES_UPDATE_CHECK=0` controls only updates;
-  `PALAMEDES_TELEMETRY=off` controls collection/upload. Offline settings prevent
-  networking, including deletion, but explicitly consented local counts can
+- `DO_NOT_TRACK=1` vetoes telemetry and updates. `--no-update-check` and
+  `PALAMEDES_UPDATE_CHECK=0` control only updates. `pmds telemetry disable`
+  and the telemetry environment vetoes suppress usage reporting and update
+  statistics. Offline settings prevent networking, including deletion, but
+  explicitly consented local counts can
   accumulate within the client's limits. CI needs separate informed opt-in
   and a private state directory unique to the job/run.
+- In standard mode, a due update GET for a configured checkout can carry
+  one pseudonymous SHA-256 hash of the normalized Git origin and OS machine
+  ID. Both reporting generations must be undecided and the service statistics
+  veto must allow the check before project or device lookup. The private
+  dashboard counts distinct pairs in a 30-day window. Detailed usage reports
+  remain on their opt-in path with separate reporting and project identities.
 - Ordinary failures remain silent and advisory. Run invocation accounting and
   offer any update notice before command execution, so watch interruption does
   not bypass invocation accounting or advisory delivery. Watch rebuilds do not
@@ -81,9 +88,10 @@ cache preserves notices when the same machine is used interactively.
 ## Consequences
 
 A shared client avoids separate implementations of consent, persistence, and
-update delivery in each CLI. Stable installation IDs and repository hashes
-support active installation/project and command-distribution statistics, but
-require explicit consent and withdrawal/deletion controls. Opt-in reports do
+update delivery in each CLI. Separate installation IDs and repository hashes support detailed project and
+command-distribution statistics under explicit consent with withdrawal and
+deletion controls. The update service records only the combined pseudonymous
+pair and UTC day for its distinct-pair statistic. Opt-in reports do
 not measure people, all installations, or total adoption; resets, lost state,
 late/dropped batches, shared profiles, and fabricated clients affect coverage.
 

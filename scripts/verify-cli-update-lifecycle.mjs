@@ -117,6 +117,9 @@ export async function verifyCliUpdateLifecycle(binary, catalogDirectory, { stall
       ["disabled", { PALAMEDES_UPDATE_CHECK: "0" }, false],
       ["noninteractive", {}, false],
       ["ci-disabled", { CI: "1", PALAMEDES_UPDATE_CHECK: "0" }, false],
+      ["flag-disabled", { PALAMEDES_UPDATE_CHECK: "1" }, false, ["--no-update-check"]],
+      ["ci-flag-disabled", { CI: "1" }, false, ["--no-update-check"]],
+      ["reporting-disabled", { PALAMEDES_UPDATE_CHECK: "1" }, true],
       ["offline", { PALAMEDES_UPDATE_CHECK: "1", PALAMEDES_OFFLINE: "1" }, false],
       ["do-not-track", { PALAMEDES_UPDATE_CHECK: "1", DO_NOT_TRACK: "1" }, false],
       ["cached", { PALAMEDES_UPDATE_CHECK: "1" }, true],
@@ -124,7 +127,7 @@ export async function verifyCliUpdateLifecycle(binary, catalogDirectory, { stall
       ["ci-offline", { CI: "1", PALAMEDES_OFFLINE: "1" }, false],
       ["ci-do-not-track", { CI: "1", DO_NOT_TRACK: "1" }, false],
     ];
-    for (const [name, settings, expectedNotice] of cases) {
+    for (const [name, settings, expectedNotice, flags = []] of cases) {
       const times = [];
       for (let sample = 0; sample < 5; sample++) {
         const p = profile(`${name}-${sample}`);
@@ -132,8 +135,13 @@ export async function verifyCliUpdateLifecycle(binary, catalogDirectory, { stall
           const refused = await run(p, { PALAMEDES_OFFLINE: "1" }, ["telemetry", "decline"]);
           assert.equal(refused.code, 0);
         }
+        if (name === "reporting-disabled") {
+          const disabled = await run(p, { PALAMEDES_OFFLINE: "1" }, ["telemetry", "disable"]);
+          assert.equal(disabled.code, 0, disabled.stderr);
+          assert.equal(JSON.parse(disabled.stdout).service_statistics_allowed, false);
+        }
         seed(p);
-        const result = await run(p, settings);
+        const result = await run(p, settings, ["report", "--json", ...flags]);
         assert.equal(result.code, baseline.code, result.stderr);
         assert.equal(result.stdout, baseline.stdout);
         assert.equal(notice.test(result.stderr), expectedNotice, name);
@@ -246,6 +254,16 @@ export async function verifyCliUpdateLifecycle(binary, catalogDirectory, { stall
         const ci = profile("ci-default-proxy");
         const ciSettings = { CI: "1", HTTPS_PROXY: settings.HTTPS_PROXY, NO_PROXY: "" };
         const before = connect.length;
+        const skipped = await run(profile("ci-flag-proxy"), ciSettings, [
+          "report",
+          "--json",
+          "--no-update-check",
+        ]);
+        assert.equal(skipped.code, baseline.code, skipped.stderr);
+        assert.equal(skipped.stdout, baseline.stdout);
+        assert.equal(skipped.stderr, baseline.stderr);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        assert.equal(connect.length, before, "--no-update-check launched a background request");
         const waitForWorker = async () => {
           for (let attempt = 0; attempt < 160; attempt++) {
             await new Promise((resolve) => setTimeout(resolve, 25));
