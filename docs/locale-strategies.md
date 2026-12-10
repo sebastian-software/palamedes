@@ -24,6 +24,12 @@ The separate `hosts.mode: "map"` option is advisory host mapping for the route
 strategy. It retains `/en/...` and `/de/...` paths; it is not the authoritative
 `domain` strategy described here.
 
+If you are still deciding between subpaths, subdomains, separate ccTLDs,
+explicit language domains, or defensive ccTLD 301 redirects from an SEO,
+analytics, consent, and operations perspective, read
+[Multilingual URL And Domain Strategies](./multilingual-url-strategies.md)
+first.
+
 ## Language Preference Matching
 
 `preferredLocale()` and the `Accept-Language` fallback in `resolve()` match
@@ -176,7 +182,10 @@ keep a prerendered build's locale authoritative instead of calling `resolve()`.
 This is an opt-in strategy. Existing `hosts.mode: "map"` integrations continue
 to use locale-prefixed paths and host mismatch suggestions. Switching to domain
 mode changes public URLs, so move existing prefixed URLs with application-owned
-redirects when adopting it. Language changes still load a new document.
+redirects when adopting it. Language changes still load a new document. For the
+SEO authority, cross-domain tracking, consent, and defensive-redirect tradeoffs
+against subpaths and subdomains, see
+[Multilingual URL And Domain Strategies](./multilingual-url-strategies.md).
 
 ### SEO link descriptors
 
