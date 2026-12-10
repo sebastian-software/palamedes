@@ -262,6 +262,8 @@ changes; cache failures are non-fatal. See `/docs/cli.md` and
 - `/docs/nextjs-first-run.md`: App Router server first run and its client/action boundaries
 - `/docs/configuration.md`: YAML-first config reference
 - `/docs/cli.md`: full CLI reference
+- `/docs/locale-strategies.md`: cookie, route, subdomain, TLD, and explicit language domain mechanics, SEO links, and choice handoff
+- `/docs/multilingual-url-strategies.md`: SEO, analytics, consent, and operational comparison of subpaths, subdomains, ccTLDs, explicit domains, and defensive 301 redirects
 - `/docs/security.md`: SSR deployment security checklist, host allowlisting, cookies, CSP nonces, and catalog/plugin threat model
 - `/docs/platform-support.md`: published native targets and unsupported Node processes
 - `/docs/catalog-formats.md`: PO default and opt-in FCL

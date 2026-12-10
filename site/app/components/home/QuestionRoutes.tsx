@@ -44,6 +44,7 @@ const QUESTIONS = [
     label: "Explore locale architecture",
     resources: [
       { label: "Locale-strategy reference", href: "/docs/locale-strategies" },
+      { label: "URL and domain decision guide", href: "/docs/multilingual-url-strategies" },
       { label: "Technical guides", href: "/guides" },
     ],
   },

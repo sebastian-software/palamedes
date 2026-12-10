@@ -468,6 +468,10 @@ select(gender, {
       },
     ],
     related: [
+      {
+        label: "Multilingual URL and domain strategies",
+        href: docsHref("multilingual-url-strategies"),
+      },
       { label: "The verified framework matrix", href: "/frameworks" },
       { label: "Compare with next-intl", href: "/compare/next-intl" },
       { label: "Start the quickstart", href: "/get-started" },
