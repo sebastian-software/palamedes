@@ -1,78 +1,202 @@
-import { ButtonLink, Page, Section } from "~/components/marketing/primitives";
-import { PageHero } from "~/components/marketing/PageHero";
-import { docsHref, repoHref } from "~/data/links";
-import { pageMeta } from "~/lib/meta";
+import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
+import type { FrameworkLanding } from "~/data/framework-landing";
+import { docsHref, NPM } from "~/data/links";
+import { frameworkMeta } from "~/lib/meta";
+
+const page: FrameworkLanding = {
+  name: "SvelteKit",
+  path: "/frameworks/sveltekit",
+  eyebrow: "SvelteKit 3 i18n · Node",
+  metaTitle: "SvelteKit i18n with server rendering | Palamedes",
+  metaDescription:
+    "Internationalize SvelteKit 3 with macros in Svelte scripts and server modules, one handle hook for request-local rendering, PO catalogs, and active-locale catalogs before hydration.",
+  headline: "SvelteKit i18n with one request, one language.",
+  lede: "Write messages in Svelte scripts and server modules. One handle hook gives every request its own translation runtime and delivers that locale's catalogs before SvelteKit hydrates.",
+  primary: {
+    label: "Open the SvelteKit demo",
+    href: "https://sveltekit-route.examples.palamedes.dev/en",
+  },
+  secondary: {
+    label: "Read the SvelteKit guide",
+    href: docsHref("api/sveltekit"),
+  },
+  facts: [
+    {
+      label: "Integration",
+      value: "@palamedes/sveltekit",
+      note: "A server handle hook and a Vite preset.",
+    },
+    {
+      label: "Verified against",
+      value: "SvelteKit 3.1",
+      note: "Svelte 5, Vite 8, and adapter-node 6.",
+    },
+    {
+      label: "Rendering",
+      value: "SSR + client",
+      note: "One locale per document, shared by server and browser.",
+    },
+    {
+      label: "Locale models",
+      value: "4 demos",
+      note: "Cookie, route, subdomain, and top-level domain.",
+    },
+  ],
+  problem: {
+    title: "Server loads, endpoints, and components all need the request's language.",
+    lede: "SvelteKit runs load functions, form actions, endpoints, and the page render for one request, then hydrates the result. A locale kept in module state would leak between overlapping requests.",
+    points: [
+      "Every server boundary must read the locale of its own request, also after an await.",
+      "The browser has to load the same locale's catalogs before SvelteKit's hydration imports execute.",
+      "Lazy routes and dynamically imported components need their messages when they load.",
+    ],
+  },
+  approach: {
+    title: "One hook around resolve, one preset in the Vite config.",
+    lede: "SvelteKit keeps routing, loading, and rendering. The adapter wraps the request in an i18n scope and passes the HTML through catalog delivery; the application decides which locale a request gets.",
+    points: [
+      {
+        title: "Compile components and server modules",
+        body: "The preset adds the macro compiler before SvelteKit, so messages in .svelte scripts, load functions, and endpoints reach the same catalogs.",
+      },
+      {
+        title: "Scope the whole request",
+        body: "The handle hook resolves the locale, creates an i18n instance over the shared server catalog, and runs SvelteKit's resolve inside that scope. Loads, actions, endpoints, and the render read it through getI18n().",
+      },
+      {
+        title: "Catalogs before hydration",
+        body: "For HTML responses the hook writes the locale and time zone to the html element and adds that locale's import map, so components load their compiled messages before they execute.",
+      },
+    ],
+  },
+  code: {
+    label: "vite.config.ts + src/hooks.server.ts + routes/api/proof/+server.ts",
+    caption: "The application owns the locale policy; the adapter owns the request scope.",
+    source: `// vite.config.ts
+import { palamedesSvelteKit } from "@palamedes/sveltekit/vite"
+
+export default defineConfig({
+  plugins: [
+    palamedesSvelteKit(),
+    sveltekit({ adapter: adapter(), paths: { relative: false } }),
+  ],
+})
+
+// src/hooks.server.ts
+import { createSvelteKitI18n } from "@palamedes/sveltekit"
+
+const i18n = createSvelteKitI18n({
+  resolveLocale: (event) => resolveLocaleFromEvent(event),
+  i18nOptions: { timeZone: "Europe/Berlin" },
+})
+
+export const handle = i18n.handle
+
+// src/routes/api/proof/+server.ts
+import { t } from "@palamedes/core/macro"
+import { getI18n } from "@palamedes/runtime"
+
+export const GET = () => {
+  const locale = getI18n().locale
+  return Response.json({ message: t\`Server query confirmed locale \${locale}.\` })
+}`,
+    note: "Server code needs no wrapper: the hook covers everything SvelteKit resolves for the request. paths.relative must be false, because the catalog import map needs root-relative asset URLs.",
+  },
+  strategies: {
+    matrixSlug: "sveltekit",
+    lede: "resolveLocale receives SvelteKit's request event, so it can read a cookie, a path prefix, or the host. The four demos run one build with four policies; components and catalogs are identical.",
+  },
+  proof: {
+    title: "Tested as a server and a browser application, in development and production.",
+    lede: "The suite builds the Node output and drives real browsers against both modes, in English, German, French, and Spanish.",
+    facts: [
+      {
+        label: "Initial response",
+        value: "SSR checked",
+        note: "Translated HTML is correct without JavaScript.",
+      },
+      {
+        label: "Isolation",
+        value: "24 + 24",
+        note: "Overlapping page and endpoint requests keep their own locale.",
+      },
+      {
+        label: "Standalone output",
+        value: "Checked",
+        note: "The build runs outside the checkout without source catalogs.",
+      },
+      {
+        label: "Evidence",
+        value: "Live + CI",
+        note: "Hosted demos and the checked suite cover all four strategies.",
+      },
+    ],
+  },
+  boundary: {
+    title: "Verified with the Node adapter, mounted at the root of its origin.",
+    body: "The adapter is verified with @sveltejs/adapter-node and paths.relative set to false. Other adapters, a paths.base, and assets on a CDN are not verified. Neither are prerendering, streamed load promises, remote functions, and a CSP nonce for the import map. The Svelte component limits apply: macros in scripts only, and no rich-text component.",
+    link: {
+      label: "Read the SvelteKit contract",
+      href: docsHref("stability#sveltekit-contract"),
+    },
+  },
+  faq: [
+    {
+      q: "Where does SvelteKit resolve the locale?",
+      a: "In the resolveLocale function passed to createSvelteKitI18n. It receives the request event, so it can read a cookie, a path segment, or the host. The handle hook calls it once per request.",
+    },
+    {
+      q: "Do load functions and endpoints need a wrapper?",
+      a: "No. The hook runs SvelteKit's resolve inside the request scope, so server loads, form actions, and endpoints read the request's i18n instance through getI18n() and through compiled macros.",
+    },
+    {
+      q: "Can I combine the hook with my own hooks?",
+      a: "Yes, with sequence() from @sveltejs/kit/hooks. A hook that redirects to a locale path belongs before the Palamedes hook.",
+    },
+    {
+      q: "Does it work with adapters other than adapter-node?",
+      a: "That is not verified. The production server reads the client build from build/client, which is where adapter-node writes it.",
+    },
+  ],
+  related: [
+    {
+      label: "Svelte i18n",
+      href: "/frameworks/svelte",
+    },
+    {
+      label: "Nuxt i18n",
+      href: "/frameworks/nuxt",
+    },
+    {
+      label: "React Router i18n",
+      href: "/frameworks/react-router",
+    },
+  ],
+  finalCta: {
+    headline: "Let SvelteKit own the request and one runtime own the messages.",
+    primary: {
+      label: "Open the live route demo",
+      href: "https://sveltekit-route.examples.palamedes.dev/en",
+    },
+    secondary: {
+      label: "View @palamedes/sveltekit",
+      href: NPM("@palamedes/sveltekit"),
+    },
+  },
+};
 
 export const handle = { layout: "bare" };
 
 export function meta() {
-  return pageMeta({
-    title: "SvelteKit SSR i18n | Palamedes",
-    description:
-      "SvelteKit connects native Svelte macros to translated server HTML, matching hydration, request-local endpoint messages, and active-language lazy catalogs.",
-    path: "/frameworks/sveltekit",
+  return frameworkMeta({
+    title: page.metaTitle,
+    description: page.metaDescription,
+    path: page.path,
+    framework: page.name,
+    faq: page.faq,
   });
 }
 
-export default function SvelteKitFramework() {
-  return (
-    <Page>
-      <PageHero
-        kicker="SvelteKit 3 + Node"
-        title="The same Svelte messages, from server to browser."
-        lede="Keep macros in your Svelte components. The SvelteKit integration connects the shared Vite compiler to server rendering, request-local endpoint code, and the browser's catalogs before hydration."
-        actions={
-          <>
-            <ButtonLink href={repoHref("proof/sveltekit-ssr", "tree")}>
-              Run the SSR example
-            </ButtonLink>
-            <ButtonLink variant="outline" href="/frameworks/svelte">
-              Read the Svelte authoring guide
-            </ButtonLink>
-          </>
-        }
-      />
-      <Section
-        num="01 — Working example"
-        title="One booking app. Four languages. Both runtimes."
-        lede="English, German, French, and Spanish render in the first HTML response, including without JavaScript. Browser checks verify matching hydration, ticket plurals and totals, cart actions, and localized endpoint refreshes in development and production."
-      >
-        <p className="max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          Overlapping page and endpoint requests keep their language across awaits. Three initial
-          component fragments load for the active language; a lazy component and another route each
-          bring one more. Same-language routes stay in the document, while language controls start a
-          new one. Catalog failures reach recovery UI before affected components execute.
-        </p>
-      </Section>
-      <Section
-        num="02 — Host wiring"
-        title="One native compiler. A SvelteKit server hook."
-        lede="The local Vite integration installs Palamedes before SvelteKit. The handle hook creates a runtime per request over a shared compiled server catalog, sets document locale metadata, and installs the active-language browser import map. Components contain no catalog loaders."
-      >
-        <p className="max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          The Node adapter bundles the production runtime. A copied build runs without the checkout,
-          PO files, workspace packages, or native compiler. The example uses absolute asset paths
-          through <code>{"paths: { relative: false }"}</code>.
-        </p>
-      </Section>
-      <Section
-        num="03 — Deployment scope"
-        title="A checked Node integration you can inspect."
-        lede="The repository example uses SvelteKit 3.1.0, Svelte 5.57.2, Vite 8.2.2, and the Node adapter 6.0.0. It targets a root-mounted, same-origin deployment with query-selected locale and a fixed Europe/Berlin time zone."
-      >
-        <p className="max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          The integration is local example code, with no published SvelteKit package. It is separate
-          from the six-family URL-strategy matrix. Other adapters, CDN/subpath assets, prerendering,
-          deferred streaming loads, remote functions, and catalog HMR remain unverified. The{" "}
-          <a
-            className="text-accent underline"
-            href={docsHref("stability#sveltekit-ssr-preview-contract")}
-          >
-            integration reference
-          </a>{" "}
-          records the compatibility boundary.
-        </p>
-      </Section>
-    </Page>
-  );
+export default function SvelteKitI18n() {
+  return <FrameworkLandingPage page={page} />;
 }

@@ -1,99 +1,198 @@
-import { ButtonLink, Page, Section } from "~/components/marketing/primitives";
-import { PageHero } from "~/components/marketing/PageHero";
-import { V2ReleaseNotice } from "~/components/V2ReleaseNotice";
-import { docsHref, repoHref } from "~/data/links";
-import { pageMeta } from "~/lib/meta";
+import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
+import type { FrameworkLanding } from "~/data/framework-landing";
+import { docsHref, NPM } from "~/data/links";
+import { frameworkMeta } from "~/lib/meta";
 
-export const handle = { layout: "bare" };
+const page: FrameworkLanding = {
+  name: "Vue",
+  path: "/frameworks/vue",
+  eyebrow: "Vue 3 i18n · Vite",
+  metaTitle: "Vue i18n with macros in single-file components | Palamedes",
+  metaDescription:
+    "Write translation macros directly in Vue 3 SFC scripts. Native extraction, source maps, PO catalogs, and active-locale catalog delivery through Vite.",
+  headline: "Vue i18n, directly in your components.",
+  lede: "Author messages in script setup or normal script blocks. The native compiler extracts and transforms them before Vue compiles the component, and Vite delivers the active language before translated code runs.",
+  primary: {
+    label: "Open the Vue demo",
+    href: "https://vue-route.examples.palamedes.dev/en",
+  },
+  secondary: {
+    label: "Read the Vue guide",
+    href: docsHref("api/vue"),
+  },
+  facts: [
+    {
+      label: "Integration",
+      value: "@palamedes/vue",
+      note: "A Vite preset next to @vitejs/plugin-vue.",
+    },
+    {
+      label: "Verified against",
+      value: "Vue 3.5",
+      note: "Vite 8 and @vitejs/plugin-vue 6.",
+    },
+    {
+      label: "Rendering",
+      value: "Browser",
+      note: "Server rendering is covered by the Nuxt module.",
+    },
+    {
+      label: "Locale models",
+      value: "4 demos",
+      note: "Cookie, route, subdomain, and top-level domain.",
+    },
+  ],
+  problem: {
+    title: "A Vue component should carry its own messages without carrying every language.",
+    lede: "Single-file components keep logic, markup, and style together. Translation keys in a separate file break that, and a catalog imported by hand ships languages the visitor never reads.",
+    points: [
+      "Message text written in a component has to reach the translators' catalogs with its original file location.",
+      "A component should load only the messages it uses, in the document's language, before it runs.",
+      "An async component needs its messages when it loads, not in the initial bundle.",
+    ],
+  },
+  approach: {
+    title: "Compile the script block and leave the rest of the component to Vue.",
+    lede: "The preset runs the native macro compiler on the script blocks of each .vue file before Vue's own compiler sees it. Template, style, and source maps pass through unchanged.",
+    points: [
+      {
+        title: "Core macros in script blocks",
+        body: "Import t, plural, and select from @palamedes/core/macro in script setup or a normal script block, in JavaScript or TypeScript, and render the results in the template.",
+      },
+      {
+        title: "Native extraction",
+        body: "pmds extract reads the same .vue files and writes PO catalogs with references to the original component lines. pmds extract --check reports drift in CI.",
+      },
+      {
+        title: "Active-locale fragments",
+        body: "Each component imports a compiled fragment of its own messages for the document's language. The application writes no catalog imports and no runtime setup.",
+      },
+    ],
+  },
+  code: {
+    label: "vite.config.ts + TicketPanel.vue",
+    caption: "One preset in the Vite config; the messages stay in the component.",
+    source: `// vite.config.ts
+import { palamedesVue } from "@palamedes/vue/vite"
+import vue from "@vitejs/plugin-vue"
+import { defineConfig } from "vite"
 
-export function meta() {
-  return pageMeta({
-    title: "Vue 3 + Vite i18n preview | Palamedes",
-    description:
-      "Write Palamedes macros directly in Vue SFC scripts. The experimental Vue 3 + Vite integration verifies native extraction, transforms, and lazy active-locale catalogs.",
-    path: "/frameworks/vue",
-  });
-}
+export default defineConfig({ plugins: [palamedesVue(), vue()] })
 
-const component = `<script setup lang="ts">
-import { ref } from "vue";
-import { plural, t } from "@palamedes/core/macro";
+<!-- src/TicketPanel.vue -->
+<script setup lang="ts">
+import { computed, ref } from "vue"
+import { plural, t } from "@palamedes/core/macro"
 
-const title = t\`Choose your tickets\`;
-const quantity = ref(1);
-
-function ticketLabel(count: number) {
-  return plural(count, { one: "# ticket", other: "# tickets" });
-}
+const title = t\`Choose your tickets\`
+const quantity = ref(1)
+const label = computed(() => {
+  const count = quantity.value
+  return plural(count, { one: "# ticket", other: "# tickets" })
+})
 </script>
 
 <template>
   <h1>{{ title }}</h1>
-  <p>{{ ticketLabel(quantity) }}</p>
-  <button @click="quantity++">+</button>
-</template>`;
+  <button @click="quantity++">{{ label }}</button>
+</template>`,
+    note: "Calls at the top level of script setup run once per component instance. In a normal script block, a macro call has to sit inside a function. There is no app.use() step and no provider.",
+  },
+  strategies: {
+    matrixSlug: "vue",
+    lede: "A Vue application rendered in the browser reads its locale from the document. The four demos serve one build behind four address schemes; a small blocking script applies the policy and sets the html lang attribute before any component loads.",
+  },
+  proof: {
+    title: "The demo is a browser test suite, in development and production.",
+    lede: "The booking demo shares its data and styles with every other framework example. The suite drives a real browser through English, German, French, and Spanish.",
+    facts: [
+      {
+        label: "Fragments",
+        value: "3 + 1",
+        note: "Three initial component fragments, and one more for an async component.",
+      },
+      {
+        label: "Extraction",
+        value: "Drift checked",
+        note: "pmds extract --check runs against the same components.",
+      },
+      {
+        label: "Failure paths",
+        value: "Checked",
+        note: "Failed initial and lazy catalog delivery reach recovery UI.",
+      },
+      {
+        label: "Evidence",
+        value: "Live + CI",
+        note: "Hosted demos and the checked suite cover all four strategies.",
+      },
+    ],
+  },
+  boundary: {
+    title: "Messages are written in scripts, and rendering happens in the browser.",
+    body: "Macros do not work in template expressions, template text is not extracted, and there is no rich-text component that wraps Vue elements inside a message. Script preprocessors other than JavaScript and TypeScript are not supported, and a catalog edit reloads the page in development. For server rendering, use the Nuxt module.",
+    link: {
+      label: "Read the Vue contract",
+      href: docsHref("stability#vue-contract"),
+    },
+  },
+  faq: [
+    {
+      q: "Do I have to install a plugin on the Vue application?",
+      a: "No. There is no app.use() step and no provider component. Compiled code reads the active i18n instance through the framework-neutral runtime, and the generated component dependencies initialize it for the document's locale.",
+    },
+    {
+      q: "Can I call t() inside the template?",
+      a: "No. A macro call in a template expression fails with a diagnostic that points at the line. Create the message in the script block and render the value.",
+    },
+    {
+      q: "How does a language switch work in Vue?",
+      a: "By navigating to a new document. The locale is fixed for a browser document, so a switch loads the page in the other language and Vue state starts fresh.",
+    },
+    {
+      q: "Does this work with Nuxt?",
+      a: "Yes, through @palamedes/nuxt. It uses the same compiler and adds server rendering, Nitro handlers, and catalog delivery before hydration.",
+    },
+  ],
+  related: [
+    {
+      label: "Nuxt i18n",
+      href: "/frameworks/nuxt",
+    },
+    {
+      label: "Svelte i18n",
+      href: "/frameworks/svelte",
+    },
+    {
+      label: "Vite i18n for React and Solid",
+      href: "/frameworks/vite",
+    },
+  ],
+  finalCta: {
+    headline: "Keep the messages in the component and let the build do the rest.",
+    primary: {
+      label: "Open the live route demo",
+      href: "https://vue-route.examples.palamedes.dev/en",
+    },
+    secondary: {
+      label: "View @palamedes/vue",
+      href: NPM("@palamedes/vue"),
+    },
+  },
+};
 
-export default function VueFramework() {
-  return (
-    <Page>
-      <PageHero
-        kicker="Vue 3 + Vite · Preview"
-        title="Vue i18n, directly in your components."
-        lede="Author messages in script setup or normal script blocks. The native compiler extracts and transforms them before Vue compiles the component; Vite delivers the active language before translated code runs."
-        actions={
-          <>
-            <ButtonLink href={docsHref("api/vite-plugin#vue-single-file-components")}>
-              Configure the Vite plugin
-            </ButtonLink>
-            <ButtonLink variant="outline" href={repoHref("proof/vue-vite", "tree")}>
-              Run the booking proof
-            </ButtonLink>
-          </>
-        }
-      >
-        <V2ReleaseNotice className="mt-7 max-w-[40rem]" />
-      </PageHero>
-      <Section num="01 — Authoring" title="Messages stay in your .vue files.">
-        <pre
-          className="pmds-code overflow-x-auto border border-hair px-5 py-4 text-[13px] leading-relaxed"
-          tabIndex={0}
-        >
-          <code>{component}</code>
-        </pre>
-        <p className="mt-5 max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          Place <code>{'palamedes({ framework: "none", mdx: false })'}</code> before the official
-          Vue plugin. Import macros in the script block that uses them. Render their results in the
-          template; calls directly in template expressions and Vue rich-text components are not
-          supported.
-        </p>
-      </Section>
-      <Section
-        num="02 — Verified proof"
-        title="The same booking app, in four languages."
-        lede="The local proof shares the Frontend Stage 2026 data and styles with the framework examples. Development and production browser checks cover English, German, French, and Spanish: reactive ticket plurals, currency totals, cart actions, lazy catalog reuse, document navigation, and delivery failures."
-      >
-        <p className="max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          Native CLI extraction reports the original SFC locations and detects catalog drift. Source
-          maps preserve the component source. This proof is separate from the six server framework
-          families and their four-strategy matrix; it has no hosted demo or SSR proof.
-        </p>
-      </Section>
-      <Section
-        num="03 — Nuxt boundary"
-        id="nuxt"
-        title="Nuxt has a separate SSR proof."
-        lede="The Nuxt 4 proof reuses the same SFC compiler and adds request-local server initialization, Nitro catalog delivery, and matching browser initialization before hydration. It targets a root-mounted Node deployment."
-      >
-        <p className="max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          Its development and production checks cover translated HTML without JavaScript, concurrent
-          requests, hydration, lazy pages, server endpoints, and document locale navigation. It
-          remains a private Preview proof outside the supported example matrix.
-          <a className="text-accent underline" href="/frameworks/nuxt">
-            {" "}
-            Explore the Nuxt proof.
-          </a>
-        </p>
-      </Section>
-    </Page>
-  );
+export const handle = { layout: "bare" };
+
+export function meta() {
+  return frameworkMeta({
+    title: page.metaTitle,
+    description: page.metaDescription,
+    path: page.path,
+    framework: page.name,
+    faq: page.faq,
+  });
+}
+
+export default function VueI18n() {
+  return <FrameworkLandingPage page={page} />;
 }

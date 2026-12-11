@@ -47,15 +47,14 @@ model and [proof](https://palamedes.dev/proof) for reproducible measurements.
 | React and Solid | Translation components, macros, and headless locale helpers; Vite integration, including MDX. |
 | Next.js, TanStack Start, Solid 2 Start Mode, and React Router | Framework integration for server rendering and browser delivery. TanStack Start is verified with React; Solid is verified with Solid 2 Start Mode and Nitro. |
 | Remix v3 and Waku | Dedicated adapters, verified with Remix 3.0.0 and Waku 1.0.0-rc.4. |
-| Vue 3 and Svelte 5 | Preview component-script macros and catalog delivery through Vite. Template-text extraction and rich-text components are outside the current scope. |
-| Nuxt and SvelteKit | Separate Preview proofs for Node SSR, hydration, lazy loading, and request isolation. No dedicated npm packages are published. |
+| Vue 3 and Svelte 5 | Core macros in component scripts and catalog delivery through Vite. Messages are written in scripts; there is no template-text extraction and no rich-text component. |
+| Nuxt and SvelteKit | Framework integration for server rendering, hydration, lazy loading, and request isolation, verified on Node servers. |
 | Node.js backends | Request-local i18n for Hono, Express, and custom servers. |
 | Rust applications | Preview build integration and an external-catalog runtime, published on crates.io as `palamedes-build` and `palamedes-i18n`. |
 
 Use the [framework overview](https://palamedes.dev/frameworks) to choose a host
 and try its demos. The [stability policy](https://palamedes.dev/docs/stability)
-defines the supported boundaries, including the Vue, Nuxt, Svelte, and SvelteKit
-proofs. The [backend guide](https://palamedes.dev/docs/backend-servers) and
+defines the supported boundaries for every integration. The [backend guide](https://palamedes.dev/docs/backend-servers) and
 [Rust guide](https://palamedes.dev/docs/rust-applications) cover non-browser apps.
 
 ## Packages
@@ -71,6 +70,8 @@ README; version and download badges link to npm.
 | [`@palamedes/runtime`](packages/runtime/README.md) | Shared browser and server runtime | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Fruntime)](https://www.npmjs.com/package/@palamedes/runtime) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Fruntime)](https://www.npmjs.com/package/@palamedes/runtime) |
 | [`@palamedes/react`](packages/react/README.md) | React components, macros, and locale helpers | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Freact)](https://www.npmjs.com/package/@palamedes/react) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Freact)](https://www.npmjs.com/package/@palamedes/react) |
 | [`@palamedes/solid`](packages/solid/README.md) | Solid components, macros, and locale helpers | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Fsolid)](https://www.npmjs.com/package/@palamedes/solid) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Fsolid)](https://www.npmjs.com/package/@palamedes/solid) |
+| [`@palamedes/vue`](packages/vue/README.md) | Vue 3 single-file component preset for Vite | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Fvue)](https://www.npmjs.com/package/@palamedes/vue) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Fvue)](https://www.npmjs.com/package/@palamedes/vue) |
+| [`@palamedes/svelte`](packages/svelte/README.md) | Svelte 5 component preset for Vite | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Fsvelte)](https://www.npmjs.com/package/@palamedes/svelte) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Fsvelte)](https://www.npmjs.com/package/@palamedes/svelte) |
 
 ### Framework Adapters
 
@@ -82,6 +83,8 @@ README; version and download badges link to npm.
 | [`@palamedes/react-router`](packages/react-router/README.md) | React Router Framework Mode middleware and server entry | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Freact-router)](https://www.npmjs.com/package/@palamedes/react-router) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Freact-router)](https://www.npmjs.com/package/@palamedes/react-router) |
 | [`@palamedes/remix`](packages/remix/README.md) | Remix v3 adapter | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Fremix)](https://www.npmjs.com/package/@palamedes/remix) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Fremix)](https://www.npmjs.com/package/@palamedes/remix) |
 | [`@palamedes/waku`](packages/waku/README.md) | Waku interceptor | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Fwaku)](https://www.npmjs.com/package/@palamedes/waku) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Fwaku)](https://www.npmjs.com/package/@palamedes/waku) |
+| [`@palamedes/nuxt`](packages/nuxt/README.md) | Nuxt module | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Fnuxt)](https://www.npmjs.com/package/@palamedes/nuxt) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Fnuxt)](https://www.npmjs.com/package/@palamedes/nuxt) |
+| [`@palamedes/sveltekit`](packages/sveltekit/README.md) | SvelteKit server hook and Vite preset | [![npm version](https://img.shields.io/npm/v/%40palamedes%2Fsveltekit)](https://www.npmjs.com/package/@palamedes/sveltekit) | [![npm downloads](https://img.shields.io/npm/dm/%40palamedes%2Fsveltekit)](https://www.npmjs.com/package/@palamedes/sveltekit) |
 
 ### CLI and Tooling
 

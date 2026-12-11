@@ -152,3 +152,33 @@ Current tooling note:
   documented here.
 - `@react-router/dev@8.5.0` declares `vite: ^7.0.0 || ^8.0.0` as its peer
   range. The examples are verified on Vite 8.
+
+## Vue, Nuxt, Svelte, and SvelteKit
+
+These four families have one demo application each, under `proof/`:
+`vue-vite`, `nuxt-ssr`, `svelte-vite`, and `sveltekit-ssr`. Each builds once
+and runs as four instances, one per locale strategy, so the matrix has sixteen
+variants. They verify:
+
+- core macros in Vue single-file component scripts and Svelte component
+  scripts, through `@palamedes/vue` and `@palamedes/svelte`
+- active-locale catalog fragments for initial, async, and lazily routed
+  components, in development and production
+- for Nuxt and SvelteKit: translated HTML without JavaScript, matching
+  hydration, server handlers, and overlapping mixed-locale requests, through
+  `@palamedes/nuxt` and `@palamedes/sveltekit`
+- cookie-derived, route-derived, subdomain-derived, and tld-derived locale
+  flows, checked by `node scripts/verify-component-demos.mjs --local`
+
+The demos keep their own pnpm workspaces because `vue-tsc` and `svelte-check`
+need TypeScript 6. Vue and Svelte render in the browser, so their locale
+policy runs in a blocking script; Nuxt and SvelteKit resolve it per request.
+The [Vue](./api/vue.md), [Nuxt](./api/nuxt.md), [Svelte](./api/svelte.md), and
+[SvelteKit](./api/sveltekit.md) references describe the setup and the limits.
+
+Current tooling note:
+
+- `vite-plugin-svelte` treats every package that depends on `svelte` as a
+  Svelte library and, in development, externalizes that package's other
+  dependencies. `@palamedes/svelte` and `@palamedes/sveltekit` therefore do
+  not declare `svelte` as a peer dependency.
