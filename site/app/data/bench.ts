@@ -1,11 +1,13 @@
 /*
- * End-to-end extract + catalog-update benchmark numbers, quoted from the
- * checked-in report benchmarks/e2e-workflow/results/latest.md.
+ * End-to-end extract + catalog-update benchmark numbers, quoted from the one
+ * checked-in report benchmarks/e2e-workflow/results/latest.md. Every page that
+ * shows these numbers reads them from here.
  *
- * These values are intentionally hardcoded: the page prose quotes them
- * verbatim, so they must be edited consciously. Drift protection lives in
- * scripts/verify-site-bench-data.mjs, which parses latest.md on every site
- * build and fails when these constants no longer match the report.
+ * The numbers and BENCH_META are rewritten by
+ * scripts/publish-benchmark-reports.mjs when a new report is published; the
+ * wording stays hand-written because page prose quotes it. Drift protection
+ * lives in scripts/verify-site-bench-data.mjs, which parses latest.md on every
+ * site build and fails when these constants no longer match the report.
  */
 
 import versions from "./generated/benchmark-versions.json";
@@ -62,6 +64,8 @@ export const BENCH_META = {
   generated: "2026-12-11",
   node: "v24.24.0",
   platform: "darwin/arm64",
+  /** Where the report was measured, as the report itself names it. */
+  machine: "Apple M1 Ultra, 20 logical CPUs, 64 GB, Darwin 27.2.0",
   runs: 7,
   reportPath: "benchmarks/e2e-workflow/results/latest.md",
 };

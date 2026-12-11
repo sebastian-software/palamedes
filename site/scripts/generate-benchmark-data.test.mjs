@@ -4,10 +4,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 
-import {
-  BLACKSMITH_REPORT,
-  loadBlacksmithBenchData,
-} from "../../scripts/blacksmith-bench-data.mjs";
 import { reactBenchmarkVersions } from "../../scripts/benchmark-tool-versions.mjs";
 import {
   FRAMEWORK_REPORT,
@@ -22,7 +18,7 @@ const reactReport = "benchmarks/e2e-workflow/results/latest.json";
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), "palamedes-benchmark-data-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const file of [reactReport, FRAMEWORK_REPORT, INTLAYER_REPORT, BLACKSMITH_REPORT]) {
+  for (const file of [reactReport, FRAMEWORK_REPORT, INTLAYER_REPORT]) {
     await mkdir(dirname(join(root, file)), { recursive: true });
     await copyFile(join(repository, file), join(root, file));
   }
@@ -37,7 +33,6 @@ test("a fresh checkout generates the exact benchmark imports without a site buil
   await writeBenchmarkData(root);
   assert.deepEqual((await readdir(output)).sort(), [
     "benchmark-versions.json",
-    "blacksmith-bench.json",
     "framework-bench.json",
   ]);
   for (const [file, expected] of [
@@ -46,7 +41,6 @@ test("a fresh checkout generates the exact benchmark imports without a site buil
       `${JSON.stringify(reactBenchmarkVersions(JSON.parse(original)))}\n`,
     ],
     ["framework-bench.json", `${JSON.stringify(await loadFrameworkBenchData(root), null, 2)}\n`],
-    ["blacksmith-bench.json", `${JSON.stringify(await loadBlacksmithBenchData(root))}\n`],
   ]) {
     assert.equal(await readFile(join(output, file), "utf8"), expected);
     await writeFile(join(output, file), "stale data\n");

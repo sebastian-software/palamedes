@@ -294,9 +294,13 @@ export function renderFrameworkReport(report) {
     `Warmup: ${report.options.warmup}`,
     `Samples: ${report.options.runs}`,
     "",
-    ...(report.selection
+    ...(report.steadiness
       ? [
-          `This report selects the current comparison set from [the original measured run](${report.selection.sourceReport}). Only the selected tools and their version entries changed; measurement timestamps, environment, samples, and semantic receipts are unchanged.`,
+          report.steadiness.steady
+            ? `Every timed lane is steady: its samples stay within ${report.steadiness.thresholdPercent} % of the median after dropping the lowest and highest 15 %.`
+            : `Not steady, do not publish: ${report.steadiness.unsteady
+                .map((lane) => `${lane.label} (${lane.spreadPercent.toFixed(1)} %)`)
+                .join(", ")}.`,
           "",
         ]
       : []),

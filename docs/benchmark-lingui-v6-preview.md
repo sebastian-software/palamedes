@@ -40,14 +40,12 @@ For validation only, without timing output:
 pnpm --filter @palamedes/benchmark-lingui-v6 validate
 ```
 
-Generated outputs are written to:
+A full run replaces the one current report:
 
 - `benchmarks/lingui-v6/results/latest.json`
 - `benchmarks/lingui-v6/results/latest.md`
 
-Timestamped snapshots are written alongside those files on every run.
-
-Validate-only runs still write timestamped outputs, but they do not replace the latest full benchmark result.
+No dated copies are kept, and a validate-only run writes no file.
 
 ## What The Harness Measures
 

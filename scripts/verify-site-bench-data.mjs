@@ -19,12 +19,27 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadFrameworkBenchData } from "./framework-bench-data.mjs";
-import { loadBlacksmithBenchData } from "./blacksmith-bench-data.mjs";
+import { assertPublishable } from "./publish-benchmark-reports.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 await loadFrameworkBenchData(repoRoot);
-await loadBlacksmithBenchData(repoRoot);
 const reportPath = join(repoRoot, "benchmarks/e2e-workflow/results/latest.md");
+/*
+ * The checked reports are the only source of published numbers, so each must
+ * be a run that can be vouched for: steady, from an unmodified checkout, and
+ * measured by the hosted workflow where every tool shares one machine.
+ */
+for (const [name, file] of [
+  ["React comparison", "benchmarks/e2e-workflow/results/latest.json"],
+  ["framework extension", "benchmarks/e2e-workflow/results/frameworks/latest.json"],
+]) {
+  try {
+    assertPublishable(JSON.parse(readFileSync(join(repoRoot, file), "utf8")), name);
+  } catch (error) {
+    console.error(`verify-site-bench-data: ${file} is not publishable. ${error.message}`);
+    process.exit(1);
+  }
+}
 const benchTsPath = join(repoRoot, "site/app/data/bench.ts");
 const benchmarkLedgerPath = join(repoRoot, "site/app/components/proof/BenchmarkLedger.tsx");
 const fbteeDossierPath = join(repoRoot, "docs/research/competitors/frameworks/fbtee.md");
@@ -230,10 +245,11 @@ function parseReportMeta() {
   const node = value("Node");
   const platform = value("Platform");
   const runs = value("Runs");
-  if (!generated || !node || !platform || !runs) {
+  const machine = value("Machine");
+  if (!generated || !node || !platform || !runs || !machine) {
     fail(`could not parse benchmark metadata from ${reportPath}`);
   }
-  return { generated: generated.slice(0, 10), node, platform, runs: Number(runs) };
+  return { generated: generated.slice(0, 10), node, platform, machine, runs: Number(runs) };
 }
 
 function parseBenchMeta() {
@@ -244,10 +260,11 @@ function parseBenchMeta() {
   const generated = stringValue("generated");
   const node = stringValue("node");
   const platform = stringValue("platform");
-  if (!generated || !node || !platform || !runs) {
+  const machine = stringValue("machine");
+  if (!generated || !node || !platform || !machine || !runs) {
     fail(`could not parse BENCH_META in ${benchTsPath}`);
   }
-  return { generated, node, platform, runs };
+  return { generated, node, platform, machine, runs };
 }
 
 function parseBenchWarm(name) {
@@ -308,7 +325,7 @@ for (const [label, parsed] of [
 
 const reportMeta = parseReportMeta();
 const benchMeta = parseBenchMeta();
-for (const field of ["generated", "node", "platform", "runs"]) {
+for (const field of ["generated", "node", "platform", "machine", "runs"]) {
   expect(
     `BENCH_META.${field}: report says ${reportMeta[field]}, bench.ts says ${benchMeta[field]}`,
     reportMeta[field] === benchMeta[field],
