@@ -20,8 +20,18 @@ explicitly.
 
 The fbtee lane measures its official two-command local workflow. `fbtee collect`
 scans the sources and writes `source_strings.json`; `fbtee
-prepare-translations` then merges the `en` and `de` JSON catalogs. Both Node
-process startups remain inside the timed boundary.
+prepare-translations` then merges the `en` and `de` JSON catalogs. Since fbtee 5
+the `fbtee` command ships in `@nkzw/fbtee-compiler`, which replaced
+`@nkzw/fbtee-cli`; the commands and flags of the lane are unchanged. Since
+fbtee 4 the command is a native Rust/Oxc executable behind a small Node
+launcher, where reports up to fbtee 3 measured a Babel-based JavaScript CLI.
+Each of the two commands therefore pays one Node launcher startup plus the
+native process it spawns, and both stay inside the timed boundary.
+
+The Lingui lane runs the default `lingui extract`. Lingui's opt-in experimental
+extractor, which gained a native macro transformer in Lingui 6.9, crawls
+dependency trees from entry points and is a different workflow; it is not
+measured here.
 
 The General Translation lane runs `gtx-cli generate`, General Translation's
 path for teams handling their own translations: it extracts and merges catalogs
@@ -46,6 +56,29 @@ pnpm --filter @palamedes/benchmark-e2e-workflow validate
 ```
 
 Outputs are written to `benchmarks/e2e-workflow/results/`.
+
+Palamedes is measured from this checkout: the runner asks Cargo for the release
+`pmds` executable and for the UI language catalogs of that same build, because a
+Palamedes 2 binary cannot start without them and a bare `cargo build` leaves
+them in the build script's output directory. Pass `--pmds-bin` together with
+`PALAMEDES_UI_CATALOG_DIR` to measure another build. A source build embeds no
+update endpoint, so the measured command performs no update check.
+
+Palamedes 2 also keeps a per-user reporting state outside the workspace, and
+what `pmds` does on every invocation depends on it. An operator who enabled
+usage reporting pays for recording each invocation: on the recording machine
+that added about 11 ms to every `pmds extract` in these workspaces. Published
+numbers must not depend on the operator's own consent, so the harness gives
+`pmds` a fresh, empty state directory (`APP_TRACKING_STATE_DIR`) for each
+harness run, as on a new installation where the reporting decision is still
+open. Local reports before December 2026 measured Palamedes 1, which had no such
+state. Pass `--palamedes-state operator` to measure with your own profile
+instead. Every report names the state and the reporting decision it measured.
+
+Every other tool is pinned to an exact version in `package.json`. Raise the pins
+to the current releases before recording a report meant for publication, and
+read each tool's release notes for changes to its lane. The generated report
+records the versions it measured.
 
 The latest checked report is summarized in
 [`docs/benchmark-e2e-workflow.md`](../../docs/benchmark-e2e-workflow.md).

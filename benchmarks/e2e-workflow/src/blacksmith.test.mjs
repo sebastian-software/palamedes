@@ -208,6 +208,10 @@ test("keeps report output outside the source checkout and refuses existing evide
     assert.equal(paths.primaryJson, path.join(output, "latest.json"));
     assert.deepEqual(JSON.parse(await readFile(paths.primaryJson, "utf8")), report);
     assert.equal(parseArgs(["--output-dir", output]).outputDir, output);
+    // Published numbers must not depend on the operator's own reporting consent.
+    assert.equal(parseArgs([]).palamedesState, "fresh");
+    assert.equal(parseArgs(["--palamedes-state", "operator"]).palamedesState, "operator");
+    assert.throws(() => parseArgs(["--palamedes-state", "ci"]), /Invalid --palamedes-state/u);
     assert.equal(toolOrder(2)[0], "formatjs");
     assert.equal(new Set(toolOrder(2)).size, 6);
   } finally {

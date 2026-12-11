@@ -121,6 +121,14 @@ function publicFactor(key: keyof typeof BENCH_REALISTIC.ratios): string {
   return `${Math.floor(Number.parseFloat(BENCH_REALISTIC.ratios[key]))}×`;
 }
 
+/* The floored range across the lanes that also update catalogs, lowest first. */
+function catalogUpdateFactorRange(): string {
+  const factors = (["lingui", "fbtee", "i18nextCli", "gt"] as const)
+    .map((key) => Math.floor(Number.parseFloat(BENCH_REALISTIC.ratios[key])))
+    .sort((left, right) => left - right);
+  return `${factors[0]}× to ${factors.at(-1)}×`;
+}
+
 const NO_BENCHMARK =
   "Not measured. The checked harness covers Lingui, React Intl, fbtee, i18next-cli, and General Translation; anything else would be a guess.";
 
@@ -132,7 +140,7 @@ const NO_BENCHMARK =
  */
 export const NATIVE_SHIFT = {
   title: "The toolchain already moved. i18n tooling mostly hasn't.",
-  body: `Bundling went native with esbuild and Rolldown. Transforms went native with SWC and OXC. Linting and formatting went native with Biome and Oxlint. Extraction, catalog merging and ICU validation are the same category of work — parse the source, understand it, write structured output — and almost all of it is still running on JavaScript plugin stacks assembled over a decade. Palamedes was built after that shift rather than before it: one Rust core (ferrocat) owns parsing, merging, auditing and compilation. In the checked benchmark it is 5× faster than the narrower extraction-only React Intl lane and 30× to 100× faster than the four catalog-update workflows.`,
+  body: `Bundling went native with esbuild and Rolldown. Transforms went native with SWC and OXC. Linting and formatting went native with Biome and Oxlint. Extraction, catalog merging and ICU validation are the same category of work — parse the source, understand it, write structured output — and almost all of it is still running on JavaScript plugin stacks assembled over a decade. Palamedes was built after that shift rather than before it: one Rust core (ferrocat) owns parsing, merging, auditing and compilation. In the checked benchmark it is ${publicFactor("formatjs")} faster than the narrower extraction-only React Intl lane and ${catalogUpdateFactorRange()} faster than the four catalog-update workflows.`,
 };
 
 const RIVAL_SOURCE: RivalSource[] = [

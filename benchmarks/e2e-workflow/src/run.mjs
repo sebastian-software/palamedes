@@ -13,6 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { cliArtifacts } from "./blacksmith.mjs";
 import { DEFAULT_SEED, PROFILE_DEFINITIONS, createWorkflowCorpus } from "./corpus.mjs";
 import { runCommand } from "./exec.mjs";
 import { parsePoMsgids } from "./po.mjs";
@@ -46,6 +47,20 @@ const TOOL_STATE_PATHS = [
   ".enum_manifest.json",
   "source_strings.json",
 ];
+/*
+ * Palamedes 2 keeps a per-user reporting state outside the workspace, and what
+ * the CLI does on every invocation depends on it: an operator who enabled usage
+ * reporting pays for recording each invocation. Published numbers must not
+ * depend on the operator's own consent, so the default gives pmds a fresh state
+ * directory per harness run. `operator` exists to measure that difference, and
+ * every report says which state it measured.
+ */
+const PALAMEDES_STATE_SCOPES = {
+  fresh:
+    "pmds runs against a fresh, empty reporting state directory (APP_TRACKING_STATE_DIR), as on a new installation, so the result does not depend on the operator's own reporting decision",
+  operator:
+    "pmds runs against the operator's own Palamedes reporting state, so the timed command includes whatever that state adds to an invocation",
+};
 // Files touched before each warm run, modeling a small edit.
 const WARM_TOUCHED_FILES = 5;
 
@@ -58,10 +73,19 @@ async function main() {
     generatedAt: new Date().toISOString(),
   };
   const toolPaths = await resolveToolPaths(args);
-  const versions = await readVersions(toolPaths);
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), "palamedes-e2e-workflow-"));
 
   try {
+    if (args.palamedesState === "fresh") {
+      const stateDir = path.join(tempRoot, "palamedes-state");
+      await mkdir(stateDir, { recursive: true });
+      toolPaths.palamedesEnv = { ...toolPaths.palamedesEnv, APP_TRACKING_STATE_DIR: stateDir };
+    }
+    const versions = await readVersions(toolPaths);
+    environment.palamedesState = {
+      mode: args.palamedesState,
+      ...(await readPalamedesReporting(toolPaths)),
+    };
     const profiles = [];
     const results = [];
     const comparisons = [];
@@ -140,11 +164,12 @@ async function main() {
           formatjs:
             "source scan, extraction, content-hash ID generation, and one aggregated extracted-message JSON write; the React Intl extraction workflow does not update locale translation catalogs, so this lane covers less work than every other lane in the table",
           fbtee:
-            "two-command local workflow: fbtee collect scans sources and writes source_strings.json, then fbtee prepare-translations merges/updates existing en/de JSON catalogs; both Node process startups are inside the timed boundary",
+            "two-command local workflow: fbtee collect scans sources and writes source_strings.json, then fbtee prepare-translations merges/updates existing en/de JSON catalogs; each command starts a Node launcher that spawns the native fbtee executable, and both startups are inside the timed boundary",
           gt: "source scan, extraction, content-hash keying, and merge/update of existing en/de catalogs; gtx-cli generate runs fully locally, seeds new entries with the source text, and drops removed entries immediately instead of marking them obsolete",
           otherTools:
             "source scan, extraction, merge/update of existing en/de catalogs, and catalog writes",
         },
+        palamedesState: PALAMEDES_STATE_SCOPES[args.palamedesState],
       },
       profiles,
       results,
@@ -176,7 +201,16 @@ export function parseArgs(argv) {
     pmdsBin: readStringArg(argv, "pmds-bin", null),
     outputDir: path.resolve(readStringArg(argv, "output-dir", resultsDir)),
     orderOffset: readNumberArg(argv, "order-offset", 0),
+    palamedesState: readPalamedesState(argv),
   };
+}
+
+function readPalamedesState(argv) {
+  const value = readStringArg(argv, "palamedes-state", "fresh");
+  if (!Object.hasOwn(PALAMEDES_STATE_SCOPES, value)) {
+    throw new Error(`Invalid --palamedes-state ${value}; use operator or fresh`);
+  }
+  return value;
 }
 
 function readProfiles(argv) {
@@ -211,9 +245,9 @@ function readStringArg(argv, name, fallback) {
 
 async function resolveToolPaths(args) {
   const commandSuffix = process.platform === "win32" ? ".cmd" : "";
-  const binarySuffix = process.platform === "win32" ? ".exe" : "";
+  const palamedes = await resolvePalamedesCli(args);
   const paths = {
-    palamedes: args.pmdsBin ?? path.join(repoRoot, "target", "release", `pmds${binarySuffix}`),
+    palamedes: palamedes.binary,
     lingui: path.join(benchmarkRoot, "node_modules", ".bin", `lingui${commandSuffix}`),
     formatjs: path.join(benchmarkRoot, "node_modules", ".bin", `formatjs${commandSuffix}`),
     fbtee: path.join(benchmarkRoot, "node_modules", ".bin", `fbtee${commandSuffix}`),
@@ -225,7 +259,34 @@ async function resolveToolPaths(args) {
     await assertExecutable(tool, filename);
   }
 
-  return paths;
+  return { ...paths, palamedesEnv: palamedes.env };
+}
+
+/*
+ * A Palamedes 2 release binary loads its own UI language catalogs at startup.
+ * Platform packages ship them next to the executable; a bare `cargo build`
+ * leaves them in the build script's OUT_DIR, so a fresh source checkout cannot
+ * run target/release/pmds on its own. Without an explicit binary or catalog
+ * directory, ask Cargo where both are — the same resolution the framework
+ * extension and the Blacksmith runner use. The build is a no-op after the
+ * repo-level benchmark script and stays outside every timer.
+ */
+async function resolvePalamedesCli(args) {
+  const binarySuffix = process.platform === "win32" ? ".exe" : "";
+  if (args.pmdsBin || process.env.PALAMEDES_UI_CATALOG_DIR) {
+    return {
+      binary: args.pmdsBin ?? path.join(repoRoot, "target", "release", `pmds${binarySuffix}`),
+      env: {},
+    };
+  }
+
+  const built = await runCommand(
+    "cargo",
+    ["build", "--release", "--locked", "-p", "palamedes-cli", "--message-format=json"],
+    { cwd: repoRoot },
+  );
+  const { binary, catalogDirectory } = cliArtifacts(built.stdout);
+  return { binary, env: { PALAMEDES_UI_CATALOG_DIR: catalogDirectory } };
 }
 
 async function assertExecutable(tool, filename) {
@@ -252,13 +313,13 @@ async function readVersions(toolPaths) {
   ] = await Promise.all([
     readJson(path.join(benchmarkRoot, "node_modules", "@formatjs", "cli", "package.json")),
     readJson(path.join(benchmarkRoot, "node_modules", "@lingui", "cli", "package.json")),
-    readJson(path.join(benchmarkRoot, "node_modules", "@nkzw", "fbtee-cli", "package.json")),
+    readJson(path.join(benchmarkRoot, "node_modules", "@nkzw", "fbtee-compiler", "package.json")),
     readJson(path.join(benchmarkRoot, "node_modules", "fbtee", "package.json")),
     readJson(path.join(benchmarkRoot, "node_modules", "i18next-cli", "package.json")),
     readJson(path.join(benchmarkRoot, "node_modules", "gtx-cli", "package.json")),
     readJson(path.join(benchmarkRoot, "node_modules", "gt-react", "package.json")),
     readJson(path.join(benchmarkRoot, "package.json")),
-    readCommandVersion(toolPaths.palamedes, ["version"]),
+    readCommandVersion(toolPaths.palamedes, ["version"], toolPaths.palamedesEnv),
   ]);
 
   return {
@@ -284,6 +345,24 @@ async function readVersions(toolPaths) {
       react: gtReact.version,
     },
   };
+}
+
+/*
+ * Read-only: `pmds telemetry status` inspects the effective policy without
+ * sending data. Only the decision and whether invocations are collected are
+ * kept; identifiers in the status output stay out of the report.
+ */
+async function readPalamedesReporting(toolPaths) {
+  try {
+    const result = await runCommand(toolPaths.palamedes, ["telemetry", "status"], {
+      cwd: repoRoot,
+      env: toolPaths.palamedesEnv,
+    });
+    const status = JSON.parse(result.stdout);
+    return { decision: status.decision, collect: status.effective?.collect };
+  } catch {
+    return { decision: "unknown" };
+  }
 }
 
 async function validateCorpus(corpus, toolPaths) {
@@ -491,7 +570,7 @@ async function runTool(tool, cwd, toolPaths) {
         ["extract", "--config", "palamedes.yaml"],
         {
           cwd,
-          env: { PALAMEDES_TIMING_JSON: "1" },
+          env: { PALAMEDES_TIMING_JSON: "1", ...toolPaths.palamedesEnv },
         },
       );
       return {
@@ -770,13 +849,18 @@ function renderMarkdown(report) {
     `Warmup: ${report.warmup}`,
     `Runs: ${report.runs}`,
     `Machine-local: ${report.machineLocal ? "yes" : "no"}`,
+    ...(report.environment.palamedesState
+      ? [
+          `Palamedes reporting state: ${report.environment.palamedesState.mode} (decision: ${report.environment.palamedesState.decision})`,
+        ]
+      : []),
     "",
     "## Versions",
     "",
     `- Palamedes CLI: ${report.versions.palamedes.cli}`,
     `- Lingui CLI: ${report.versions.lingui.cli}`,
     `- React Intl extraction CLI (@formatjs/cli): ${report.versions.formatjs.cli}`,
-    `- fbtee CLI (@nkzw/fbtee-cli): ${report.versions.fbtee.cli} (corpus authored against fbtee ${report.versions.fbtee.runtime})`,
+    `- fbtee CLI (@nkzw/fbtee-compiler): ${report.versions.fbtee.cli} (corpus authored against fbtee ${report.versions.fbtee.runtime})`,
     `- i18next-cli: ${report.versions.i18nextCli.cli}`,
     `- General Translation CLI (gtx-cli): ${report.versions.gt.cli} (corpus authored against gt-react ${report.versions.gt.react})`,
     "",
@@ -790,6 +874,9 @@ function renderMarkdown(report) {
     `- fbtee scope: ${report.methodology.toolScopes.fbtee}`,
     `- General Translation scope: ${report.methodology.toolScopes.gt}`,
     `- Other tool scope: ${report.methodology.toolScopes.otherTools}`,
+    ...(report.methodology.palamedesState
+      ? [`- Palamedes reporting state: ${report.methodology.palamedesState}`]
+      : []),
   ];
 
   for (const profile of report.profiles) {
@@ -876,7 +963,7 @@ function renderMarkdown(report) {
     "- **React Intl covers less work than every other lane.** `formatjs extract` writes one aggregated extracted-message JSON artifact and never reads or merges a locale catalog, so its median is not comparable to the catalog-update medians around it and must not be read as one.",
   );
   lines.push(
-    "- The fbtee lane times its official two-command local workflow: `fbtee collect` followed by `fbtee prepare-translations`. It updates en/de JSON catalogs like the full lanes, but pays two Node process startups and drops removed hash entries instead of retaining obsolete catalog history.",
+    "- The fbtee lane times its official two-command local workflow: `fbtee collect` followed by `fbtee prepare-translations`. It updates en/de JSON catalogs like the full lanes, but pays two command startups (each a Node launcher plus the native fbtee executable it spawns) and drops removed hash entries instead of retaining obsolete catalog history.",
   );
   lines.push(
     "- The General Translation lane runs `gtx-cli generate`, which extracts and merges en/de catalogs entirely locally with no API key and no network access. It is General Translation's path for teams handling their own translations; General Translation's default workflow (`gtx-cli translate`) sends content to the General Translation API and is deliberately out of scope here.",
@@ -926,8 +1013,8 @@ async function readJson(filename) {
   return JSON.parse(await readFile(filename, "utf8"));
 }
 
-async function readCommandVersion(command, args) {
-  const result = await runCommand(command, args, { cwd: repoRoot });
+async function readCommandVersion(command, args, env) {
+  const result = await runCommand(command, args, { cwd: repoRoot, env });
   return result.stdout;
 }
 

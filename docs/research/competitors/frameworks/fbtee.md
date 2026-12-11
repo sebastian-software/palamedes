@@ -78,12 +78,16 @@ than alternate spellings of the same API. fbtee's Rust component is the SWC
 transform; its extraction and translation preparation remain in the
 JavaScript/Babel toolchain.
 
-The checked end-to-end workflow benchmark now includes fbtee's official local
+The checked end-to-end workflow benchmark includes fbtee's official local
 two-command path: `fbtee collect` followed by `fbtee prepare-translations`.
-Both Node process startups are timed. On the realistic profile (1,500 files,
-about 400,000 lines, and 6,000 current messages), the seven-run cold median was
-7,262.88 ms for fbtee and 72.55 ms for Palamedes, a 100.12x result on the test
-machine.
+Both command startups are timed. The current report, generated 2026-12-11,
+measures fbtee 6.0.1 through `@nkzw/fbtee-compiler`, whose CLI is a native
+Rust/Oxc executable behind a Node launcher. That is newer than the 3.0.1
+toolchain analyzed in the rest of this dossier, where collection and
+translation preparation ran through Babel. On the realistic profile (1,500
+files, about 400,000 lines, and 6,000 current messages), the seven-run cold median was
+287.29 ms for fbtee and 69.69 ms for Palamedes, a 4.12x result on the test
+machine. The previous report measured fbtee 3.0.1 at 7,262.88 ms.
 
 That number is a scoped workflow comparison, not a universal implementation or
 bundle-size claim. Both lanes scan the same logical inventory and update
@@ -117,7 +121,7 @@ catalog engine, rather than the React grammar DSL, the center of the product.
 
 ## Sources
 
-- [Checked end-to-end workflow benchmark](../../../../benchmarks/e2e-workflow/results/latest.md) — generated 2026-08-14
+- [Checked end-to-end workflow benchmark](../../../../benchmarks/e2e-workflow/results/latest.md) — generated 2026-12-11, measuring fbtee 6.0.1
 - https://fbtee.dev — accessed 2026-08-14
 - https://github.com/nkzw-tech/fbtee — accessed 2026-08-14
 - https://github.com/nkzw-tech/fbtee/blob/main/README.md — accessed 2026-08-14

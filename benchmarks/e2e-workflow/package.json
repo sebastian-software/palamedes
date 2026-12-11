@@ -14,15 +14,15 @@
     "test:frameworks": "pnpm --dir ./frameworks test"
   },
   "dependencies": {
-    "@formatjs/cli": "6.16.22",
-    "@lingui/cli": "6.6.0",
-    "@lingui/conf": "6.6.0",
-    "@lingui/format-po": "6.6.0",
-    "@nkzw/fbtee-cli": "4.0.0",
-    "fbtee": "4.0.0",
-    "gt-react": "11.1.18",
-    "gtx-cli": "2.17.2",
-    "i18next-cli": "1.83.0"
+    "@formatjs/cli": "6.23.3",
+    "@lingui/cli": "6.13.0",
+    "@lingui/conf": "6.13.0",
+    "@lingui/format-po": "6.13.0",
+    "@nkzw/fbtee-compiler": "6.0.1",
+    "fbtee": "6.0.1",
+    "gt-react": "11.4.26",
+    "gtx-cli": "2.29.0",
+    "i18next-cli": "1.98.0"
   },
   "engines": {
     "node": ">=24.3.0"
