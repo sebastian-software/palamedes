@@ -1,21 +1,22 @@
 # End-to-End Extraction Workflow Benchmark
 
-Generated: 2026-08-14T20:48:35.906Z
-Node: v24.19.0
+Generated: 2026-12-11T21:16:36.619Z
+Node: v24.24.0
 Platform: darwin/arm64
 Seed: 20260703
 Warmup: 3
 Runs: 7
 Machine-local: yes
+Palamedes reporting state: fresh (decision: undecided)
 
 ## Versions
 
-- Palamedes CLI: pmds (Palamedes) v1.17.3
-- Lingui CLI: 6.6.0
-- React Intl extraction CLI (@formatjs/cli): 6.16.16
-- fbtee CLI (@nkzw/fbtee-cli): 3.0.1 (corpus authored against fbtee 3.0.1)
-- i18next-cli: 1.69.0
-- General Translation CLI (gtx-cli): 2.16.4 (corpus authored against gt-react 11.1.6)
+- Palamedes CLI: pmds (Palamedes) v2.4.0
+- Lingui CLI: 6.13.0
+- React Intl extraction CLI (@formatjs/cli): 6.23.3
+- fbtee CLI (@nkzw/fbtee-compiler): 6.0.1 (corpus authored against fbtee 6.0.1)
+- i18next-cli: 1.98.0
+- General Translation CLI (gtx-cli): 2.29.0 (corpus authored against gt-react 11.4.26)
 
 ## Methodology
 
@@ -24,9 +25,10 @@ Machine-local: yes
 - Reset: catalog files and tool caches are reset to the same baseline state before every cold warmup and measured run
 - Semantic check: active catalog messages are normalized after each tool run and compared with the generated current inventory
 - React Intl scope: source scan, extraction, content-hash ID generation, and one aggregated extracted-message JSON write; the React Intl extraction workflow does not update locale translation catalogs, so this lane covers less work than every other lane in the table
-- fbtee scope: two-command local workflow: fbtee collect scans sources and writes source_strings.json, then fbtee prepare-translations merges/updates existing en/de JSON catalogs; both Node process startups are inside the timed boundary
+- fbtee scope: two-command local workflow: fbtee collect scans sources and writes source_strings.json, then fbtee prepare-translations merges/updates existing en/de JSON catalogs; each command starts a Node launcher that spawns the native fbtee executable, and both startups are inside the timed boundary
 - General Translation scope: source scan, extraction, content-hash keying, and merge/update of existing en/de catalogs; gtx-cli generate runs fully locally, seeds new entries with the source text, and drops removed entries immediately instead of marking them obsolete
 - Other tool scope: source scan, extraction, merge/update of existing en/de catalogs, and catalog writes
+- Palamedes reporting state: pmds runs against a fresh, empty reporting state directory (APP_TRACKING_STATE_DIR), as on a new installation, so the result does not depend on the operator's own reporting decision
 
 ## Small
 
@@ -38,20 +40,20 @@ Machine-local: yes
 
 | Tool | Median | Samples |
 | --- | ---: | --- |
-| Palamedes | 11.93 ms | 10.73 ms, 11.54 ms, 11.87 ms, 11.93 ms, 12.09 ms, 12.17 ms, 12.31 ms |
-| Lingui | 618.10 ms | 616.68 ms, 616.70 ms, 616.96 ms, 618.10 ms, 625.04 ms, 625.73 ms, 628.91 ms |
-| React Intl | 229.11 ms | 222.15 ms, 224.09 ms, 227.90 ms, 229.11 ms, 237.99 ms, 238.97 ms, 240.41 ms |
-| fbtee | 537.28 ms | 529.33 ms, 531.77 ms, 537.18 ms, 537.28 ms, 538.20 ms, 540.65 ms, 556.36 ms |
-| i18next-cli | 326.62 ms | 321.85 ms, 325.21 ms, 325.49 ms, 326.62 ms, 326.99 ms, 327.54 ms, 328.98 ms |
-| General Translation | 443.86 ms | 437.66 ms, 437.83 ms, 439.88 ms, 443.86 ms, 443.89 ms, 445.26 ms, 458.12 ms |
+| Palamedes | 15.12 ms | 14.79 ms, 14.89 ms, 15.11 ms, 15.12 ms, 15.37 ms, 15.49 ms, 15.62 ms |
+| Lingui | 563.52 ms | 547.81 ms, 558.87 ms, 559.60 ms, 563.52 ms, 563.55 ms, 564.83 ms, 566.35 ms |
+| React Intl | 91.02 ms | 88.25 ms, 88.50 ms, 89.14 ms, 91.02 ms, 91.30 ms, 91.67 ms, 92.41 ms |
+| fbtee | 142.12 ms | 140.51 ms, 140.92 ms, 142.06 ms, 142.12 ms, 142.96 ms, 143.80 ms, 144.62 ms |
+| i18next-cli | 320.28 ms | 310.93 ms, 314.14 ms, 318.21 ms, 320.28 ms, 320.86 ms, 330.15 ms, 335.44 ms |
+| General Translation | 473.68 ms | 468.74 ms, 468.76 ms, 469.33 ms, 473.68 ms, 475.55 ms, 475.94 ms, 488.95 ms |
 
 | Comparison | Faster | Speedup |
 | --- | --- | ---: |
-| Palamedes vs Lingui | Palamedes | 51.83x |
-| Palamedes vs React Intl | Palamedes | 19.21x |
-| Palamedes vs fbtee | Palamedes | 45.05x |
-| Palamedes vs i18next-cli | Palamedes | 27.39x |
-| Palamedes vs General Translation | Palamedes | 37.22x |
+| Palamedes vs Lingui | Palamedes | 37.28x |
+| Palamedes vs React Intl | Palamedes | 6.02x |
+| Palamedes vs fbtee | Palamedes | 9.40x |
+| Palamedes vs i18next-cli | Palamedes | 21.19x |
+| Palamedes vs General Translation | Palamedes | 31.34x |
 
 ### Warm
 
@@ -61,12 +63,12 @@ This lane is **not** a like-for-like speed comparison and is deliberately exclud
 
 | Tool | Median | Samples |
 | --- | ---: | --- |
-| Palamedes | 9.09 ms | 8.74 ms, 8.80 ms, 9.05 ms, 9.09 ms, 9.10 ms, 9.11 ms, 9.34 ms |
-| Lingui | 617.45 ms | 612.22 ms, 612.68 ms, 616.34 ms, 617.45 ms, 620.63 ms, 626.59 ms, 626.96 ms |
-| React Intl | 222.29 ms | 219.99 ms, 220.76 ms, 222.16 ms, 222.29 ms, 222.83 ms, 222.86 ms, 226.28 ms |
-| fbtee | 538.80 ms | 535.19 ms, 535.20 ms, 538.31 ms, 538.80 ms, 540.19 ms, 542.72 ms, 566.94 ms |
-| i18next-cli | 322.12 ms | 319.16 ms, 321.46 ms, 321.82 ms, 322.12 ms, 322.44 ms, 322.82 ms, 324.01 ms |
-| General Translation | 446.95 ms | 441.95 ms, 444.66 ms, 445.98 ms, 446.95 ms, 448.23 ms, 451.42 ms, 457.54 ms |
+| Palamedes | 12.51 ms | 12.14 ms, 12.37 ms, 12.50 ms, 12.51 ms, 12.56 ms, 12.64 ms, 12.82 ms |
+| Lingui | 557.41 ms | 554.29 ms, 555.39 ms, 555.68 ms, 557.41 ms, 561.28 ms, 565.18 ms, 575.43 ms |
+| React Intl | 91.49 ms | 86.59 ms, 88.23 ms, 89.58 ms, 91.49 ms, 91.71 ms, 92.72 ms, 94.42 ms |
+| fbtee | 140.67 ms | 137.04 ms, 138.45 ms, 138.46 ms, 140.67 ms, 141.97 ms, 143.09 ms, 144.39 ms |
+| i18next-cli | 317.62 ms | 310.06 ms, 313.90 ms, 314.98 ms, 317.62 ms, 317.92 ms, 324.35 ms, 350.60 ms |
+| General Translation | 500.71 ms | 486.93 ms, 497.76 ms, 498.06 ms, 500.71 ms, 502.95 ms, 504.36 ms, 508.97 ms |
 
 ## Medium
 
@@ -78,20 +80,20 @@ This lane is **not** a like-for-like speed comparison and is deliberately exclud
 
 | Tool | Median | Samples |
 | --- | ---: | --- |
-| Palamedes | 21.12 ms | 17.26 ms, 19.77 ms, 20.99 ms, 21.12 ms, 21.22 ms, 21.50 ms, 21.75 ms |
-| Lingui | 691.20 ms | 680.59 ms, 684.20 ms, 686.67 ms, 691.20 ms, 692.26 ms, 693.95 ms, 699.74 ms |
-| React Intl | 246.85 ms | 244.15 ms, 246.15 ms, 246.44 ms, 246.85 ms, 246.89 ms, 246.94 ms, 247.49 ms |
-| fbtee | 1058.43 ms | 1054.77 ms, 1057.61 ms, 1058.24 ms, 1058.43 ms, 1058.91 ms, 1061.71 ms, 1070.37 ms |
-| i18next-cli | 518.95 ms | 511.84 ms, 514.43 ms, 517.36 ms, 518.95 ms, 523.54 ms, 539.47 ms, 565.90 ms |
-| General Translation | 510.98 ms | 506.93 ms, 506.98 ms, 510.12 ms, 510.98 ms, 511.56 ms, 512.95 ms, 533.51 ms |
+| Palamedes | 21.81 ms | 20.25 ms, 21.60 ms, 21.63 ms, 21.81 ms, 21.97 ms, 22.10 ms, 22.39 ms |
+| Lingui | 640.00 ms | 618.39 ms, 636.79 ms, 639.48 ms, 640.00 ms, 641.54 ms, 648.68 ms, 650.49 ms |
+| React Intl | 99.91 ms | 99.38 ms, 99.57 ms, 99.67 ms, 99.91 ms, 100.50 ms, 104.90 ms, 104.98 ms |
+| fbtee | 164.19 ms | 161.36 ms, 161.67 ms, 163.35 ms, 164.19 ms, 164.62 ms, 166.16 ms, 166.99 ms |
+| i18next-cli | 491.36 ms | 463.89 ms, 473.58 ms, 490.27 ms, 491.36 ms, 515.97 ms, 545.46 ms, 639.79 ms |
+| General Translation | 550.49 ms | 544.27 ms, 545.47 ms, 547.20 ms, 550.49 ms, 553.44 ms, 554.64 ms, 557.57 ms |
 
 | Comparison | Faster | Speedup |
 | --- | --- | ---: |
-| Palamedes vs Lingui | Palamedes | 32.72x |
-| Palamedes vs React Intl | Palamedes | 11.69x |
-| Palamedes vs fbtee | Palamedes | 50.11x |
-| Palamedes vs i18next-cli | Palamedes | 24.57x |
-| Palamedes vs General Translation | Palamedes | 24.19x |
+| Palamedes vs Lingui | Palamedes | 29.35x |
+| Palamedes vs React Intl | Palamedes | 4.58x |
+| Palamedes vs fbtee | Palamedes | 7.53x |
+| Palamedes vs i18next-cli | Palamedes | 22.53x |
+| Palamedes vs General Translation | Palamedes | 25.25x |
 
 ### Warm
 
@@ -101,12 +103,12 @@ This lane is **not** a like-for-like speed comparison and is deliberately exclud
 
 | Tool | Median | Samples |
 | --- | ---: | --- |
-| Palamedes | 12.87 ms | 12.69 ms, 12.70 ms, 12.76 ms, 12.87 ms, 12.90 ms, 13.49 ms, 13.50 ms |
-| Lingui | 695.54 ms | 685.46 ms, 687.47 ms, 692.26 ms, 695.54 ms, 697.96 ms, 698.40 ms, 706.22 ms |
-| React Intl | 244.07 ms | 242.62 ms, 243.32 ms, 243.79 ms, 244.07 ms, 244.76 ms, 245.15 ms, 248.27 ms |
-| fbtee | 1063.72 ms | 1059.21 ms, 1061.18 ms, 1061.34 ms, 1063.72 ms, 1071.59 ms, 1073.35 ms, 1075.50 ms |
-| i18next-cli | 518.14 ms | 510.87 ms, 517.24 ms, 517.49 ms, 518.14 ms, 518.19 ms, 518.93 ms, 526.05 ms |
-| General Translation | 508.55 ms | 502.95 ms, 504.05 ms, 506.67 ms, 508.55 ms, 510.88 ms, 518.81 ms, 519.07 ms |
+| Palamedes | 16.40 ms | 15.64 ms, 15.86 ms, 16.11 ms, 16.40 ms, 16.56 ms, 16.76 ms, 16.88 ms |
+| Lingui | 641.78 ms | 631.50 ms, 634.73 ms, 635.75 ms, 641.78 ms, 641.87 ms, 642.25 ms, 649.66 ms |
+| React Intl | 98.34 ms | 94.81 ms, 95.56 ms, 95.90 ms, 98.34 ms, 98.94 ms, 100.64 ms, 100.65 ms |
+| fbtee | 164.33 ms | 159.95 ms, 160.66 ms, 161.90 ms, 164.33 ms, 168.35 ms, 169.20 ms, 171.14 ms |
+| i18next-cli | 497.38 ms | 487.04 ms, 493.00 ms, 496.12 ms, 497.38 ms, 499.22 ms, 506.44 ms, 508.48 ms |
+| General Translation | 556.54 ms | 547.64 ms, 548.89 ms, 553.86 ms, 556.54 ms, 556.77 ms, 557.53 ms, 573.08 ms |
 
 ## Realistic
 
@@ -118,20 +120,20 @@ This lane is **not** a like-for-like speed comparison and is deliberately exclud
 
 | Tool | Median | Samples |
 | --- | ---: | --- |
-| Palamedes | 72.55 ms | 68.75 ms, 68.82 ms, 69.76 ms, 72.55 ms, 72.90 ms, 73.84 ms, 77.65 ms |
-| Lingui | 2199.62 ms | 2181.54 ms, 2195.02 ms, 2195.67 ms, 2199.62 ms, 2200.50 ms, 2200.93 ms, 2213.02 ms |
-| React Intl | 424.33 ms | 422.66 ms, 422.70 ms, 423.75 ms, 424.33 ms, 425.07 ms, 426.89 ms, 428.28 ms |
-| fbtee | 7262.88 ms | 7205.74 ms, 7244.47 ms, 7260.51 ms, 7262.88 ms, 7267.77 ms, 7277.53 ms, 7496.21 ms |
-| i18next-cli | 5817.65 ms | 5604.73 ms, 5614.93 ms, 5689.12 ms, 5817.65 ms, 5824.37 ms, 5914.40 ms, 5927.59 ms |
-| General Translation | 5107.94 ms | 4995.85 ms, 5070.69 ms, 5094.49 ms, 5107.94 ms, 5112.99 ms, 5145.49 ms, 5223.12 ms |
+| Palamedes | 69.69 ms | 67.14 ms, 67.37 ms, 67.39 ms, 69.69 ms, 70.24 ms, 71.23 ms, 79.78 ms |
+| Lingui | 2116.63 ms | 2075.67 ms, 2077.79 ms, 2085.56 ms, 2116.63 ms, 2124.53 ms, 2126.80 ms, 2144.97 ms |
+| React Intl | 192.73 ms | 188.08 ms, 189.97 ms, 191.41 ms, 192.73 ms, 192.75 ms, 194.46 ms, 195.63 ms |
+| fbtee | 287.29 ms | 284.38 ms, 286.75 ms, 286.81 ms, 287.29 ms, 287.90 ms, 289.92 ms, 290.76 ms |
+| i18next-cli | 5553.26 ms | 5462.62 ms, 5467.81 ms, 5506.62 ms, 5553.26 ms, 5578.42 ms, 5783.32 ms, 6078.27 ms |
+| General Translation | 3485.59 ms | 3366.18 ms, 3403.52 ms, 3419.46 ms, 3485.59 ms, 3503.33 ms, 3569.51 ms, 3675.34 ms |
 
 | Comparison | Faster | Speedup |
 | --- | --- | ---: |
-| Palamedes vs Lingui | Palamedes | 30.32x |
-| Palamedes vs React Intl | Palamedes | 5.85x |
-| Palamedes vs fbtee | Palamedes | 100.12x |
-| Palamedes vs i18next-cli | Palamedes | 80.19x |
-| Palamedes vs General Translation | Palamedes | 70.41x |
+| Palamedes vs Lingui | Palamedes | 30.37x |
+| Palamedes vs React Intl | Palamedes | 2.77x |
+| Palamedes vs fbtee | Palamedes | 4.12x |
+| Palamedes vs i18next-cli | Palamedes | 79.69x |
+| Palamedes vs General Translation | Palamedes | 50.02x |
 
 ### Warm
 
@@ -141,12 +143,12 @@ This lane is **not** a like-for-like speed comparison and is deliberately exclud
 
 | Tool | Median | Samples |
 | --- | ---: | --- |
-| Palamedes | 46.72 ms | 42.37 ms, 45.08 ms, 45.64 ms, 46.72 ms, 48.76 ms, 49.32 ms, 49.35 ms |
-| Lingui | 2221.88 ms | 2162.47 ms, 2171.67 ms, 2202.95 ms, 2221.88 ms, 2258.80 ms, 2292.91 ms, 2371.13 ms |
-| React Intl | 422.57 ms | 420.60 ms, 420.91 ms, 422.50 ms, 422.57 ms, 430.79 ms, 434.07 ms, 441.81 ms |
-| fbtee | 7246.06 ms | 7206.95 ms, 7231.17 ms, 7244.83 ms, 7246.06 ms, 7276.14 ms, 7292.60 ms, 7322.71 ms |
-| i18next-cli | 5909.26 ms | 5812.96 ms, 5825.22 ms, 5853.52 ms, 5909.26 ms, 6015.62 ms, 6042.08 ms, 6115.17 ms |
-| General Translation | 4953.04 ms | 4798.36 ms, 4862.73 ms, 4943.19 ms, 4953.04 ms, 4985.14 ms, 5013.96 ms, 5127.44 ms |
+| Palamedes | 35.62 ms | 34.23 ms, 34.57 ms, 35.09 ms, 35.62 ms, 36.06 ms, 36.20 ms, 36.82 ms |
+| Lingui | 2133.75 ms | 2098.96 ms, 2124.08 ms, 2132.84 ms, 2133.75 ms, 2140.26 ms, 2149.93 ms, 2160.19 ms |
+| React Intl | 188.82 ms | 185.37 ms, 185.63 ms, 187.58 ms, 188.82 ms, 190.09 ms, 190.73 ms, 190.92 ms |
+| fbtee | 295.98 ms | 290.14 ms, 294.11 ms, 295.50 ms, 295.98 ms, 297.67 ms, 299.36 ms, 299.65 ms |
+| i18next-cli | 5517.93 ms | 5441.31 ms, 5462.71 ms, 5483.28 ms, 5517.93 ms, 5555.82 ms, 5670.20 ms, 5832.44 ms |
+| General Translation | 3806.47 ms | 3727.20 ms, 3749.05 ms, 3763.53 ms, 3806.47 ms, 3878.41 ms, 3972.55 ms, 4005.04 ms |
 
 ## Notes
 
@@ -154,7 +156,7 @@ This lane is **not** a like-for-like speed comparison and is deliberately exclud
 - Cold runs clear every tool cache alongside the catalogs. The source corpus is generated once per profile and never changes, so a retained cache would be hit by every run after the first and would silently turn the cold medians into warm ones.
 - The i18next-cli corpus uses natural-language keys so semantic comparison can normalize active messages; key-based application architectures may have different catalog shapes.
 - **React Intl covers less work than every other lane.** `formatjs extract` writes one aggregated extracted-message JSON artifact and never reads or merges a locale catalog, so its median is not comparable to the catalog-update medians around it and must not be read as one.
-- The fbtee lane times its official two-command local workflow: `fbtee collect` followed by `fbtee prepare-translations`. It updates en/de JSON catalogs like the full lanes, but pays two Node process startups and drops removed hash entries instead of retaining obsolete catalog history.
-- The General Translation lane runs `gtx-cli generate`, which extracts and merges en/de catalogs entirely locally with no API key and no network access. It is GT's path for teams handling their own translations; GT's default workflow (`gtx-cli translate`) sends content to the GT API and is deliberately out of scope here.
+- The fbtee lane times its official two-command local workflow: `fbtee collect` followed by `fbtee prepare-translations`. It updates en/de JSON catalogs like the full lanes, but pays two command startups (each a Node launcher plus the native fbtee executable it spawns) and drops removed hash entries instead of retaining obsolete catalog history.
+- The General Translation lane runs `gtx-cli generate`, which extracts and merges en/de catalogs entirely locally with no API key and no network access. It is General Translation's path for teams handling their own translations; General Translation's default workflow (`gtx-cli translate`) sends content to the General Translation API and is deliberately out of scope here.
 - The harness reports source-message equivalence after each run instead of assuming every parser extracts the same result.
 - Raw samples and Palamedes timing breakdowns are stored in the accompanying JSON output.

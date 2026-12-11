@@ -70,9 +70,6 @@ allowBuilds:
   "@swc/core": true
   esbuild: true
   sharp: true
-  # Native build for gtx-cli's Python extractor. The benchmark lane only
-  # extracts from TypeScript sources, so the binding is never loaded.
-  tree-sitter-python: false
   unrs-resolver: true
 # Own org packages bypass pnpm 11's default minimumReleaseAge (1440 min) so
 # internal releases install immediately instead of after the 24h cooldown.
@@ -130,7 +127,7 @@ minimumReleaseAgeExclude:
   - "@tanstack/start-storage-context@1.167.20 || 1.167.22 || 1.167.24 || 1.167.40"
   - lucide-react@1.29.0 || 1.31.0
   - vite@8.2.1
-  - i18next-cli@1.67.9
+  - i18next-cli@1.67.9 || 1.98.0
   - "@esbuild/aix-ppc64@0.28.2"
   - "@esbuild/android-arm64@0.28.2"
   - "@esbuild/android-arm@0.28.2"
@@ -182,3 +179,10 @@ minimumReleaseAgeExclude:
   - "@ferrolink/win32-arm64-msvc@0.2.2"
   - "@ferrolink/win32-x64-msvc@0.2.2"
   - "ferramenta-family@3.0.0"
+  - "@lingui/babel-plugin-extract-messages@6.13.0"
+  - "@lingui/babel-plugin-lingui-macro@6.13.0"
+  - "@lingui/cli@6.13.0"
+  - "@lingui/conf@6.13.0"
+  - "@lingui/core@6.13.0"
+  - "@lingui/format-po@6.13.0"
+  - "@lingui/message-utils@6.13.0"

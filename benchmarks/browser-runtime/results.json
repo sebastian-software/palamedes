@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "measuredAt": "2026-12-11T22:49:49.816Z",
-  "sourceCommit": "231d44c9b4d6498788f98fe1ed0328cb9511b65f",
+  "measuredAt": "2026-12-11T23:13:49.184Z",
+  "sourceCommit": "e5bf5237e9ceb73953943a6a829b3d03b55487a0",
   "worktreeDirty": false,
-  "sourceSha256": "b004880e621ec23f6901a6d0da71be3889d2e8d7329eb761ead30070b36f1a00",
+  "sourceSha256": "8ec9c60902e8efdb2923c11cc5961bdbb870e55512e593cc84f1c8c7f3736bc3",
   "environment": {
     "node": "v24.24.0",
     "vite": "8.2.4",

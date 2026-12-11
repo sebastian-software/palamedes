@@ -113,6 +113,12 @@ into each tool's idiomatic source shape. Before every warmup and measured run,
 catalogs are reset to a baseline containing unchanged, changed, and removed
 messages. The source tree also contains new messages.
 
+Palamedes 2 keeps a per-user reporting state outside the workspace. An operator
+who enabled usage reporting pays a fixed cost on every `pmds` invocation, so the
+harness gives `pmds` a fresh, empty state directory for each harness run, as on
+a new installation. The report names the state it measured;
+`--palamedes-state operator` measures the operator's own profile instead.
+
 After each tool runs, the harness normalizes active catalog messages and checks
 them against the generated current inventory. The benchmark does not assume
 that every parser extracted the same result just because the command exited
@@ -163,8 +169,10 @@ generated report does on every run.
 
 The fbtee row is a full two-catalog update lane, but its workflow shape differs
 from the single-command lanes. The timed boundary includes both documented CLI
-commands and therefore two Node process startups. It also includes the
-intermediate `source_strings.json` write and read.
+commands and therefore two command startups. Since fbtee 4 each one is a small
+Node launcher that spawns fbtee's native Rust/Oxc executable; reports recorded
+against fbtee 3 measured its earlier Babel-based JavaScript CLI. The boundary
+also includes the intermediate `source_strings.json` write and read.
 
 The resulting work is close enough to compare as an end-to-end developer
 workflow: scan authored sources, extract the current message set, merge existing

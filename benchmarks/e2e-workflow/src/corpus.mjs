@@ -224,7 +224,7 @@ async function writeFormatJsWorkspace(rootDir, inventory, profile) {
  */
 async function writeFbteeWorkspace(rootDir, inventory, profile, fbteeCliPath) {
   if (!fbteeCliPath) {
-    throw new Error("The fbtee lane needs a resolved @nkzw/fbtee-cli path");
+    throw new Error("The fbtee lane needs a resolved @nkzw/fbtee-compiler CLI path");
   }
 
   await writeToolSourceFiles(rootDir, inventory.sourceMessages, profile, renderFbteeSource);
