@@ -321,7 +321,8 @@ in [#1309](https://github.com/sebastian-software/palamedes/issues/1309). The
 coordinated v2 acceptance epic
 [#1204](https://github.com/sebastian-software/palamedes/issues/1204) is closed.
 `node scripts/check-first-publish.mjs` verifies that the expected npm package names already exist; a passing
-dry run does not establish publication permissions. The
+dry run does not establish publication permissions. A new package needs the one-time steps in
+[First publication of a new package](#first-publication-of-a-new-package). The
 [Rust distribution guide](docs/rust-applications.md#preview-and-publication)
 explains the SDK release lane. `pnpm release:rust:dry-run` runs its staging check
 locally without uploading.
@@ -357,6 +358,45 @@ in the listed public files, so the release PR must clear that wording.
 
 Do not edit generated changelog entries by hand unless the release automation
 requires a specific correction.
+
+### First publication of a new package
+
+npm can only attach a trusted publisher to a package that already exists, and
+the Publish workflow authenticates through trusted publishing alone. A new
+package under `packages/` therefore needs one manual step before its first
+release. `node scripts/check-first-publish.mjs` lists the packages that still
+need it; the Publish workflow runs the same check before any upload.
+
+1. Add the package to the JavaScript publish filters in
+   `.github/workflows/publish.yml` and run `pnpm check:release-set`. The
+   release glob in `.release-please-config.json` versions every manifest under
+   `packages/` without further configuration.
+2. Reserve the name with a placeholder. The script writes a two-file `0.0.0`
+   package into a temporary directory and prints the command; it uploads
+   nothing:
+
+   ```sh
+   node scripts/bootstrap-package.mjs @palamedes/<name>
+   npm publish <printed directory> --access public --tag bootstrap
+   ```
+
+   The `bootstrap` dist-tag keeps `latest` unset until the pipeline publishes
+   the first real version. The website shows a `0.0.0` version as "first
+   release pending".
+
+3. On npmjs.com, open the package's **Settings → Trusted publishing**, choose
+   **GitHub Actions**, and enter: organization or user `sebastian-software`,
+   repository `palamedes`, workflow filename `publish.yml`, no environment
+   name, and allow `npm publish` under **Allowed actions**. With npm 11.15 or
+   newer the same is
+   `npm trust github @palamedes/<name> --repo sebastian-software/palamedes --file publish.yml --allow-publish`.
+   npm does not validate the entry when it is saved, and its documentation
+   says a new entry expires unless a publish succeeds within two days, so do
+   this shortly before the release.
+4. Check `npm view @palamedes/<name> dist-tags` (expect `bootstrap: 0.0.0`),
+   `npm trust list @palamedes/<name>`, and `node scripts/check-first-publish.mjs`.
+   Then follow the normal release procedure above; its dry run packs the new
+   package, and the release publishes it with the others.
 
 ### Recovering a Partial Release
 
