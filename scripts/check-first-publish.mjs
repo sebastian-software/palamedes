@@ -7,9 +7,9 @@
 // once, so the maintainer handles them in one pass instead of discovering them
 // one 404 at a time.
 //
-// The manual step is a 0.0.0 placeholder under the `bootstrap` dist-tag, not
-// the release version: the pipeline then publishes the first real version
-// itself, with provenance, and `latest` never points at a hand-built archive.
+// The manual step is a 0.0.0 placeholder, not the release version: the
+// pipeline then publishes the first real version itself, with provenance, and
+// no hand-built archive ever carries a release version.
 //
 // A dry run publishes nothing, so it passes `--warn-only`: blocking it would
 // make a newly added platform package impossible to build-verify before its
@@ -53,14 +53,13 @@ for (const packageInfo of unpublished) {
   console.error(`  ${packageInfo.name} (${packageInfo.directory})`);
 }
 console.error("");
-console.error("Reserve each name once with a 0.0.0 placeholder, then let CI take over:");
+console.error("A maintainer reserves each name once with a 0.0.0 placeholder, then CI takes over:");
 console.error("");
-for (const packageInfo of unpublished) {
-  console.error(`  node ./scripts/bootstrap-package.mjs ${packageInfo.name}`);
-}
+console.error("  npm login");
+console.error("  node ./scripts/publish-placeholder-packages.mjs");
 console.error("");
 console.error(
-  'That prints the placeholder directory and the npm publish command for it; it uploads nothing itself. Then add a trusted publisher for each package on npmjs.com (repository sebastian-software/palamedes, workflow publish.yml, no environment, npm publish allowed). CONTRIBUTING.md, "First publication of a new package", has the full steps. Run the upload-free dry run on the reviewed revision; actual publication remains subject to the coordinated release policy and authorization.',
+  'The script shows what it will publish, asks for confirmation, skips names that already exist, and prints the trusted-publisher settings to enter on npmjs.com for each package (repository sebastian-software/palamedes, workflow publish.yml, no environment, npm publish allowed). CONTRIBUTING.md, "First publication of a new package", has the full steps. Run the upload-free dry run on the reviewed revision; actual publication remains subject to the coordinated release policy and authorization.',
 );
 
 if (warnOnly) {

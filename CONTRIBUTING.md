@@ -237,6 +237,8 @@ cross-promotion. Edit project prose in the source, then run
 CI, and the pre-push command. mdtheme owns the root README and its company footer.
 
 Published subpackage READMEs retain compact, plain-Markdown family blocks.
+Packages listed in `PACKAGES_WITHOUT_FAMILY_BLOCK` in the generator script never
+carried one and are skipped.
 They use the pinned Ferramenta registry generator and require Node, pnpm, and
 network access:
 
@@ -371,29 +373,36 @@ need it; the Publish workflow runs the same check before any upload.
    `.github/workflows/publish.yml` and run `pnpm check:release-set`. The
    release glob in `.release-please-config.json` versions every manifest under
    `packages/` without further configuration.
-2. Reserve the name with a placeholder. The script writes a two-file `0.0.0`
-   package into a temporary directory and prints the command; it uploads
-   nothing:
+2. Reserve the name with a placeholder. A maintainer runs this under their
+   own npm login; nothing in CI or automation runs it:
 
    ```sh
-   node scripts/bootstrap-package.mjs @palamedes/<name>
-   npm publish <printed directory> --access public --tag bootstrap
+   npm login
+   node scripts/publish-placeholder-packages.mjs
    ```
 
-   The `bootstrap` dist-tag keeps `latest` unset until the pipeline publishes
-   the first real version. The website shows a `0.0.0` version as "first
+   The script finds every public `@palamedes/*` package that npm does not know
+   yet, checks `npm whoami`, shows the two-file `0.0.0` package it will
+   publish, and waits for a typed confirmation. npm asks for the one-time
+   password itself. Names that already exist are skipped, so a rerun is safe;
+   `--dry-run` shows the plan without a login and uploads nothing. The
+   placeholder cannot collide with a release: release versions come from the
+   manifests in this repository, start at major 2, and are published only when
+   the registry does not have them. The first real publish moves `latest`
+   from `0.0.0` to the release. The website shows a `0.0.0` version as "first
    release pending".
 
-3. On npmjs.com, open the package's **Settings → Trusted publishing**, choose
-   **GitHub Actions**, and enter: organization or user `sebastian-software`,
-   repository `palamedes`, workflow filename `publish.yml`, no environment
-   name, and allow `npm publish` under **Allowed actions**. With npm 11.15 or
-   newer the same is
+3. Add a trusted publisher for each package with the settings the script
+   prints: on npmjs.com under **Settings → Trusted publishing → GitHub
+   Actions**, organization or user `sebastian-software`, repository
+   `palamedes`, workflow filename `publish.yml`, no environment name, and
+   `npm publish` ticked under **Allowed actions**. With npm 11.15 or newer the
+   same is
    `npm trust github @palamedes/<name> --repo sebastian-software/palamedes --file publish.yml --allow-publish`.
    npm does not validate the entry when it is saved, and its documentation
    says a new entry expires unless a publish succeeds within two days, so do
    this shortly before the release.
-4. Check `npm view @palamedes/<name> dist-tags` (expect `bootstrap: 0.0.0`),
+4. Check `npm view @palamedes/<name> version` (expect `0.0.0`),
    `npm trust list @palamedes/<name>`, and `node scripts/check-first-publish.mjs`.
    Then follow the normal release procedure above; its dry run packs the new
    package, and the release publishes it with the others.
