@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@palamedes/cli": "link:../../packages/cli",
-    "@palamedes/vite-plugin": "link:../../packages/vite-plugin",
+    "@palamedes/svelte": "link:../../packages/svelte",
     "@playwright/test": "1.62.1",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@types/node": "24.13.3",

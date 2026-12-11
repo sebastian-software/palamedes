@@ -1,0 +1,78 @@
+{
+  "name": "@palamedes/nuxt",
+  "version": "2.4.0",
+  "description": "Nuxt module for request-scoped Palamedes i18n with server rendering and catalog delivery",
+  "keywords": [
+    "i18n",
+    "internationalization",
+    "localization",
+    "nuxt",
+    "palamedes",
+    "vue"
+  ],
+  "homepage": "https://github.com/sebastian-software/palamedes",
+  "bugs": "https://github.com/sebastian-software/palamedes/issues",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebastian-software/palamedes.git",
+    "directory": "packages/nuxt"
+  },
+  "files": [
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "README.md",
+    "dist/"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/module.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/module.d.ts",
+      "import": "./dist/module.mjs"
+    },
+    "./request": {
+      "types": "./dist/request.d.ts",
+      "import": "./dist/request.mjs"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "unbuild",
+    "test": "vitest run && node --test scripts/package.test.mjs",
+    "stub": "unbuild --stub"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.6.2",
+    "@nuxt/schema": "^4.6.2",
+    "@palamedes/config": "workspace:^",
+    "@palamedes/core": "workspace:*",
+    "@palamedes/runtime": "workspace:*",
+    "@palamedes/vite-plugin": "workspace:^",
+    "@palamedes/vue": "workspace:^",
+    "h3": "^1.15.11"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "nitropack": "2.13.5",
+    "nuxt": "4.6.2",
+    "typescript": "^7.0.2",
+    "unbuild": "^3.6.1",
+    "vite": "8.3.4",
+    "vitest": "^4.1.11",
+    "vue": "3.5.44"
+  },
+  "peerDependencies": {
+    "nuxt": "^4.6.0"
+  },
+  "engines": {
+    "node": ">=24.3.0"
+  }
+}

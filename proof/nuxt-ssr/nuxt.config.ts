@@ -2,7 +2,8 @@ export default defineNuxtConfig({
   compatibilityDate: "2026-10-21",
   devtools: { enabled: false },
   telemetry: false,
-  modules: ["./modules/palamedes/module.mjs"],
+  modules: ["@palamedes/nuxt"],
+  palamedes: { failOnMissing: true },
   css: ["@palamedes/example-ui/styles.css"],
   hooks: {
     "pages:extend": function (pages) {

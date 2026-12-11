@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { useState as nuxtState, useFetch } from "#app";
+import { useFetch } from "#app";
 import { plural, t } from "@palamedes/core/macro";
 import { EVENT } from "@palamedes/example-ui";
+import { getI18n } from "@palamedes/runtime";
 
 const when = new Date(EVENT.startsAt);
 const seats = EVENT.seatsLeft;
@@ -19,7 +20,7 @@ const copy = {
   attendees: t({ message: "{count, number}" }, { count: EVENT.attendeeCount }),
   when: t({ message: "{when, date, medium}" }, { when }),
 };
-const locale = nuxtState<string>("palamedes.locale").value;
+const locale = getI18n().locale;
 const { data, refresh, status } = await useFetch<{ message: string }>("/api/proof", {
   query: { locale },
 });

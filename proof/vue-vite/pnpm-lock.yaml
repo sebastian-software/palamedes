@@ -24,9 +24,9 @@ importers:
       '@palamedes/cli':
         specifier: link:../../packages/cli
         version: link:../../packages/cli
-      '@palamedes/vite-plugin':
-        specifier: link:../../packages/vite-plugin
-        version: link:../../packages/vite-plugin
+      '@palamedes/vue':
+        specifier: link:../../packages/vue
+        version: link:../../packages/vue
       '@playwright/test':
         specifier: 1.62.1
         version: 1.62.1
