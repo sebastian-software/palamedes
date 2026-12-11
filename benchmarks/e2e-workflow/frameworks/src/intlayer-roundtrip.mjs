@@ -154,15 +154,20 @@ async function main() {
       command: "pnpm --dir benchmarks/e2e-workflow/frameworks diagnose:intlayer",
       cases,
     };
-    const output = path.resolve(benchmarkRoot, "../results/frameworks");
+    // One current diagnostic next to the report it explains; no dated copies.
+    const outputIndex = process.argv.indexOf("--output-dir");
+    const output = path.resolve(
+      outputIndex === -1
+        ? path.join(benchmarkRoot, "../results/frameworks")
+        : process.argv[outputIndex + 1],
+    );
     await mkdir(output, { recursive: true });
-    const stamp = report.generatedAt.replaceAll(/[:.]/gu, "-");
     await writeFile(
-      path.join(output, `${stamp}-intlayer-roundtrip.json`),
+      path.join(output, "intlayer-roundtrip.json"),
       `${JSON.stringify(report, null, 2)}\n`,
     );
     const lines = [
-      "# Intlayer 9.7.0 Catalog Roundtrip Conformance",
+      `# Intlayer ${report.version} Catalog Roundtrip Conformance`,
       "",
       "This untimed smoke check compares both supported dictionary formats. It uses the same generated components and catalog inventory as the workflow benchmark. The TypeScript path is inspected through Intlayer's own built unmerged JSON artifacts; source dictionary entries are seeded by TypeScript AST positions.",
       "",
@@ -180,8 +185,8 @@ async function main() {
       "```",
       "",
     ];
-    await writeFile(path.join(output, `${stamp}-intlayer-roundtrip.md`), lines.join("\n"));
-    console.log(path.join(output, `${stamp}-intlayer-roundtrip.md`));
+    await writeFile(path.join(output, "intlayer-roundtrip.md"), lines.join("\n"));
+    console.log(path.join(output, "intlayer-roundtrip.md"));
   } finally {
     await rm(temp, { recursive: true, force: true });
   }

@@ -4,7 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { CLI_BUILD_ARGS, cliArtifacts } from "../../src/cargo.mjs";
 import { DEFAULT_SEED } from "../../src/corpus.mjs";
+import { assessSteadiness, describeMachine, machineEnvironment } from "../../src/environment.mjs";
 import { runCommand } from "../../src/exec.mjs";
 import {
   benchmarkRoot,
@@ -79,6 +81,7 @@ export function parseFrameworkArgs(argv) {
     validateOnly: argv.includes("--validate-only"),
     keepTemp: argv.includes("--keep-temp"),
     strict: argv.includes("--strict"),
+    requireSteady: argv.includes("--require-steady"),
   };
 }
 
@@ -284,7 +287,10 @@ export function renderFrameworkReport(report) {
     `Working tree dirty: ${report.environment.dirty}`,
     `Node: ${report.environment.node}`,
     `Platform: ${report.environment.platform}/${report.environment.arch}`,
-    `CPU: ${report.environment.cpu}`,
+    `Machine: ${describeMachine(report.environment)}`,
+    ...(report.environment.runner?.runUrl
+      ? [`Workflow run: ${report.environment.runner.runUrl}`]
+      : []),
     `Warmup: ${report.options.warmup}`,
     `Samples: ${report.options.runs}`,
     "",
@@ -363,30 +369,11 @@ async function main() {
   if (!process.argv.includes("--pmds-bin")) {
     // Cargo's build script emits the CLI's own language catalogs in OUT_DIR.
     // A raw release binary alone cannot run in a fresh source checkout.
-    const built = await runCommand(
-      "cargo",
-      ["build", "--release", "--locked", "-p", "palamedes-cli", "--message-format=json"],
-      { cwd: repoRoot },
+    const built = cliArtifacts(
+      (await runCommand("cargo", CLI_BUILD_ARGS, { cwd: repoRoot })).stdout,
     );
-    const messages = built.stdout
-      .split("\n")
-      .filter((line) => line.startsWith("{"))
-      .map((line) => JSON.parse(line));
-    const build = messages.find(
-      (message) =>
-        message.reason === "build-script-executed" &&
-        /(?:#|\/)palamedes-cli(?:@|#|$)/u.test(message.package_id),
-    );
-    if (!build) throw new Error("Cargo did not report the Palamedes CLI catalog directory");
-    options.uiCatalogDir = path.join(build.out_dir, "catalogs");
-    const artifact = messages.find(
-      (message) =>
-        message.reason === "compiler-artifact" &&
-        message.target?.name === "pmds" &&
-        message.executable,
-    );
-    if (!artifact) throw new Error("Cargo did not report the Palamedes CLI executable");
-    options.pmdsBin = artifact.executable;
+    if (built.catalogDirectory) options.uiCatalogDir = built.catalogDirectory;
+    options.pmdsBin = built.binary;
   }
   const toolVersions = await versions(options);
   const revision = (
@@ -409,9 +396,7 @@ async function main() {
         node: process.version,
         platform: process.platform,
         arch: process.arch,
-        cpu: os.cpus()[0]?.model,
-        cpuCount: os.cpus().length,
-        memoryBytes: os.totalmem(),
+        ...machineEnvironment(),
       },
       options,
       versions: toolVersions,
@@ -423,20 +408,38 @@ async function main() {
     };
     for (const profile of options.profiles)
       report.profiles.push(await benchmarkFrameworkProfile(tempRoot, profile, lanes, options));
-    const destination = options.validateOnly
-      ? path.join(options.outputDir, "validation")
-      : options.outputDir;
-    await mkdir(destination, { recursive: true });
-    const stamp = report.generatedAt.replaceAll(/[:.]/gu, "-");
-    const names = [stamp, ...(!options.validateOnly ? ["latest"] : [])];
-    for (const name of names) {
+    // Hosted runners are shared: only a run whose samples agree is published.
+    report.steadiness = options.validateOnly
+      ? null
+      : assessSteadiness(
+          report.profiles.flatMap((profile) =>
+            profile.results
+              .filter((row) => row.samplesMs?.length)
+              .map((row) => ({
+                label: `${profile.profile} ${row.framework} ${TOOL_LABELS[row.tool]}`,
+                samplesMs: row.samplesMs,
+              })),
+          ),
+        );
+    // One current report: a full run replaces `latest.*`, and a validation-only
+    // run has no timings to keep.
+    if (!options.validateOnly) {
+      await mkdir(options.outputDir, { recursive: true });
       await writeFile(
-        path.join(destination, `${name}.json`),
+        path.join(options.outputDir, "latest.json"),
         `${JSON.stringify(report, null, 2)}\n`,
       );
-      await writeFile(path.join(destination, `${name}.md`), renderFrameworkReport(report));
+      await writeFile(path.join(options.outputDir, "latest.md"), renderFrameworkReport(report));
+      console.log(`Results: ${path.join(options.outputDir, "latest.md")}`);
     }
-    console.log(`Results: ${path.join(destination, `${stamp}.md`)}`);
+    if (report.steadiness && !report.steadiness.steady) {
+      console.log(
+        `Not steady enough to publish: ${report.steadiness.unsteady
+          .map((lane) => `${lane.label} ${lane.spreadPercent.toFixed(1)} %`)
+          .join("; ")}`,
+      );
+      if (options.requireSteady) process.exitCode = 1;
+    }
     if (
       options.strict &&
       report.profiles.some((profile) => profile.results.some((row) => row.status !== "validated"))
