@@ -1,9 +1,9 @@
 import { useRequestURL } from "#imports";
-import { useState as nuxtState } from "#app";
 import { createDemoLocalePolicy } from "@palamedes/example-ui";
+import { getI18n } from "@palamedes/runtime";
 
 export function useDemoHref() {
-  const locale = nuxtState<string>("palamedes.locale").value;
+  const locale = getI18n().locale;
   const policy = createDemoLocalePolicy(new URL(useRequestURL().href));
   return (pathname: string) => {
     const target = new URL(policy.href(locale, pathname));

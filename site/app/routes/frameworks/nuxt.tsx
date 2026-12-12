@@ -1,81 +1,198 @@
-import { ButtonLink, Page, Section } from "~/components/marketing/primitives";
-import { PageHero } from "~/components/marketing/PageHero";
-import { V2ReleaseNotice } from "~/components/V2ReleaseNotice";
-import { docsHref, repoHref } from "~/data/links";
-import { pageMeta } from "~/lib/meta";
+import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
+import type { FrameworkLanding } from "~/data/framework-landing";
+import { docsHref, NPM } from "~/data/links";
+import { frameworkMeta } from "~/lib/meta";
+
+const page: FrameworkLanding = {
+  name: "Nuxt",
+  path: "/frameworks/nuxt",
+  eyebrow: "Nuxt 4 i18n · Nitro",
+  metaTitle: "Nuxt i18n with server rendering and Nitro | Palamedes",
+  metaDescription:
+    "Internationalize Nuxt 4 with macros in Vue SFC scripts and Nitro handlers, request-local server rendering, PO catalogs, and active-locale catalogs before hydration.",
+  headline: "The same Vue messages, from server to browser.",
+  lede: "Write core macros in Vue SFC scripts and Nitro handlers. The Nuxt module gives every rendered request its own translation runtime and delivers that locale's catalogs before hydration.",
+  primary: {
+    label: "Open the Nuxt demo",
+    href: "https://nuxt-route.examples.palamedes.dev/en",
+  },
+  secondary: {
+    label: "Read the Nuxt guide",
+    href: docsHref("api/nuxt"),
+  },
+  facts: [
+    {
+      label: "Integration",
+      value: "@palamedes/nuxt",
+      note: "One Nuxt module and a request policy file.",
+    },
+    {
+      label: "Verified against",
+      value: "Nuxt 4.6",
+      note: "Vue 3.5, Vite 8, and Nitro 2 on Node.js.",
+    },
+    {
+      label: "Rendering",
+      value: "SSR + client",
+      note: "One locale per document, shared by server and browser.",
+    },
+    {
+      label: "Locale models",
+      value: "4 demos",
+      note: "Cookie, route, subdomain, and top-level domain.",
+    },
+  ],
+  problem: {
+    title: "A Nuxt request crosses three runtimes, and the locale has to survive all of them.",
+    lede: "Vue renders on the server, Nitro answers API calls, and the browser hydrates the result. Each needs the same language without sharing mutable global state.",
+    points: [
+      "Overlapping requests must not see each other's locale, also after an await.",
+      "The browser has to initialize the same locale and time zone before hydration, or the markup will not match.",
+      "Lazy pages and async components need their messages when they load, in the document's language.",
+    ],
+  },
+  approach: {
+    title: "The module owns the lifecycle. The application owns the policy.",
+    lede: "Nuxt keeps routing, rendering, and Nitro. The module connects the compiler and the runtime to those stages; one file in the application decides which locale a request gets.",
+    points: [
+      {
+        title: "Compile components and Nitro code",
+        body: "The module adds the macro compiler to Nuxt's Vite build and, as a server build, to Nitro's. Messages in components and in server handlers reach the same catalogs.",
+      },
+      {
+        title: "A fresh runtime per request",
+        body: "A server plugin resolves the locale through the request policy, creates an i18n instance over the shared server catalog, and activates it for the render. Nitro handlers get the same through runWithI18n().",
+      },
+      {
+        title: "Catalogs before hydration",
+        body: "The server writes the locale into the document and into Nuxt's payload. The response receives that locale's import map, and the client plugin initializes the runtime before page setup.",
+      },
+    ],
+  },
+  code: {
+    label: "nuxt.config.ts + server/palamedes.ts + server/api/proof.get.ts",
+    caption: "The application owns the locale policy; the module owns the request scope.",
+    source: `// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ["@palamedes/nuxt"],
+})
+
+// server/palamedes.ts
+import { defineRequestI18n } from "@palamedes/nuxt/request"
+
+export default defineRequestI18n({
+  resolveLocale: (event) => resolveLocaleFromEvent(event),
+  i18nOptions: { timeZone: "Europe/Berlin" },
+})
+
+// server/api/proof.get.ts
+import { t } from "@palamedes/core/macro"
+import { runWithI18n } from "@palamedes/nuxt/server"
+import { getI18n } from "@palamedes/runtime"
+
+export default defineEventHandler((event) =>
+  runWithI18n(event, () => {
+    const locale = getI18n().locale
+    return { message: t\`Server query confirmed locale \${locale}.\` }
+  }),
+)`,
+    note: "Components contain no catalog loaders. Locale bindings are embedded at build time, so the deployed server needs the .output directory only: it reads neither the source catalogs nor the native compiler.",
+  },
+  strategies: {
+    matrixSlug: "nuxt",
+    lede: "The request policy receives the H3 event, so it can read a cookie, a path prefix, or the host. The four demos run one build with four policies; components and catalogs are identical.",
+  },
+  proof: {
+    title: "Tested as a server and a browser application, in development and production.",
+    lede: "The suite builds the Nitro output and drives real browsers against both modes, in English, German, French, and Spanish.",
+    facts: [
+      {
+        label: "Initial response",
+        value: "SSR checked",
+        note: "Translated HTML is correct without JavaScript.",
+      },
+      {
+        label: "Isolation",
+        value: "24 + 24",
+        note: "Overlapping page and API requests keep their own locale.",
+      },
+      {
+        label: "Lazy loading",
+        value: "Pages + components",
+        note: "Each loads one more active-language fragment.",
+      },
+      {
+        label: "Evidence",
+        value: "Live + CI",
+        note: "Hosted demos and the checked suite cover all four strategies.",
+      },
+    ],
+  },
+  boundary: {
+    title: "Verified on a Node server, mounted at the root of its origin.",
+    body: "The module is verified with Nitro's node-server preset. It sets Vite's production base to / because the catalog import map needs absolute URLs, so an app.baseURL, assets on a CDN, and other Nitro presets are not verified. Neither are prerendering, streaming, server islands, and a CSP nonce for the import map. The Vue component limits apply: macros in script blocks only, and no rich-text component.",
+    link: {
+      label: "Read the Nuxt contract",
+      href: docsHref("stability#nuxt-contract"),
+    },
+  },
+  faq: [
+    {
+      q: "Where does Nuxt resolve the locale?",
+      a: "In the request policy file, server/palamedes.ts by default. Its resolveLocale function receives the H3 event, so it can read a cookie, a path segment, or the host. The module calls it for every rendered request and for every runWithI18n() call.",
+    },
+    {
+      q: "Can Nitro API routes return translated messages?",
+      a: "Yes. Macros compile in server code, and runWithI18n(event, work) runs a handler's work with the request's i18n instance, also across awaits.",
+    },
+    {
+      q: "Does navigation between pages reload the document?",
+      a: "Not within one language. Links keep the locale and stay in the Nuxt router, and a lazy page loads its own catalog fragment. A language switch navigates to a new document.",
+    },
+    {
+      q: "Can I deploy under a base path or to a serverless preset?",
+      a: "That is not verified. The module is tested with Nitro's node-server preset at the root of an origin, and it sets Vite's production base to /.",
+    },
+  ],
+  related: [
+    {
+      label: "Vue i18n",
+      href: "/frameworks/vue",
+    },
+    {
+      label: "SvelteKit i18n",
+      href: "/frameworks/sveltekit",
+    },
+    {
+      label: "Next.js i18n",
+      href: "/frameworks/nextjs",
+    },
+  ],
+  finalCta: {
+    headline: "Let Nuxt own the request and one runtime own the messages.",
+    primary: {
+      label: "Open the live route demo",
+      href: "https://nuxt-route.examples.palamedes.dev/en",
+    },
+    secondary: {
+      label: "View @palamedes/nuxt",
+      href: NPM("@palamedes/nuxt"),
+    },
+  },
+};
 
 export const handle = { layout: "bare" };
 
 export function meta() {
-  return pageMeta({
-    title: "Nuxt 4 SSR i18n preview | Palamedes",
-    description:
-      "A private Nuxt 4 + Nitro proof verifies Vue SFC macros, translated server HTML, hydration, active-locale lazy catalogs, and request-local API messages in four languages.",
-    path: "/frameworks/nuxt",
+  return frameworkMeta({
+    title: page.metaTitle,
+    description: page.metaDescription,
+    path: page.path,
+    framework: page.name,
+    faq: page.faq,
   });
 }
 
-export default function NuxtFramework() {
-  return (
-    <Page>
-      <PageHero
-        kicker="Nuxt 4 + Nitro · Preview"
-        title="The same Vue messages, from server to browser."
-        lede="Write core macros in Vue SFC scripts. The local Nuxt module connects the existing compiler to request-local server rendering, Nitro API handlers, and locale-bound catalogs before hydration."
-        actions={
-          <>
-            <ButtonLink href={repoHref("proof/nuxt-ssr", "tree")}>Run the SSR proof</ButtonLink>
-            <ButtonLink variant="outline" href="/frameworks/vue">
-              Read the Vue authoring contract
-            </ButtonLink>
-          </>
-        }
-      >
-        <V2ReleaseNotice className="mt-7 max-w-[40rem]" />
-      </PageHero>
-      <Section
-        num="01 — Verified proof"
-        title="One booking app. Four languages. Both runtimes."
-        lede="The Frontend Stage 2026 demo shares its event data and styling with the other examples. Development and production checks cover English, German, French, and Spanish: translated HTML without JavaScript, matching hydration, ticket plurals and totals, cart actions, and localized server queries."
-      >
-        <p className="max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          Overlapping page renders and API requests keep their language across awaits. Initial
-          components load three active-language fragments; an async component and a lazy Nuxt page
-          each bring one more. Same-language page navigation reuses the document, while language
-          controls start a new one. Failed catalog delivery reaches recovery UI before affected
-          content can run.
-        </p>
-      </Section>
-      <Section
-        num="02 — Host wiring"
-        title="The compiler stays shared. Nuxt owns the lifecycle."
-        lede="The local module installs the Vite compiler before Vue processing and uses the same server-targeted compiler for Nitro handlers. Each request gets its own runtime; Nitro shares one lazily loaded production catalog store across page and API code."
-      >
-        <p className="max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          The server serializes the locale into Nuxt state and HTML attributes. The client
-          initializes after payload revival, with the same time zone. Generated locale bindings are
-          embedded during the build, so the deployed output does not need source catalogs or the
-          native compiler. Components contain no catalog loaders or manifest plumbing.
-        </p>
-      </Section>
-      <Section
-        num="03 — Preview boundary"
-        title="A Node SSR spike, with a clear deployment scope."
-        lede="There is no published Nuxt package. This private proof targets Nuxt 4.6.2, Vue 3.5.44, Vite 8.3.4, and Nitro 2.13.5 in a root-mounted, same-origin Node deployment with query-selected locale. It is separate from the six-family, four-strategy example matrix."
-      >
-        <p className="max-w-[48em] text-[16px] leading-relaxed text-ink/80">
-          Other Nitro presets, CDN or subpath assets, prerendering, streaming, islands, other locale
-          URL strategies, and catalog HMR are not verified. Template macros and Vue rich text remain
-          unsupported. The{" "}
-          <a
-            className="text-accent underline"
-            href={docsHref("stability#nuxt-ssr-preview-contract")}
-          >
-            stability guide
-          </a>{" "}
-          records the compatibility boundary.
-        </p>
-      </Section>
-    </Page>
-  );
+export default function NuxtI18n() {
+  return <FrameworkLandingPage page={page} />;
 }

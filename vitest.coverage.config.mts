@@ -12,9 +12,12 @@ const standardPackages = [
   "remix",
   "runtime",
   "site-ui",
+  "svelte",
+  "sveltekit",
   "tanstack",
   "transform",
   "vite-plugin",
+  "vue",
   "waku",
 ];
 
@@ -29,6 +32,7 @@ export default defineConfig({
           include: ["src/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
         },
       })),
+      "packages/nuxt/vitest.config.ts",
       "packages/solid/vitest.config.ts",
       "packages/solid/vitest.client.config.ts",
     ],

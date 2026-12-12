@@ -13,8 +13,10 @@ remain independently reproducible.
 
 ## Component Framework Expansion
 
-Vue + Vite, Nuxt, Svelte + Vite, and SvelteKit now share the same booking
-application across cookie, route, subdomain, and TLD locale selection. Each
+Vue + Vite, Nuxt, Svelte + Vite, and SvelteKit share the same booking
+application across cookie, route, subdomain, and TLD locale selection, built
+on `@palamedes/vue`, `@palamedes/nuxt`, `@palamedes/svelte`, and
+`@palamedes/sveltekit`. Each
 framework builds once and runs four production instances. The container inventory
 in `scripts/component-demos.mjs` adds 16 demos on ports 4090–4093, 4100–4103,
 4110–4113, and 4120–4123. Together with the existing matrix, the image contains
@@ -25,7 +27,7 @@ before translated modules load. Nuxt and SvelteKit resolve the locale per server
 request and preserve it through hydration and lazy page navigation. A language
 switch always navigates to a new document. Cookie selection uses an explicit
 `locale` cookie before browser preferences; path, subdomain, and TLD selection
-are authoritative. Standalone local spikes retain their `?locale=de` entry.
+are authoritative. Started on its own, each application keeps its `?locale=de` entry.
 
 After `pnpm build`, build the four shared apps and exercise all 16 variants:
 
@@ -37,7 +39,7 @@ node scripts/verify-component-demos.mjs --local
 The verifier checks all four languages, locale authority, language switches and
 reloads, ticket interaction, and lazy catalogs. For Nuxt and SvelteKit it also
 checks server HTML without JavaScript and same-locale detail navigation. CI runs
-this contract alongside the original framework proof suites. The image publisher
+this contract alongside each demo application's own browser suite. The image publisher
 smoke-tests all 41 running servers before publication.
 
 The gated `Deploy Examples` workflow separates read-only inventory and planning

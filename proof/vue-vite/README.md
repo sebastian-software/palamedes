@@ -1,110 +1,80 @@
-# Vue 3 + Vite proof
+# Vue 3 + Vite demo
 
-This private proof renders the same Frontend Stage 2026 booking demo as the
-framework examples, using `EVENT` and the stylesheet from
-`@palamedes/example-ui`. Messages are authored directly inside Vue single-file
-components. The runtime proof is client-side; this Vite SPA does not simulate
-the server result shown by the server-framework demos.
+This application runs the Frontend Stage 2026 booking demo with
+[`@palamedes/vue`](../../packages/vue/README.md), Vue 3.5.44, and Vite 8.2. It
+shares `EVENT` and the stylesheet from `@palamedes/example-ui` with the other
+framework examples. Messages are written directly inside Vue single-file
+components, and the application renders in the browser.
 
-## Run the proof
+The [`@palamedes/vue` reference](../../docs/api/vue.md) documents the setup,
+the authoring rules, and the limits. This README covers running and checking
+the demo.
+
+## Run
 
 Use the repository prerequisites in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 From the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @palamedes/vite-plugin... --filter @palamedes/cli... --filter @palamedes/example-ui --workspace-concurrency=1 build
+pnpm build
 pnpm --dir proof/vue-vite install --frozen-lockfile
 pnpm --dir proof/vue-vite extract
 pnpm --dir proof/vue-vite test
 pnpm --dir proof/vue-vite dev
 ```
 
-Open <http://127.0.0.1:4072>. If Chromium is missing, run
+Open <http://127.0.0.1:4072/?locale=de>. If Chromium is missing, run
 `pnpm --dir proof/vue-vite exec playwright install chromium` before the test.
-The nested workspace isolates Vue tooling from the main dependency graph;
-local `link:` dependencies test the checked-out Palamedes source.
-The proof's TypeScript configuration resolves Vite types from its own host
-installation, so linked workspace packages do not introduce a second Vite
-Environment API type identity through optional peer dependencies.
 
-## Author messages inside components
+The application is its own pnpm workspace with its own lockfile. `link:`
+dependencies test the checked-out Palamedes packages. TypeScript 6.0.3 is
+pinned here because `vue-tsc` 3.3.13 does not run on TypeScript 7, which the main
+workspace compiles with.
 
-```vue
-<script setup lang="ts">
-import { computed, ref } from "vue";
-import { plural, t } from "@palamedes/core/macro";
+## What the application shows
 
-const title = t`Choose your tickets`;
-const quantity = ref(1);
-const label = computed(() => {
-  const count = quantity.value;
-  return plural(count, { one: "# ticket", other: "# tickets" });
-});
-</script>
+[`vite.config.ts`](./vite.config.ts) adds `palamedesVue()` before the Vue
+plugin. The components import `t` and `plural` from `@palamedes/core/macro`
+in their script blocks; there are no catalog imports and no runtime setup.
+`pmds extract` discovers the `.vue` files through `include: [src]` and records
+36 source messages with their component locations.
 
-<template>
-  <h1>{{ title }}</h1>
-  <p>{{ label }}</p>
-</template>
-```
-
-Use `palamedes({ framework: "none", mdx: false })` before the official Vue Vite
-plugin. Both `<script setup>` and normal `<script>` blocks support `js`, `jsx`,
-`ts`, and `tsx`. Setup-level macros execute inside Vue's per-instance setup
-function. Normal scripts retain Palamedes' function-scope requirement.
-Import macros in the same script block as their calls.
-
-The native CLI discovers `.vue` files through `include: [src]` and extracts the
-36 source messages with original SFC references. The transform uses the same
-Rust macro implementation, preserving templates, styles, source locations, and
-source maps. No message helpers need to move into separate TypeScript files.
-The Vite adapter imports the runtime getter through the generated catalog
-dependency, keeping those imports inside the SFC script. The application has
-no catalog imports or manual runtime setup.
+A blocking script from [`../shared-demo/vite.mjs`](../shared-demo/vite.mjs)
+sets `<html lang>` before the module graph runs, so each component loads the
+compiled messages of the document's locale.
 
 ## Verified behavior
 
 The browser suite runs in development and production for English, German,
-French, and Spanish. It covers the shared booking layout, reactive ticket plurals
-and currency totals, a translated cart action, and client runtime calls.
+French, and Spanish. It covers the shared booking layout, reactive ticket
+plurals and currency totals, a translated cart action, and client runtime
+calls.
 
-The three initial SFCs load only their active-locale fragments. Opening the
-async details component fetches one additional fragment; closing and reopening
-it reuses that module. Language controls perform a document navigation and reset
+The three initial components load only their active-locale fragments. Opening
+the async details component fetches one more fragment; closing and reopening
+it reuses that module. Language controls navigate to a new document and reset
 Vue state, following [ADR-007](../../adr/007-locale-is-fixed-for-a-browser-document.md).
 Unsupported locale input selects English. Failed initial delivery renders the
 plugin's error page; failed lazy delivery reaches Vue's async error component
-while the ticket panel remains usable. The suite also runs native
-`pmds extract --check` and checks the narrow mobile layout for overflow.
+while the ticket panel stays usable. The suite also runs `pmds extract --check`
+and checks the narrow mobile layout for overflow.
 
 Native tests cover both script kinds, import aliases and shadowing, original
 Unicode source locations, invalid blocks, and script lookalikes in comments,
-templates, styles, and custom blocks. The CLI regression checks source
-discovery, extraction references, and catalog drift after editing a `.vue` file.
+templates, styles, and custom blocks.
 
-## Nuxt SSR proof
+## Locale strategies
 
-The separate [Nuxt 4 SSR proof](../nuxt-ssr/README.md) reuses this SFC compiler
-and booking demo. Its local module adds request-local initialization, shared
-production server catalogs, Nitro API macro compilation, and locale-bound
-browser delivery. Development and production checks cover translated HTML
-without JavaScript, hydration, lazy pages, concurrent request isolation, and
-full document locale navigation in all four languages.
+Started on its own, the application selects the locale from `?locale=`. The
+hosted demos run the same build four times with `PALAMEDES_DEMO_STRATEGY` set
+to `cookie`, `route`, `subdomain`, or `tld`; the shared policy is
+`createDemoLocalePolicy` from `@palamedes/example-ui`. After `pnpm build`,
+build and check all sixteen variants of the four demo applications with:
 
-That private proof targets root-mounted Node/Nitro deployment and remains
-outside the supported server-framework matrix. This Vite SPA itself remains
-browser-only; the Nuxt README records the additional adapter and scope limits.
+```sh
+node scripts/build-component-demos.mjs
+node scripts/verify-component-demos.mjs --local
+```
 
-## Remaining limits
-
-Template expressions and automatic template-text extraction, Vue rich-text
-components, script preprocessors beyond JS/TS, catalog HMR verification, SSR,
-and Nuxt are outside this proof. Author translation calls in the script and
-render their results in the template.
-
-`vue-tsc@3.3.13` cannot start with TypeScript 7.0.2 because `typescript/lib/tsc`
-is not exported. This proof pins TypeScript 6.0.3 and type-checks SFCs without
-skipping declaration checks. The main workspace retains its existing versions.
-Vue's [TypeScript guide](https://vuejs.org/guide/typescript/overview.html)
-describes the separate SFC type-checking step.
+The live URLs are listed in [demo deployments](../../docs/demo-deployments.md).

@@ -55,11 +55,27 @@ const useShell = process.platform === "win32";
  * the release pipeline's own name for "the packages people install".
  */
 export function familyReadmeTargets(base = root) {
-  return javascriptWorkspacePackages(base).map((workspacePackage) => ({
-    file: `${workspacePackage.directory.split(path.sep).join("/")}/README.md`,
-    variant: "registry",
-  }));
+  return javascriptWorkspacePackages(base)
+    .filter((workspacePackage) => !PACKAGES_WITHOUT_FAMILY_BLOCK.has(workspacePackage.name))
+    .map((workspacePackage) => ({
+      file: `${workspacePackage.directory.split(path.sep).join("/")}/README.md`,
+      variant: "registry",
+    }));
 }
+
+/*
+ * Packages that never carried the block. They were added after the decision
+ * that Palamedes no longer presents itself as part of the Ferramenta family,
+ * so they do not start with a reference that is about to be removed. The
+ * blocks in the older READMEs stay under this check until they are removed
+ * together.
+ */
+export const PACKAGES_WITHOUT_FAMILY_BLOCK = new Set([
+  "@palamedes/nuxt",
+  "@palamedes/svelte",
+  "@palamedes/sveltekit",
+  "@palamedes/vue",
+]);
 
 export const generatorSpecifier = GENERATOR;
 

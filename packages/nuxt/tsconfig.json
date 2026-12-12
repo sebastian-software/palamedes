@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "lib": ["DOM", "ES2022"],
+    "types": ["node", "vitest/globals"],
+    "paths": {
+      "#app": ["./node_modules/nuxt/dist/app/index.d.ts"]
+    },
+    "rootDir": "."
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

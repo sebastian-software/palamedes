@@ -389,6 +389,10 @@ jobs:
           --filter @palamedes/tanstack
           --filter @palamedes/react-router
           --filter @palamedes/solid
+          --filter @palamedes/vue
+          --filter @palamedes/svelte
+          --filter @palamedes/nuxt
+          --filter @palamedes/sveltekit
           --filter @palamedes/cli
           --filter @palamedes/vite-plugin
           --filter @palamedes/next-plugin

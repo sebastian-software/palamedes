@@ -3,7 +3,7 @@ import { useDemoHref } from "../composables/useDemoHref";
 const demoHref = useDemoHref();
 import { switchDemoLocale } from "@palamedes/example-ui";
 import { defineAsyncComponent, h, ref, onMounted } from "vue";
-import { useState as nuxtState, useRoute } from "#app";
+import { useRoute } from "#app";
 import { useHead } from "#imports";
 import { getI18n } from "@palamedes/runtime";
 import { t } from "@palamedes/core/macro";
@@ -40,8 +40,8 @@ const copy = {
   insights: t`Open lazy page`,
 };
 useHead({ title: copy.title });
-const locale = nuxtState<string>("palamedes.locale").value;
 const runtimeLocale = getI18n().locale;
+const locale = runtimeLocale;
 const ready = ref(false);
 onMounted(() => {
   ready.value = true;

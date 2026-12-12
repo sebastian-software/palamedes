@@ -1,4 +1,4 @@
-import type { Locale } from "../integration/locale";
+import type { Locale } from "./locale";
 
 declare global {
   namespace App {

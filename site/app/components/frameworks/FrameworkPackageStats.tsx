@@ -3,11 +3,15 @@ import { NPM } from "~/data/links";
 
 const PACKAGE_BY_PATH: Record<string, string> = {
   "/frameworks/nextjs": "@palamedes/next-plugin",
+  "/frameworks/nuxt": "@palamedes/nuxt",
   "/frameworks/react-router": "@palamedes/react-router",
   "/frameworks/remix-v3": "@palamedes/remix",
   "/frameworks/solid": "@palamedes/solid",
+  "/frameworks/svelte": "@palamedes/svelte",
+  "/frameworks/sveltekit": "@palamedes/sveltekit",
   "/frameworks/tanstack-start": "@palamedes/tanstack",
   "/frameworks/vite": "@palamedes/vite-plugin",
+  "/frameworks/vue": "@palamedes/vue",
   "/frameworks/waku": "@palamedes/waku",
 };
 
