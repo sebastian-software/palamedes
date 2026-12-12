@@ -117,6 +117,19 @@ history and use the migration guide for 2.0 behavior.
   bounded lazy parser and existing fallback behavior. Native and TypeScript
   entry points share one Ferrocat-backed code generator.
 
+## [2.5.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.4.0...palamedes-v2.5.0) (2026-12-12)
+
+
+### Features
+
+* ship installable packages for Vue, Svelte, Nuxt, and SvelteKit ([#1590](https://github.com/sebastian-software/palamedes/issues/1590)) ([b06d33e](https://github.com/sebastian-software/palamedes/commit/b06d33e17689d572dad72bb253f4cc48904b714c))
+
+
+### Bug Fixes
+
+* **deps:** replace yanked serde 1.0.229 with 1.0.230 ([#1589](https://github.com/sebastian-software/palamedes/issues/1589)) ([4d70894](https://github.com/sebastian-software/palamedes/commit/4d708949bda7c363f3292f1e339bed6f6ae47471))
+* **next:** recognize inlined Turbopack route runtimes ([#1575](https://github.com/sebastian-software/palamedes/issues/1575)) ([83cf690](https://github.com/sebastian-software/palamedes/commit/83cf6903a619feabc359ab03667128e671ff3aef))
+
 ## [2.4.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.3.0...palamedes-v2.4.0) (2026-12-08)
 
 

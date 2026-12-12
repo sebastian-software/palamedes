@@ -1,6 +1,6 @@
 {
   "name": "@palamedes/sveltekit",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "SvelteKit server hook and Vite preset for request-scoped Palamedes i18n",
   "keywords": [
     "i18n",
