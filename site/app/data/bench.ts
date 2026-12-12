@@ -61,11 +61,11 @@ export interface BenchWarm {
 }
 
 export const BENCH_META = {
-  generated: "2026-12-11",
+  generated: "2026-12-12",
   node: "v24.22.3",
   platform: "linux/x64",
   /** Where the report was measured, as the report itself names it. */
-  machine: "GitHub-hosted ubuntu-24.04 runner (Intel Xeon Platinum 8370C, 4 logical CPUs, 16 GB)",
+  machine: "GitHub-hosted ubuntu-24.04 runner (AMD EPYC 7763, 4 logical CPUs, 16 GB)",
   runs: 7,
   reportPath: "benchmarks/e2e-workflow/results/latest.md",
 };
@@ -84,7 +84,7 @@ export const BENCH_SMALL: BenchCorpus = {
   rows: [
     {
       tool: "Palamedes",
-      medianMs: 8.19,
+      medianMs: 10.41,
       accent: true,
       displayName: "Palamedes",
       scope: "extract + catalog update",
@@ -93,7 +93,7 @@ export const BENCH_SMALL: BenchCorpus = {
     },
     {
       tool: "Lingui",
-      medianMs: 928.57,
+      medianMs: 1011.72,
       displayName: "Lingui",
       scope: "extract + catalog update",
       sameScope: true,
@@ -101,7 +101,7 @@ export const BENCH_SMALL: BenchCorpus = {
     },
     {
       tool: "React Intl",
-      medianMs: 89.19,
+      medianMs: 97.09,
       displayName: "React Intl",
       scope: "extraction only · narrower scope",
       sameScope: false,
@@ -109,7 +109,7 @@ export const BENCH_SMALL: BenchCorpus = {
     },
     {
       tool: "fbtee",
-      medianMs: 93.82,
+      medianMs: 105.28,
       displayName: "fbtee",
       scope: "collect + two-catalog update · two CLI commands",
       sameScope: true,
@@ -117,7 +117,7 @@ export const BENCH_SMALL: BenchCorpus = {
     },
     {
       tool: "i18next-cli",
-      medianMs: 398.71,
+      medianMs: 445.49,
       displayName: "i18next-cli",
       scope: "extract + catalog update",
       sameScope: true,
@@ -125,7 +125,7 @@ export const BENCH_SMALL: BenchCorpus = {
     },
     {
       tool: "General Translation",
-      medianMs: 690.97,
+      medianMs: 775.91,
       displayName: "General Translation",
       scope: "extract + catalog update",
       sameScope: true,
@@ -133,11 +133,11 @@ export const BENCH_SMALL: BenchCorpus = {
     },
   ],
   ratios: {
-    lingui: "113.36×",
-    formatjs: "10.89×",
-    fbtee: "11.45×",
-    i18nextCli: "48.67×",
-    gt: "84.35×",
+    lingui: "97.22×",
+    formatjs: "9.33×",
+    fbtee: "10.12×",
+    i18nextCli: "42.81×",
+    gt: "74.56×",
   },
 };
 
@@ -148,7 +148,7 @@ export const BENCH_MEDIUM: BenchCorpus = {
   rows: [
     {
       tool: "Palamedes",
-      medianMs: 16.38,
+      medianMs: 21.21,
       accent: true,
       displayName: "Palamedes",
       scope: "extract + catalog update",
@@ -157,7 +157,7 @@ export const BENCH_MEDIUM: BenchCorpus = {
     },
     {
       tool: "Lingui",
-      medianMs: 1240.71,
+      medianMs: 1358.6,
       displayName: "Lingui",
       scope: "extract + catalog update",
       sameScope: true,
@@ -165,7 +165,7 @@ export const BENCH_MEDIUM: BenchCorpus = {
     },
     {
       tool: "React Intl",
-      medianMs: 111.76,
+      medianMs: 127.58,
       displayName: "React Intl",
       scope: "extraction only · narrower scope",
       sameScope: false,
@@ -173,7 +173,7 @@ export const BENCH_MEDIUM: BenchCorpus = {
     },
     {
       tool: "fbtee",
-      medianMs: 132.71,
+      medianMs: 143.08,
       displayName: "fbtee",
       scope: "collect + two-catalog update · two CLI commands",
       sameScope: true,
@@ -181,7 +181,7 @@ export const BENCH_MEDIUM: BenchCorpus = {
     },
     {
       tool: "i18next-cli",
-      medianMs: 708.09,
+      medianMs: 748.22,
       displayName: "i18next-cli",
       scope: "extract + catalog update",
       sameScope: true,
@@ -189,7 +189,7 @@ export const BENCH_MEDIUM: BenchCorpus = {
     },
     {
       tool: "General Translation",
-      medianMs: 793.7,
+      medianMs: 882.87,
       displayName: "General Translation",
       scope: "extract + catalog update",
       sameScope: true,
@@ -197,11 +197,11 @@ export const BENCH_MEDIUM: BenchCorpus = {
     },
   ],
   ratios: {
-    lingui: "75.74×",
-    formatjs: "6.82×",
-    fbtee: "8.10×",
-    i18nextCli: "43.23×",
-    gt: "48.45×",
+    lingui: "64.04×",
+    formatjs: "6.01×",
+    fbtee: "6.74×",
+    i18nextCli: "35.27×",
+    gt: "41.62×",
   },
 };
 
@@ -212,7 +212,7 @@ export const BENCH_REALISTIC: BenchCorpus = {
   rows: [
     {
       tool: "Palamedes",
-      medianMs: 83.18,
+      medianMs: 92.18,
       accent: true,
       displayName: "Palamedes",
       scope: "extract + catalog update",
@@ -221,7 +221,7 @@ export const BENCH_REALISTIC: BenchCorpus = {
     },
     {
       tool: "Lingui",
-      medianMs: 7978.94,
+      medianMs: 8566.8,
       displayName: "Lingui",
       scope: "extract + catalog update",
       sameScope: true,
@@ -229,7 +229,7 @@ export const BENCH_REALISTIC: BenchCorpus = {
     },
     {
       tool: "React Intl",
-      medianMs: 331.72,
+      medianMs: 372.94,
       displayName: "React Intl",
       scope: "extraction only · narrower scope",
       sameScope: false,
@@ -237,7 +237,7 @@ export const BENCH_REALISTIC: BenchCorpus = {
     },
     {
       tool: "fbtee",
-      medianMs: 320.5,
+      medianMs: 347.32,
       displayName: "fbtee",
       scope: "collect + two-catalog update · two CLI commands",
       sameScope: true,
@@ -245,7 +245,7 @@ export const BENCH_REALISTIC: BenchCorpus = {
     },
     {
       tool: "i18next-cli",
-      medianMs: 7850.36,
+      medianMs: 8192.51,
       displayName: "i18next-cli",
       scope: "extract + catalog update",
       sameScope: true,
@@ -253,7 +253,7 @@ export const BENCH_REALISTIC: BenchCorpus = {
     },
     {
       tool: "General Translation",
-      medianMs: 6032.02,
+      medianMs: 6165.4,
       displayName: "General Translation",
       scope: "extract + catalog update",
       sameScope: true,
@@ -261,11 +261,11 @@ export const BENCH_REALISTIC: BenchCorpus = {
     },
   ],
   ratios: {
-    lingui: "95.93×",
-    formatjs: "3.99×",
-    fbtee: "3.85×",
-    i18nextCli: "94.38×",
-    gt: "72.52×",
+    lingui: "92.94×",
+    formatjs: "4.05×",
+    fbtee: "3.77×",
+    i18nextCli: "88.88×",
+    gt: "66.89×",
   },
 };
 
@@ -279,24 +279,24 @@ export const BENCH_SMALL_WARM: BenchWarm = {
   id: "small",
   corpus: "80 files, 640 messages",
   touchedFiles: 5,
-  coldMs: 8.19,
-  warmMs: 7.78,
+  coldMs: 10.41,
+  warmMs: 9.64,
 };
 
 export const BENCH_MEDIUM_WARM: BenchWarm = {
   id: "medium",
   corpus: "240 files, 1920 messages",
   touchedFiles: 5,
-  coldMs: 16.38,
-  warmMs: 14.87,
+  coldMs: 21.21,
+  warmMs: 18.46,
 };
 
 export const BENCH_REALISTIC_WARM: BenchWarm = {
   id: "realistic",
   corpus: "1,500 files (750 with i18n), ~400k lines, 6,000 messages",
   touchedFiles: 5,
-  coldMs: 83.18,
-  warmMs: 46.1,
+  coldMs: 92.18,
+  warmMs: 52.77,
 };
 
 export function displayBenchmarkTime(ms: number): string {

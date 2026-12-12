@@ -15,7 +15,11 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describeMachine } from "../benchmarks/e2e-workflow/src/environment.mjs";
+import {
+  assessSteadiness,
+  describeMachine,
+  timedLanes,
+} from "../benchmarks/e2e-workflow/src/environment.mjs";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const RESULTS = "benchmarks/e2e-workflow/results";
@@ -41,10 +45,14 @@ export function assertPublishable(report, name) {
     "github-hosted",
     `${name}: not measured by the hosted benchmark workflow`,
   );
-  assert.ok(report.steadiness, `${name}: no steadiness assessment`);
+  // Judged from the samples themselves, cold and warm, so that a report written
+  // by an older harness is held to the same rule as a new one.
+  const lanes = timedLanes(report);
+  assert.ok(lanes.length > 0, `${name}: no timed samples`);
+  const steadiness = assessSteadiness(lanes);
   assert.ok(
-    report.steadiness.steady,
-    `${name}: not steady enough to publish: ${report.steadiness.unsteady
+    steadiness.steady,
+    `${name}: not steady enough to publish: ${steadiness.unsteady
       .map((lane) => `${lane.label} ${lane.spreadPercent.toFixed(1)} %`)
       .join("; ")}`,
   );

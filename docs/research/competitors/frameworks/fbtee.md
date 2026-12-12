@@ -86,7 +86,7 @@ Rust/Oxc executable behind a Node launcher. That is newer than the 3.0.1
 toolchain analyzed in the rest of this dossier, where collection and
 translation preparation ran through Babel. On the realistic profile (1,500
 files, about 400,000 lines, and 6,000 current messages), the seven-run cold median was
-320.50 ms for fbtee and 83.18 ms for Palamedes, a 3.85x result on the hosted
+347.32 ms for fbtee and 92.18 ms for Palamedes, a 3.77x result on the hosted
 runner the report names. Against the Babel-based 3.0.1 CLI the same lane was
 about a hundred times slower than Palamedes.
 

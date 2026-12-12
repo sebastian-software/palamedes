@@ -152,10 +152,15 @@ async function main() {
     const steadiness = args.validateOnly
       ? null
       : assessSteadiness(
-          results.map((result) => ({
-            label: `${result.profile} ${TOOL_LABELS[result.tool]}`,
-            samplesMs: result.rawSamplesMs,
-          })),
+          results.flatMap((result) => {
+            const label = `${result.profile} ${TOOL_LABELS[result.tool]}`;
+            return [
+              { label: `${label} cold`, samplesMs: result.rawSamplesMs },
+              ...(result.warm
+                ? [{ label: `${label} warm`, samplesMs: result.warm.samplesMs }]
+                : []),
+            ];
+          }),
         );
     const report = {
       schemaVersion: 3,
@@ -993,12 +998,12 @@ function renderMarkdown(report) {
     lines.push("## Steadiness");
     lines.push("");
     lines.push(
-      `Spread is the ${report.steadiness.metric}. A cold lane is steady at ${report.steadiness.thresholdPercent} % or less, and a report is published only when every cold lane is steady.`,
+      `Spread is the ${report.steadiness.metric}. A lane is steady at ${report.steadiness.thresholdPercent} % or less, and a report is published only when every cold and warm lane is steady.`,
     );
     lines.push("");
     lines.push(
       report.steadiness.steady
-        ? "Every cold lane of this run is steady."
+        ? "Every cold and warm lane of this run is steady."
         : `Not steady: ${report.steadiness.unsteady
             .map((lane) => `${lane.label} (${lane.spreadPercent.toFixed(1)} %)`)
             .join(", ")}. Do not publish this run.`,

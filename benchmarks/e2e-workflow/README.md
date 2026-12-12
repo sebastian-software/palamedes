@@ -115,8 +115,8 @@ Hosted runners are shared machines, so a run is only published when its samples
 agree. The spread of a lane is the range of its samples after dropping the
 lowest and highest 15 %, relative to the median; with seven samples that is the
 range of the middle five. A lane is steady at 10 % or less. The job fails when
-any timed lane is not steady, and the reports still land in the run's artifact
-for inspection. Repeat the run, or raise the sample count with `-f runs=15`,
+any timed lane, cold or warm, is not steady, and the reports still land in the
+run's artifact for inspection. Repeat the run, or raise the sample count with `-f runs=15`,
 until it is steady. Do not publish an unsteady run, and do not substitute a
 report from another machine: every number a page compares has to come from the
 same runner in the same run.

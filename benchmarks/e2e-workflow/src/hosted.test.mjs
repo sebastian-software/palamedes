@@ -77,6 +77,10 @@ test("a report names the hosted runner and its workflow run, or the local machin
     "https://github.com/sebastian-software/palamedes/actions/runs/42/attempts/2",
   );
   assert.match(describeMachine(hosted), /^GitHub-hosted ubuntu-24\.04 runner \(/u);
+  assert.match(
+    describeMachine({ ...hosted, cpu: "AMD EPYC 7763 64-Core Processor" }),
+    /\(AMD EPYC 7763, \d+ logical CPUs, /u,
+  );
   const local = machineEnvironment({});
   assert.equal(local.runner, null);
   assert.ok(!describeMachine(local).includes("GitHub-hosted"));
@@ -131,7 +135,6 @@ test("only a steady, clean, hosted run with seven samples is publishable", () =>
   const good = structuredClone(checked);
   good.environment.dirty = false;
   good.environment.runner = { provider: "github-hosted", runUrl: "https://example.invalid/run" };
-  good.steadiness = { steady: true, unsteady: [] };
   assertPublishable(good, "report");
   for (const [mutate, expected] of [
     [
@@ -154,12 +157,16 @@ test("only a steady, clean, hosted run with seven samples is publishable", () =>
     ],
     [
       (report) => {
-        report.steadiness = {
-          steady: false,
-          unsteady: [{ label: "realistic Lingui", spreadPercent: 14.2 }],
-        };
+        // A warm lane that drifts fails the report even when every cold lane agrees.
+        report.profiles[0].results[0].warm.samplesMs = [100, 100, 100, 100, 114.2, 114.2, 114.2];
       },
-      /realistic Lingui 14\.2 %/u,
+      /warm 14\.2 %/u,
+    ],
+    [
+      (report) => {
+        for (const profile of report.profiles) profile.results = [];
+      },
+      /no timed samples/u,
     ],
   ]) {
     const report = structuredClone(good);

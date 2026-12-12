@@ -2,24 +2,24 @@
   "schemaVersion": 1,
   "benchmark": "framework-extract-update-workflows",
   "machineLocal": true,
-  "generatedAt": "2026-12-11T23:20:44.679Z",
+  "generatedAt": "2026-12-12T01:06:45.935Z",
   "environment": {
-    "revision": "7c098b1e7c143c521a7d3e701fd15a4f35fda610",
+    "revision": "c50a066600af2bfb798dc7f7d99d0d1f32755baa",
     "dirty": false,
     "node": "v24.22.3",
     "platform": "linux",
     "arch": "x64",
-    "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
     "cpuCount": 4,
-    "memoryBytes": 16759283712,
+    "memoryBytes": 16760320000,
     "os": "Linux 7.0.0-1020-azure",
     "runner": {
       "provider": "github-hosted",
       "label": "ubuntu-24.04",
       "image": "ubuntu24",
       "imageVersion": "20261129.29.1",
-      "runUrl": "https://github.com/sebastian-software/palamedes/actions/runs/48895014486/attempts/1",
-      "revision": "7c098b1e7c143c521a7d3e701fd15a4f35fda610"
+      "runUrl": "https://github.com/sebastian-software/palamedes/actions/runs/48904382117/attempts/1",
+      "revision": "c50a066600af2bfb798dc7f7d99d0d1f32755baa"
     }
   },
   "options": {
@@ -50,7 +50,7 @@
     "keepTemp": false,
     "strict": false,
     "requireSteady": false,
-    "uiCatalogDir": "/home/runner/work/palamedes/palamedes/target/release/build/palamedes-cli-7452204ebc16165c/out/catalogs"
+    "uiCatalogDir": "/home/runner/work/palamedes/palamedes/target/release/build/palamedes-cli-7fc604029e39db23/out/catalogs"
   },
   "versions": {
     "@lingui/cli": "6.13.0",
@@ -123,18 +123,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 9.762447,
-          "minMs": 9.683664,
-          "maxMs": 9.976011,
-          "medianAbsoluteDeviationMs": 0.048809000000000324,
+          "medianMs": 11.905586,
+          "minMs": 11.646791,
+          "maxMs": 13.306562,
+          "medianAbsoluteDeviationMs": 0.09911699999999968,
           "samplesMs": [
-            9.976011,
-            9.713638,
-            9.683664,
-            9.813843,
-            9.762447,
-            9.758054,
-            9.786202
+            11.832238,
+            13.306562,
+            12.035244,
+            11.646791,
+            11.806469,
+            11.905586,
+            11.991789
           ]
         },
         {
@@ -171,18 +171,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 1443.502653,
-          "minMs": 1420.894274,
-          "maxMs": 1461.239234,
-          "medianAbsoluteDeviationMs": 10.669233000000077,
+          "medianMs": 1551.427838,
+          "minMs": 1544.749698,
+          "maxMs": 1588.078408,
+          "medianAbsoluteDeviationMs": 6.678139999999985,
           "samplesMs": [
-            1443.502653,
-            1439.525856,
-            1443.565648,
-            1461.239234,
-            1454.171886,
-            1420.894274,
-            1425.49395
+            1550.751762,
+            1580.883708,
+            1551.427838,
+            1545.418109,
+            1544.749698,
+            1571.375037,
+            1588.078408
           ]
         },
         {
@@ -219,18 +219,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 539.108181,
-          "minMs": 533.512708,
-          "maxMs": 550.338518,
-          "medianAbsoluteDeviationMs": 2.984564999999975,
+          "medianMs": 575.323137,
+          "minMs": 572.502534,
+          "maxMs": 588.72612,
+          "medianAbsoluteDeviationMs": 2.232399999999984,
           "samplesMs": [
-            550.338518,
-            544.887937,
-            533.512708,
-            536.406244,
-            536.123616,
-            541.265792,
-            539.108181
+            580.388823,
+            576.876782,
+            572.502534,
+            573.090737,
+            575.323137,
+            574.900138,
+            588.72612
           ]
         },
         {
@@ -267,18 +267,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 9.671116,
-          "minMs": 9.449477,
-          "maxMs": 9.956216,
-          "medianAbsoluteDeviationMs": 0.09954600000000013,
+          "medianMs": 11.838117,
+          "minMs": 11.662479,
+          "maxMs": 12.074185,
+          "medianAbsoluteDeviationMs": 0.06858599999999981,
           "samplesMs": [
-            9.449477,
-            9.770662,
-            9.560902,
-            9.727294,
-            9.671116,
-            9.956216,
-            9.641588
+            12.074185,
+            11.967528,
+            11.809034,
+            11.838117,
+            11.769531,
+            11.862697,
+            11.662479
           ]
         },
         {
@@ -315,18 +315,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 1797.063004,
-          "minMs": 1788.517698,
-          "maxMs": 1812.467916,
-          "medianAbsoluteDeviationMs": 5.2298289999998815,
+          "medianMs": 1954.75312,
+          "minMs": 1923.106222,
+          "maxMs": 1967.515798,
+          "medianAbsoluteDeviationMs": 12.762677999999823,
           "samplesMs": [
-            1790.163882,
-            1788.517698,
-            1802.292833,
-            1797.063004,
-            1800.355151,
-            1812.467916,
-            1795.481298
+            1956.173601,
+            1954.75312,
+            1967.515798,
+            1938.036647,
+            1923.106222,
+            1932.250871,
+            1954.788248
           ]
         },
         {
@@ -363,18 +363,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 770.878919,
-          "minMs": 762.783858,
-          "maxMs": 773.640788,
-          "medianAbsoluteDeviationMs": 2.4524860000000217,
+          "medianMs": 849.292899,
+          "minMs": 835.243716,
+          "maxMs": 854.324758,
+          "medianAbsoluteDeviationMs": 5.03185899999994,
           "samplesMs": [
-            773.640788,
-            762.783858,
-            771.9996,
-            770.878919,
-            767.714159,
-            772.827056,
-            768.426433
+            854.324758,
+            849.292899,
+            837.377546,
+            851.391601,
+            850.818175,
+            841.602039,
+            835.243716
           ]
         },
         {
@@ -411,18 +411,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 461.386361,
-          "minMs": 452.16864,
-          "maxMs": 466.517026,
-          "medianAbsoluteDeviationMs": 2.8468959999999583,
+          "medianMs": 506.913044,
+          "minMs": 496.486946,
+          "maxMs": 518.113111,
+          "medianAbsoluteDeviationMs": 6.548246999999947,
           "samplesMs": [
-            464.233257,
-            459.372263,
-            461.386361,
-            452.16864,
-            464.764452,
-            466.517026,
-            460.171985
+            505.064221,
+            498.477382,
+            513.461291,
+            518.113111,
+            496.486946,
+            506.913044,
+            511.436211
           ]
         },
         {
@@ -459,18 +459,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 11.11242,
-          "minMs": 10.983926,
-          "maxMs": 12.730422,
-          "medianAbsoluteDeviationMs": 0.053274000000000044,
+          "medianMs": 13.41326,
+          "minMs": 13.105018,
+          "maxMs": 15.471271,
+          "medianAbsoluteDeviationMs": 0.20911300000000033,
           "samplesMs": [
-            10.983926,
-            11.11242,
-            11.098543,
-            11.165694,
-            11.252699,
-            11.098082,
-            12.730422
+            13.622373,
+            13.105018,
+            13.41326,
+            15.471271,
+            13.573246,
+            13.133553,
+            13.353686
           ]
         },
         {
@@ -507,18 +507,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 960.682385,
-          "minMs": 958.676834,
-          "maxMs": 971.102661,
-          "medianAbsoluteDeviationMs": 2.0055509999999686,
+          "medianMs": 1040.941798,
+          "minMs": 1037.150795,
+          "maxMs": 1065.028466,
+          "medianAbsoluteDeviationMs": 3.791003000000046,
           "samplesMs": [
-            959.339469,
-            960.682385,
-            960.165595,
-            967.109812,
-            971.102661,
-            958.676834,
-            965.259973
+            1037.946321,
+            1049.033064,
+            1040.941798,
+            1065.028466,
+            1040.66289,
+            1037.150795,
+            1045.723042
           ]
         },
         {
@@ -555,18 +555,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 426.859887,
-          "minMs": 420.640951,
-          "maxMs": 433.696177,
-          "medianAbsoluteDeviationMs": 1.6143899999999576,
+          "medianMs": 453.628821,
+          "minMs": 448.74015,
+          "maxMs": 470.910161,
+          "medianAbsoluteDeviationMs": 4.510327999999959,
           "samplesMs": [
-            420.640951,
-            428.474277,
-            433.696177,
-            421.005332,
-            426.775056,
-            427.932501,
-            426.859887
+            458.139149,
+            470.910161,
+            452.217783,
+            458.729517,
+            453.628821,
+            451.041175,
+            448.74015
           ]
         },
         {
@@ -603,18 +603,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 270.838285,
-          "minMs": 265.87471,
-          "maxMs": 274.653223,
-          "medianAbsoluteDeviationMs": 3.275098000000014,
+          "medianMs": 287.830954,
+          "minMs": 282.071269,
+          "maxMs": 291.753413,
+          "medianAbsoluteDeviationMs": 3.7482619999999542,
           "samplesMs": [
-            270.838285,
-            269.493863,
-            274.653223,
-            266.882575,
-            274.113383,
-            271.837419,
-            265.87471
+            291.753413,
+            287.830954,
+            291.579216,
+            287.594988,
+            283.694751,
+            289.937661,
+            282.071269
           ]
         },
         {
@@ -829,18 +829,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 18.369494,
-          "minMs": 18.067057,
-          "maxMs": 18.690749,
-          "medianAbsoluteDeviationMs": 0.16085100000000097,
+          "medianMs": 21.916622,
+          "minMs": 21.426065,
+          "maxMs": 22.67735,
+          "medianAbsoluteDeviationMs": 0.13530899999999946,
           "samplesMs": [
-            18.690749,
-            18.067057,
-            18.48276,
-            18.530345,
-            18.246574,
-            18.369494,
-            18.095282
+            21.426065,
+            22.051931,
+            21.821654,
+            21.910624,
+            22.67735,
+            22.325936,
+            21.916622
           ]
         },
         {
@@ -877,18 +877,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 1983.464726,
-          "minMs": 1956.749976,
-          "maxMs": 2035.81425,
-          "medianAbsoluteDeviationMs": 18.740147999999863,
+          "medianMs": 2130.143345,
+          "minMs": 2101.158688,
+          "maxMs": 2169.956248,
+          "medianAbsoluteDeviationMs": 14.629782999999861,
           "samplesMs": [
-            1983.464726,
-            1974.06031,
-            1997.739255,
-            2031.975078,
-            1964.724578,
-            1956.749976,
-            2035.81425
+            2146.228864,
+            2141.317895,
+            2169.956248,
+            2115.513562,
+            2123.223353,
+            2101.158688,
+            2130.143345
           ]
         },
         {
@@ -925,18 +925,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 912.136728,
-          "minMs": 906.703726,
-          "maxMs": 913.390264,
-          "medianAbsoluteDeviationMs": 0.95054499999992,
+          "medianMs": 951.119825,
+          "minMs": 942.368855,
+          "maxMs": 967.622439,
+          "medianAbsoluteDeviationMs": 5.398763000000031,
           "samplesMs": [
-            912.329096,
-            906.703726,
-            913.390264,
-            911.186183,
-            913.056474,
-            906.857871,
-            912.136728
+            942.368855,
+            946.516398,
+            967.622439,
+            944.542778,
+            954.844,
+            956.518588,
+            951.119825
           ]
         },
         {
@@ -973,18 +973,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 18.496729,
-          "minMs": 17.984732,
-          "maxMs": 19.419029,
-          "medianAbsoluteDeviationMs": 0.2611540000000012,
+          "medianMs": 21.991908,
+          "minMs": 20.929577,
+          "maxMs": 22.548414,
+          "medianAbsoluteDeviationMs": 0.2625250000000001,
           "samplesMs": [
-            18.595869,
-            18.496729,
-            18.460523,
-            18.757883,
-            19.419029,
-            18.089322,
-            17.984732
+            22.254433,
+            22.201873,
+            22.548414,
+            21.687029,
+            21.859935,
+            21.991908,
+            20.929577
           ]
         },
         {
@@ -1021,18 +1021,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 2502.494924,
-          "minMs": 2486.892372,
-          "maxMs": 2510.126593,
-          "medianAbsoluteDeviationMs": 6.982884000000013,
+          "medianMs": 2727.97238,
+          "minMs": 2687.801191,
+          "maxMs": 2770.719377,
+          "medianAbsoluteDeviationMs": 34.377801999999974,
           "samplesMs": [
-            2502.494924,
-            2510.126593,
-            2494.816365,
-            2509.477808,
-            2497.028815,
-            2503.183112,
-            2486.892372
+            2770.719377,
+            2690.841115,
+            2727.97238,
+            2733.676196,
+            2693.594578,
+            2754.60112,
+            2687.801191
           ]
         },
         {
@@ -1069,18 +1069,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 1220.709277,
-          "minMs": 1214.35588,
-          "maxMs": 1235.688197,
-          "medianAbsoluteDeviationMs": 6.338304000000107,
+          "medianMs": 1308.453046,
+          "minMs": 1292.296457,
+          "maxMs": 1309.93895,
+          "medianAbsoluteDeviationMs": 1.4859039999998913,
           "samplesMs": [
-            1220.709277,
-            1220.353309,
-            1227.047581,
-            1235.688197,
-            1215.691199,
-            1228.55914,
-            1214.35588
+            1308.705987,
+            1309.93895,
+            1308.453046,
+            1309.128085,
+            1305.704534,
+            1292.296457,
+            1299.685911
           ]
         },
         {
@@ -1117,18 +1117,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 666.004981,
-          "minMs": 655.824536,
-          "maxMs": 674.582593,
-          "medianAbsoluteDeviationMs": 3.4827940000000126,
+          "medianMs": 702.791903,
+          "minMs": 698.912904,
+          "maxMs": 714.362709,
+          "medianAbsoluteDeviationMs": 3.8789990000000216,
           "samplesMs": [
-            674.582593,
-            669.487775,
-            665.813361,
-            663.055202,
-            655.824536,
-            672.239189,
-            666.004981
+            698.912904,
+            702.791903,
+            702.075223,
+            707.982774,
+            706.682121,
+            714.362709,
+            699.114094
           ]
         },
         {
@@ -1165,18 +1165,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 22.77931,
-          "minMs": 22.418727,
-          "maxMs": 23.59071,
-          "medianAbsoluteDeviationMs": 0.1661129999999993,
+          "medianMs": 27.228171,
+          "minMs": 26.939349,
+          "maxMs": 29.097461,
+          "medianAbsoluteDeviationMs": 0.2888219999999997,
           "samplesMs": [
-            22.418727,
-            23.59071,
-            22.710487,
-            22.613197,
-            22.794809,
-            23.042321,
-            22.77931
+            27.228171,
+            27.110938,
+            27.789528,
+            27.883646,
+            29.097461,
+            26.973389,
+            26.939349
           ]
         },
         {
@@ -1213,18 +1213,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 1288.294299,
-          "minMs": 1274.631004,
-          "maxMs": 1299.742578,
-          "medianAbsoluteDeviationMs": 6.927560000000085,
+          "medianMs": 1382.221399,
+          "minMs": 1371.295457,
+          "maxMs": 1397.354992,
+          "medianAbsoluteDeviationMs": 9.54658900000004,
           "samplesMs": [
-            1288.294299,
-            1286.742865,
-            1299.742578,
-            1276.860906,
-            1295.221859,
-            1274.631004,
-            1292.410276
+            1382.221399,
+            1391.767988,
+            1380.98595,
+            1397.354992,
+            1371.295457,
+            1395.123886,
+            1378.239628
           ]
         },
         {
@@ -1261,18 +1261,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 792.201856,
-          "minMs": 785.55882,
-          "maxMs": 798.240411,
-          "medianAbsoluteDeviationMs": 1.780954999999949,
+          "medianMs": 829.747708,
+          "minMs": 811.561208,
+          "maxMs": 836.116197,
+          "medianAbsoluteDeviationMs": 2.05648599999995,
           "samplesMs": [
-            792.201856,
-            785.55882,
-            786.44096,
-            793.982811,
-            792.540234,
-            798.240411,
-            791.417835
+            836.116197,
+            811.561208,
+            827.691222,
+            833.240983,
+            831.480149,
+            829.323732,
+            829.747708
           ]
         },
         {
@@ -1309,18 +1309,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 450.053354,
-          "minMs": 446.015184,
-          "maxMs": 467.221439,
-          "medianAbsoluteDeviationMs": 2.357686000000001,
+          "medianMs": 472.5858,
+          "minMs": 467.938718,
+          "maxMs": 480.5766,
+          "medianAbsoluteDeviationMs": 3.6450980000000186,
           "samplesMs": [
-            457.769634,
-            450.053354,
-            448.962755,
-            446.015184,
-            447.695668,
-            452.1599,
-            467.221439
+            467.938718,
+            468.416932,
+            480.5766,
+            473.853525,
+            470.720416,
+            476.230898,
+            472.5858
           ]
         },
         {
@@ -1535,18 +1535,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 114.713998,
-          "minMs": 113.052377,
-          "maxMs": 123.129544,
-          "medianAbsoluteDeviationMs": 1.6616209999999967,
+          "medianMs": 121.890991,
+          "minMs": 119.327354,
+          "maxMs": 134.961976,
+          "medianAbsoluteDeviationMs": 1.0554709999999972,
           "samplesMs": [
-            114.713998,
-            123.129544,
-            113.565972,
-            114.119561,
-            113.052377,
-            122.336683,
-            122.532613
+            122.930901,
+            121.715679,
+            121.890991,
+            123.204614,
+            134.961976,
+            119.327354,
+            120.83552
           ]
         },
         {
@@ -1583,18 +1583,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 10318.160705,
-          "minMs": 10223.130242,
-          "maxMs": 10463.172024,
-          "medianAbsoluteDeviationMs": 30.279884999999922,
+          "medianMs": 11167.216802,
+          "minMs": 11017.853885,
+          "maxMs": 11611.483468,
+          "medianAbsoluteDeviationMs": 112.58870800000113,
           "samplesMs": [
-            10463.172024,
-            10318.160705,
-            10223.130242,
-            10238.899218,
-            10348.44059,
-            10330.258107,
-            10293.237709
+            11326.203595,
+            11017.853885,
+            11253.480109,
+            11167.216802,
+            11054.628094,
+            11611.483468,
+            11060.123677
           ]
         },
         {
@@ -1631,18 +1631,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 5464.081494,
-          "minMs": 5419.02961,
-          "maxMs": 5501.871936,
-          "medianAbsoluteDeviationMs": 9.811018000000331,
+          "medianMs": 5773.528467,
+          "minMs": 5725.212941,
+          "maxMs": 5807.222505,
+          "medianAbsoluteDeviationMs": 18.19419300000027,
           "samplesMs": [
-            5483.788866,
-            5501.871936,
-            5419.02961,
-            5464.081494,
-            5454.675024,
-            5473.892512,
-            5454.775478
+            5725.212941,
+            5780.171663,
+            5755.334274,
+            5773.528467,
+            5739.387704,
+            5807.222505,
+            5786.628823
           ]
         },
         {
@@ -1679,18 +1679,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 117.706999,
-          "minMs": 111.742736,
-          "maxMs": 122.144412,
-          "medianAbsoluteDeviationMs": 4.4374130000000065,
+          "medianMs": 121.133999,
+          "minMs": 118.656285,
+          "maxMs": 122.438645,
+          "medianAbsoluteDeviationMs": 1.1054340000000025,
           "samplesMs": [
-            117.706999,
-            112.336669,
-            111.742736,
-            121.230909,
-            120.852063,
-            112.179709,
-            122.144412
+            122.239433,
+            118.656285,
+            121.462814,
+            120.807856,
+            122.438645,
+            121.133999,
+            119.059295
           ]
         },
         {
@@ -1727,18 +1727,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 7820.391103,
-          "minMs": 7772.6537,
-          "maxMs": 7862.736217,
-          "medianAbsoluteDeviationMs": 26.953685999999834,
+          "medianMs": 8243.955114,
+          "minMs": 8143.082648,
+          "maxMs": 8322.156297,
+          "medianAbsoluteDeviationMs": 34.13615899999968,
           "samplesMs": [
-            7820.391103,
-            7806.154611,
-            7772.6537,
-            7837.799643,
-            7793.437417,
-            7854.483091,
-            7862.736217
+            8243.955114,
+            8143.082648,
+            8275.630669,
+            8278.091273,
+            8145.045397,
+            8322.156297,
+            8219.060435
           ]
         },
         {
@@ -1775,18 +1775,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 19487.005235,
-          "minMs": 19381.563599,
-          "maxMs": 19639.609858,
-          "medianAbsoluteDeviationMs": 54.93622400000095,
+          "medianMs": 20626.135612,
+          "minMs": 20453.117178,
+          "maxMs": 21050.925566,
+          "medianAbsoluteDeviationMs": 94.38808900000004,
           "samplesMs": [
-            19639.609858,
-            19564.12382,
-            19381.563599,
-            19441.21257,
-            19541.941459,
-            19487.005235,
-            19476.473046
+            20952.357862,
+            20567.63893,
+            20720.523701,
+            20453.117178,
+            20534.238808,
+            20626.135612,
+            21050.925566
           ]
         },
         {
@@ -1823,18 +1823,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 8052.346299,
-          "minMs": 7990.233376,
-          "maxMs": 8140.393211,
-          "medianAbsoluteDeviationMs": 25.57069700000011,
+          "medianMs": 8388.147605,
+          "minMs": 8078.712912,
+          "maxMs": 8701.136129,
+          "medianAbsoluteDeviationMs": 133.52707700000065,
           "samplesMs": [
-            7990.233376,
-            8085.109699,
-            8140.393211,
-            8051.830884,
-            8077.916996,
-            8038.26207,
-            8052.346299
+            8382.886425,
+            8254.620528,
+            8701.136129,
+            8078.712912,
+            8388.147605,
+            8476.574358,
+            8589.425231
           ]
         },
         {
@@ -1871,18 +1871,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 135.886733,
-          "minMs": 124.216967,
-          "maxMs": 146.813093,
-          "medianAbsoluteDeviationMs": 9.484160999999986,
+          "medianMs": 136.430859,
+          "minMs": 134.609025,
+          "maxMs": 147.110482,
+          "medianAbsoluteDeviationMs": 1.8218339999999955,
           "samplesMs": [
-            135.886733,
-            146.813093,
-            126.402572,
-            137.883264,
-            138.611069,
-            124.216967,
-            126.374124
+            134.846652,
+            135.440385,
+            136.430859,
+            134.609025,
+            147.110482,
+            145.146251,
+            142.02484
           ]
         },
         {
@@ -1919,18 +1919,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 9482.805787,
-          "minMs": 9448.986119,
-          "maxMs": 9549.058696,
-          "medianAbsoluteDeviationMs": 8.653017999999065,
+          "medianMs": 10186.236777,
+          "minMs": 9993.383033,
+          "maxMs": 10743.911963,
+          "medianAbsoluteDeviationMs": 26.783375000000888,
           "samplesMs": [
-            9490.298003,
-            9474.152769,
-            9549.058696,
-            9532.429692,
-            9482.805787,
-            9478.509591,
-            9448.986119
+            10159.453402,
+            10260.535328,
+            9993.383033,
+            10184.029076,
+            10743.911963,
+            10186.236777,
+            10206.374227
           ]
         },
         {
@@ -1967,18 +1967,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 9666.026963,
-          "minMs": 9624.793859,
-          "maxMs": 9729.793328,
-          "medianAbsoluteDeviationMs": 13.13970100000006,
+          "medianMs": 10193.924516,
+          "minMs": 10104.63999,
+          "maxMs": 10270.827195,
+          "medianAbsoluteDeviationMs": 69.38072399999874,
           "samplesMs": [
-            9624.793859,
-            9677.706175,
-            9660.421899,
-            9729.793328,
-            9666.026963,
-            9652.887262,
-            9689.605371
+            10270.827195,
+            10124.543792,
+            10193.924516,
+            10203.293266,
+            10265.327068,
+            10150.40145,
+            10104.63999
           ]
         },
         {
@@ -2015,18 +2015,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 6440.812049,
-          "minMs": 6383.055593,
-          "maxMs": 6554.609191,
-          "medianAbsoluteDeviationMs": 46.341889000000265,
+          "medianMs": 6603.038272,
+          "minMs": 6444.789458,
+          "maxMs": 6786.688488,
+          "medianAbsoluteDeviationMs": 65.7702849999996,
           "samplesMs": [
-            6440.812049,
-            6394.47016,
-            6554.609191,
-            6383.055593,
-            6430.450729,
-            6483.785694,
-            6499.604184
+            6786.688488,
+            6603.038272,
+            6513.209239,
+            6537.267987,
+            6604.199097,
+            6444.789458,
+            6631.495661
           ]
         },
         {

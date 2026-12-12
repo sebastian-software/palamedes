@@ -1,14 +1,16 @@
 # Framework Extraction and Catalog Update Workflows
 
-Generated: 2026-12-11T23:20:44.679Z
-Revision: 7c098b1e7c143c521a7d3e701fd15a4f35fda610
+Generated: 2026-12-12T01:06:45.935Z
+Revision: c50a066600af2bfb798dc7f7d99d0d1f32755baa
 Working tree dirty: false
 Node: v24.22.3
 Platform: linux/x64
-Machine: GitHub-hosted ubuntu-24.04 runner (Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz, 4 logical CPUs, 16 GB)
-Workflow run: https://github.com/sebastian-software/palamedes/actions/runs/48895014486/attempts/1
+Machine: GitHub-hosted ubuntu-24.04 runner (AMD EPYC 7763 64-Core Processor, 4 logical CPUs, 16 GB)
+Workflow run: https://github.com/sebastian-software/palamedes/actions/runs/48904382117/attempts/1
 Warmup: 3
 Samples: 7
+
+Every timed lane is steady: its samples stay within 10 % of the median after dropping the lowest and highest 15 %.
 
 These are machine-local cold CLI workflow measurements. Every sample resets existing catalogs and local tool state. Fixture generation, baseline extraction, correctness checks, and report writing are outside the timer. Source discovery, process startup, parsing, catalog merge and writes are inside. Every measured result passes catalog and translation-preservation checks.
 
@@ -49,9 +51,9 @@ Inventory: 640 current, 624 baseline; 48 changed, 64 new, 48 removed.
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 80 | 66080 | 9.76 ms | 9.68–9.98 ms | 528 |
-| Lingui | extract-update | 80 | 100780 | 1443.50 ms | 1420.89–1461.24 ms | 528 |
-| i18next-cli | extract-update | 80 | 67480 | 539.11 ms | 533.51–550.34 ms | 528 |
+| Palamedes | extract-update | 80 | 66080 | 11.91 ms | 11.65–13.31 ms | 528 |
+| Lingui | extract-update | 80 | 100780 | 1551.43 ms | 1544.75–1588.08 ms | 528 |
+| i18next-cli | extract-update | 80 | 67480 | 575.32 ms | 572.50–588.73 ms | 528 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 450/528 |
 
 Intlayer is excluded from timings: vue-intlayer: en: 688 messages, expected 640; 0 missing, 48 unexpected, 0 duplicates; de: 688 messages, expected 640; 0 missing, 48 unexpected, 0 duplicates; 78 existing translations lost, including "Archive billing overview for {name} 00112-now".
@@ -60,10 +62,10 @@ Intlayer is excluded from timings: vue-intlayer: en: 688 messages, expected 640;
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 80 | 60640 | 9.67 ms | 9.45–9.96 ms | 528 |
-| Lingui | extract-update | 80 | 49670 | 1797.06 ms | 1788.52–1812.47 ms | 528 |
-| i18next-cli | extract-update | 80 | 54840 | 770.88 ms | 762.78–773.64 ms | 528 |
-| Wuchale | extract-update-compile | 80 | 36150 | 461.39 ms | 452.17–466.52 ms | 528 |
+| Palamedes | extract-update | 80 | 60640 | 11.84 ms | 11.66–12.07 ms | 528 |
+| Lingui | extract-update | 80 | 49670 | 1954.75 ms | 1923.11–1967.52 ms | 528 |
+| i18next-cli | extract-update | 80 | 54840 | 849.29 ms | 835.24–854.32 ms | 528 |
+| Wuchale | extract-update-compile | 80 | 36150 | 506.91 ms | 496.49–518.11 ms | 528 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 450/528 |
 
 Intlayer is excluded from timings: svelte-intlayer: en: 688 messages, expected 640; 0 missing, 48 unexpected, 0 duplicates; de: 688 messages, expected 640; 0 missing, 48 unexpected, 0 duplicates; 78 existing translations lost, including "Archive billing overview for {name} 00112-now".
@@ -72,10 +74,10 @@ Intlayer is excluded from timings: svelte-intlayer: en: 688 messages, expected 6
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 80 | 54710 | 11.11 ms | 10.98–12.73 ms | 528 |
-| Lingui | extract-update | 80 | 50620 | 960.68 ms | 958.68–971.10 ms | 528 |
-| i18next-cli | extract-update | 80 | 56110 | 426.86 ms | 420.64–433.70 ms | 528 |
-| Wuchale | extract-update-compile | 80 | 37420 | 270.84 ms | 265.87–274.65 ms | 528 |
+| Palamedes | extract-update | 80 | 54710 | 13.41 ms | 13.11–15.47 ms | 528 |
+| Lingui | extract-update | 80 | 50620 | 1040.94 ms | 1037.15–1065.03 ms | 528 |
+| i18next-cli | extract-update | 80 | 56110 | 453.63 ms | 448.74–470.91 ms | 528 |
+| Wuchale | extract-update-compile | 80 | 37420 | 287.83 ms | 282.07–291.75 ms | 528 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 450/528 |
 
 Intlayer is excluded from timings: solid-intlayer: en: 688 messages, expected 640; 0 missing, 48 unexpected, 0 duplicates; de: 688 messages, expected 640; 0 missing, 48 unexpected, 0 duplicates; 78 existing translations lost, including "Archive billing overview for {name} 00112-now".
@@ -89,9 +91,9 @@ Inventory: 1920 current, 1872 baseline; 144 changed, 192 new, 144 removed.
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 240 | 198001 | 18.37 ms | 18.07–18.69 ms | 1584 |
-| Lingui | extract-update | 240 | 302162 | 1983.46 ms | 1956.75–2035.81 ms | 1584 |
-| i18next-cli | extract-update | 240 | 202321 | 912.14 ms | 906.70–913.39 ms | 1584 |
+| Palamedes | extract-update | 240 | 198001 | 21.92 ms | 21.43–22.68 ms | 1584 |
+| Lingui | extract-update | 240 | 302162 | 2130.14 ms | 2101.16–2169.96 ms | 1584 |
+| i18next-cli | extract-update | 240 | 202321 | 951.12 ms | 942.37–967.62 ms | 1584 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 1344/1584 |
 
 Intlayer is excluded from timings: vue-intlayer: en: 2064 messages, expected 1920; 0 missing, 144 unexpected, 0 duplicates; de: 2064 messages, expected 1920; 0 missing, 144 unexpected, 0 duplicates; 240 existing translations lost, including "Approve billing overview for {name} 00400-now".
@@ -100,10 +102,10 @@ Intlayer is excluded from timings: vue-intlayer: en: 2064 messages, expected 192
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 240 | 181681 | 18.50 ms | 17.98–19.42 ms | 1584 |
-| Lingui | extract-update | 240 | 148921 | 2502.49 ms | 2486.89–2510.13 ms | 1584 |
-| i18next-cli | extract-update | 240 | 164401 | 1220.71 ms | 1214.36–1235.69 ms | 1584 |
-| Wuchale | extract-update-compile | 240 | 108361 | 666.00 ms | 655.82–674.58 ms | 1584 |
+| Palamedes | extract-update | 240 | 181681 | 21.99 ms | 20.93–22.55 ms | 1584 |
+| Lingui | extract-update | 240 | 148921 | 2727.97 ms | 2687.80–2770.72 ms | 1584 |
+| i18next-cli | extract-update | 240 | 164401 | 1308.45 ms | 1292.30–1309.94 ms | 1584 |
+| Wuchale | extract-update-compile | 240 | 108361 | 702.79 ms | 698.91–714.36 ms | 1584 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 1344/1584 |
 
 Intlayer is excluded from timings: svelte-intlayer: en: 2064 messages, expected 1920; 0 missing, 144 unexpected, 0 duplicates; de: 2064 messages, expected 1920; 0 missing, 144 unexpected, 0 duplicates; 240 existing translations lost, including "Approve billing overview for {name} 00400-now".
@@ -112,10 +114,10 @@ Intlayer is excluded from timings: svelte-intlayer: en: 2064 messages, expected 
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 240 | 164051 | 22.78 ms | 22.42–23.59 ms | 1584 |
-| Lingui | extract-update | 240 | 151931 | 1288.29 ms | 1274.63–1299.74 ms | 1584 |
-| i18next-cli | extract-update | 240 | 168371 | 792.20 ms | 785.56–798.24 ms | 1584 |
-| Wuchale | extract-update-compile | 240 | 112331 | 450.05 ms | 446.02–467.22 ms | 1584 |
+| Palamedes | extract-update | 240 | 164051 | 27.23 ms | 26.94–29.10 ms | 1584 |
+| Lingui | extract-update | 240 | 151931 | 1382.22 ms | 1371.30–1397.35 ms | 1584 |
+| i18next-cli | extract-update | 240 | 168371 | 829.75 ms | 811.56–836.12 ms | 1584 |
+| Wuchale | extract-update-compile | 240 | 112331 | 472.59 ms | 467.94–480.58 ms | 1584 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 1344/1584 |
 
 Intlayer is excluded from timings: solid-intlayer: en: 2064 messages, expected 1920; 0 missing, 144 unexpected, 0 duplicates; de: 2064 messages, expected 1920; 0 missing, 144 unexpected, 0 duplicates; 240 existing translations lost, including "Approve billing overview for {name} 00400-now".
@@ -129,9 +131,9 @@ Inventory: 6000 current, 5850 baseline; 450 changed, 600 new, 450 removed.
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 1500 | 11229763 | 114.71 ms | 113.05–123.13 ms | 4950 |
-| Lingui | extract-update | 1500 | 11787696 | 10318.16 ms | 10223.13–10463.17 ms | 4950 |
-| i18next-cli | extract-update | 1500 | 11234563 | 5464.08 ms | 5419.03–5501.87 ms | 4950 |
+| Palamedes | extract-update | 1500 | 11229763 | 121.89 ms | 119.33–134.96 ms | 4950 |
+| Lingui | extract-update | 1500 | 11787696 | 11167.22 ms | 11017.85–11611.48 ms | 4950 |
+| i18next-cli | extract-update | 1500 | 11234563 | 5773.53 ms | 5725.21–5807.22 ms | 4950 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 4215/4950 |
 
 Intlayer is excluded from timings: vue-intlayer: en: 6450 messages, expected 6000; 0 missing, 450 unexpected, 0 duplicates; de: 6450 messages, expected 6000; 0 missing, 450 unexpected, 0 duplicates; 735 existing translations lost, including "Publish portal toolbar for {name} 01100-now".
@@ -140,10 +142,10 @@ Intlayer is excluded from timings: vue-intlayer: en: 6450 messages, expected 600
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 1500 | 11231903 | 117.71 ms | 111.74–122.14 ms | 4950 |
-| Lingui | extract-update | 1500 | 11371793 | 7820.39 ms | 7772.65–7862.74 ms | 4950 |
-| i18next-cli | extract-update | 1500 | 11406593 | 19487.01 ms | 19381.56–19639.61 ms | 4950 |
-| Wuchale | extract-update-compile | 1500 | 11253293 | 8052.35 ms | 7990.23–8140.39 ms | 4950 |
+| Palamedes | extract-update | 1500 | 11231903 | 121.13 ms | 118.66–122.44 ms | 4950 |
+| Lingui | extract-update | 1500 | 11371793 | 8243.96 ms | 8143.08–8322.16 ms | 4950 |
+| i18next-cli | extract-update | 1500 | 11406593 | 20626.14 ms | 20453.12–21050.93 ms | 4950 |
+| Wuchale | extract-update-compile | 1500 | 11253293 | 8388.15 ms | 8078.71–8701.14 ms | 4950 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 4215/4950 |
 
 Intlayer is excluded from timings: svelte-intlayer: en: 6450 messages, expected 6000; 0 missing, 450 unexpected, 0 duplicates; de: 6450 messages, expected 6000; 0 missing, 450 unexpected, 0 duplicates; 735 existing translations lost, including "Publish portal toolbar for {name} 01100-now".
@@ -152,10 +154,10 @@ Intlayer is excluded from timings: svelte-intlayer: en: 6450 messages, expected 
 
 | Tool | Scope | Files | Source bytes | Median | Min–max | Preserved translations |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
-| Palamedes | extract-update | 1500 | 11427683 | 135.89 ms | 124.22–146.81 ms | 4950 |
-| Lingui | extract-update | 1500 | 11391683 | 9482.81 ms | 9448.99–9549.06 ms | 4950 |
-| i18next-cli | extract-update | 1500 | 11432483 | 9666.03 ms | 9624.79–9729.79 ms | 4950 |
-| Wuchale | extract-update-compile | 1500 | 11279183 | 6440.81 ms | 6383.06–6554.61 ms | 4950 |
+| Palamedes | extract-update | 1500 | 11427683 | 136.43 ms | 134.61–147.11 ms | 4950 |
+| Lingui | extract-update | 1500 | 11391683 | 10186.24 ms | 9993.38–10743.91 ms | 4950 |
+| i18next-cli | extract-update | 1500 | 11432483 | 10193.92 ms | 10104.64–10270.83 ms | 4950 |
+| Wuchale | extract-update-compile | 1500 | 11279183 | 6603.04 ms | 6444.79–6786.69 ms | 4950 |
 | Intlayer | catalog validation failed | — | — | excluded | — | 4215/4950 |
 
 Intlayer is excluded from timings: solid-intlayer: en: 6450 messages, expected 6000; 0 missing, 450 unexpected, 0 duplicates; de: 6450 messages, expected 6000; 0 missing, 450 unexpected, 0 duplicates; 735 existing translations lost, including "Publish portal toolbar for {name} 01100-now".

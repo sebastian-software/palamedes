@@ -28,12 +28,17 @@ export function machineEnvironment(env = process.env) {
   };
 }
 
-/* "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz" reads as "Intel Xeon Platinum 8370C". */
+/*
+ * "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz" reads as "Intel Xeon Platinum
+ * 8370C", and "AMD EPYC 7763 64-Core Processor" as "AMD EPYC 7763": the runner
+ * is a four-CPU slice of that chip, so the chip's own core count would mislead.
+ */
 function cpuName(model) {
   return model
     .replaceAll(/\((?:R|TM)\)/giu, "")
     .replace(/\s+CPU\b/u, "")
     .replace(/\s*@.*$/u, "")
+    .replace(/\s+\d+-Core Processor$/u, "")
     .replaceAll(/\s+/gu, " ")
     .trim();
 }
@@ -76,4 +81,24 @@ export function assessSteadiness(lanes, thresholdPercent = STEADY_SPREAD_PERCENT
     steady: unsteady.length === 0,
     unsteady,
   };
+}
+
+/*
+ * Every timed lane of a report: the cold samples of each tool and, where the
+ * suite measures one, the warm samples. Both report shapes list their rows
+ * under `profiles[].results`.
+ */
+export function timedLanes(report) {
+  return report.profiles.flatMap((profile) =>
+    profile.results.flatMap((row) => {
+      const label = [profile.profile, row.framework, row.tool].filter(Boolean).join(" ");
+      const cold = row.rawSamplesMs ?? row.samplesMs;
+      return [
+        ...(cold?.length ? [{ label: `${label} cold`, samplesMs: cold }] : []),
+        ...(row.warm?.samplesMs?.length
+          ? [{ label: `${label} warm`, samplesMs: row.warm.samplesMs }]
+          : []),
+      ];
+    }),
+  );
 }
