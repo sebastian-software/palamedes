@@ -13,8 +13,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cliArtifacts } from "./blacksmith.mjs";
+import { CLI_BUILD_ARGS, cliArtifacts } from "./cargo.mjs";
 import { DEFAULT_SEED, PROFILE_DEFINITIONS, createWorkflowCorpus } from "./corpus.mjs";
+import {
+  assessSteadiness,
+  describeMachine,
+  machineEnvironment,
+  trimmedSpreadPercent,
+} from "./environment.mjs";
 import { runCommand } from "./exec.mjs";
 import { parsePoMsgids } from "./po.mjs";
 
@@ -71,6 +77,8 @@ async function main() {
     platform: process.platform,
     arch: process.arch,
     generatedAt: new Date().toISOString(),
+    ...machineEnvironment(),
+    ...(await readCheckoutState()),
   };
   const toolPaths = await resolveToolPaths(args);
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), "palamedes-e2e-workflow-"));
@@ -120,6 +128,7 @@ async function main() {
           });
           result.warm = {
             medianMs: warmMeasurement.medianMs,
+            spreadPercent: trimmedSpreadPercent(warmMeasurement.samplesMs),
             samplesMs: warmMeasurement.samplesMs,
             touchedFiles: warmMeasurement.touchedFiles,
             palamedesTiming: warmMeasurement.toolTimings.at(-1) ?? null,
@@ -140,8 +149,21 @@ async function main() {
       });
     }
 
+    const steadiness = args.validateOnly
+      ? null
+      : assessSteadiness(
+          results.flatMap((result) => {
+            const label = `${result.profile} ${TOOL_LABELS[result.tool]}`;
+            return [
+              { label: `${label} cold`, samplesMs: result.rawSamplesMs },
+              ...(result.warm
+                ? [{ label: `${label} warm`, samplesMs: result.warm.samplesMs }]
+                : []),
+            ];
+          }),
+        );
     const report = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       benchmark: "palamedes-e2e-extract-update-workflow",
       generatedAt: environment.generatedAt,
       machineLocal: true,
@@ -171,6 +193,7 @@ async function main() {
         },
         palamedesState: PALAMEDES_STATE_SCOPES[args.palamedesState],
       },
+      steadiness,
       profiles,
       results,
       comparisons,
@@ -178,6 +201,14 @@ async function main() {
 
     const outputPaths = await writeOutputs(report, args.outputDir);
     printConsoleSummary(report, outputPaths);
+    if (steadiness && !steadiness.steady) {
+      console.log(
+        `Not steady enough to publish: ${steadiness.unsteady
+          .map((lane) => `${lane.label} ${lane.spreadPercent.toFixed(1)} %`)
+          .join("; ")}`,
+      );
+      if (args.requireSteady) process.exitCode = 1;
+    }
   } finally {
     if (!args.keepTemp) {
       await rm(tempRoot, { recursive: true, force: true });
@@ -202,6 +233,7 @@ export function parseArgs(argv) {
     outputDir: path.resolve(readStringArg(argv, "output-dir", resultsDir)),
     orderOffset: readNumberArg(argv, "order-offset", 0),
     palamedesState: readPalamedesState(argv),
+    requireSteady: argv.includes("--require-steady"),
   };
 }
 
@@ -267,9 +299,9 @@ async function resolveToolPaths(args) {
  * Platform packages ship them next to the executable; a bare `cargo build`
  * leaves them in the build script's OUT_DIR, so a fresh source checkout cannot
  * run target/release/pmds on its own. Without an explicit binary or catalog
- * directory, ask Cargo where both are — the same resolution the framework
- * extension and the Blacksmith runner use. The build is a no-op after the
- * repo-level benchmark script and stays outside every timer.
+ * directory, ask Cargo where both are, as the framework extension does. The
+ * build is a no-op after the repo-level benchmark script and stays outside
+ * every timer.
  */
 async function resolvePalamedesCli(args) {
   const binarySuffix = process.platform === "win32" ? ".exe" : "";
@@ -280,13 +312,12 @@ async function resolvePalamedesCli(args) {
     };
   }
 
-  const built = await runCommand(
-    "cargo",
-    ["build", "--release", "--locked", "-p", "palamedes-cli", "--message-format=json"],
-    { cwd: repoRoot },
-  );
+  const built = await runCommand("cargo", CLI_BUILD_ARGS, { cwd: repoRoot });
   const { binary, catalogDirectory } = cliArtifacts(built.stdout);
-  return { binary, env: { PALAMEDES_UI_CATALOG_DIR: catalogDirectory } };
+  return {
+    binary,
+    env: catalogDirectory ? { PALAMEDES_UI_CATALOG_DIR: catalogDirectory } : {},
+  };
 }
 
 async function assertExecutable(tool, filename) {
@@ -365,6 +396,22 @@ async function readPalamedesReporting(toolPaths) {
   }
 }
 
+/*
+ * The published report names the source it measured. A report from a modified
+ * checkout says so instead of passing for the recorded revision.
+ */
+async function readCheckoutState() {
+  try {
+    const git = async (...args) => (await runCommand("git", args, { cwd: repoRoot })).stdout.trim();
+    return {
+      revision: await git("rev-parse", "HEAD"),
+      dirty: Boolean(await git("status", "--porcelain")),
+    };
+  } catch {
+    return { revision: null, dirty: null };
+  }
+}
+
 async function validateCorpus(corpus, toolPaths) {
   const tools = {};
   for (const tool of TOOL_ORDER) {
@@ -379,7 +426,7 @@ async function validateCorpus(corpus, toolPaths) {
   };
 }
 
-async function validateToolResult(tool, corpus) {
+export async function validateToolResult(tool, corpus) {
   const activeMessagesByTarget = {};
   for (const target of validationTargets(tool)) {
     const activeMessages = await readActiveMessages(tool, corpus.roots[tool], target);
@@ -535,7 +582,7 @@ async function resetCatalogs(rootDir) {
  * left in the workspace would be hit by every run after the first and the
  * reported cold medians would silently become warm ones.
  */
-async function resetWorkspace(rootDir) {
+export async function resetWorkspace(rootDir) {
   await resetCatalogs(rootDir);
   for (const statePath of TOOL_STATE_PATHS) {
     await rm(path.join(rootDir, statePath), { recursive: true, force: true });
@@ -741,6 +788,7 @@ function toResultEntry({ tool, corpus, measurement, versions, args }) {
     warmup: args.warmup,
     runs: args.runs,
     medianMs: measurement.medianMs,
+    spreadPercent: trimmedSpreadPercent(measurement.samplesMs),
     rawSamplesMs: measurement.samplesMs,
     stdoutBytes: Buffer.byteLength(measurement.lastOutcome.stdout),
     stderrBytes: Buffer.byteLength(measurement.lastOutcome.stderr),
@@ -809,33 +857,20 @@ function summarizeCorpus(corpus) {
   };
 }
 
+/*
+ * One current report per benchmark: a full run replaces `latest.*` and nothing
+ * else is kept. Earlier reports live in Git history. A validation-only run has
+ * no timings to publish and writes no file.
+ */
 export async function writeOutputs(report, resultsDir = path.join(benchmarkRoot, "results")) {
+  if (report.validateOnly) return { primaryJson: null, primaryMarkdown: null };
+
   await mkdir(resultsDir, { recursive: true });
-
-  const stamp = report.generatedAt.replaceAll(/[:.]/g, "-");
-  const jsonFilename = path.join(resultsDir, `${stamp}.json`);
-  const markdownFilename = path.join(resultsDir, `${stamp}.md`);
-  const latestJson = path.join(resultsDir, "latest.json");
-  const latestMarkdown = path.join(resultsDir, "latest.md");
-  const json = JSON.stringify(report, null, 2);
-  const markdown = renderMarkdown(report);
-
-  await writeFile(jsonFilename, json, "utf8");
-  await writeFile(markdownFilename, markdown, "utf8");
-
-  if (!report.validateOnly) {
-    await writeFile(latestJson, json, "utf8");
-    await writeFile(latestMarkdown, markdown, "utf8");
-  }
-
-  return {
-    jsonFilename,
-    markdownFilename,
-    latestJson: report.validateOnly ? null : latestJson,
-    latestMarkdown: report.validateOnly ? null : latestMarkdown,
-    primaryJson: report.validateOnly ? jsonFilename : latestJson,
-    primaryMarkdown: report.validateOnly ? markdownFilename : latestMarkdown,
-  };
+  const primaryJson = path.join(resultsDir, "latest.json");
+  const primaryMarkdown = path.join(resultsDir, "latest.md");
+  await writeFile(primaryJson, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  await writeFile(primaryMarkdown, `${renderMarkdown(report)}\n`, "utf8");
+  return { primaryJson, primaryMarkdown };
 }
 
 function renderMarkdown(report) {
@@ -849,6 +884,15 @@ function renderMarkdown(report) {
     `Warmup: ${report.warmup}`,
     `Runs: ${report.runs}`,
     `Machine-local: ${report.machineLocal ? "yes" : "no"}`,
+    ...(report.environment.cpu ? [`Machine: ${describeMachine(report.environment)}`] : []),
+    ...(report.environment.runner?.runUrl
+      ? [`Workflow run: ${report.environment.runner.runUrl}`]
+      : []),
+    ...(report.environment.revision
+      ? [
+          `Revision: ${report.environment.revision}${report.environment.dirty ? " (modified checkout)" : ""}`,
+        ]
+      : []),
     ...(report.environment.palamedesState
       ? [
           `Palamedes reporting state: ${report.environment.palamedesState.mode} (decision: ${report.environment.palamedesState.decision})`,
@@ -901,11 +945,11 @@ function renderMarkdown(report) {
     lines.push("");
     lines.push("### Cold");
     lines.push("");
-    lines.push("| Tool | Median | Samples |");
-    lines.push("| --- | ---: | --- |");
+    lines.push("| Tool | Median | Spread | Samples |");
+    lines.push("| --- | ---: | ---: | --- |");
     for (const result of profile.results) {
       lines.push(
-        `| ${TOOL_LABELS[result.tool]} | ${formatMs(result.medianMs)} | ${result.rawSamplesMs
+        `| ${TOOL_LABELS[result.tool]} | ${formatMs(result.medianMs)} | ${formatSpread(result.rawSamplesMs)} | ${result.rawSamplesMs
           .map(formatMs)
           .join(", ")} |`,
       );
@@ -937,11 +981,11 @@ function renderMarkdown(report) {
         "This lane is **not** a like-for-like speed comparison and is deliberately excluded from the speedup table above. Palamedes reuses an extraction cache here; the other tools re-extract in full because they have no comparable local cache, so their warm and cold numbers are the same by design. Read it as a capability difference, not as a claim that the same work is done faster.",
       );
       lines.push("");
-      lines.push("| Tool | Median | Samples |");
-      lines.push("| --- | ---: | --- |");
+      lines.push("| Tool | Median | Spread | Samples |");
+      lines.push("| --- | ---: | ---: | --- |");
       for (const result of warmResults) {
         lines.push(
-          `| ${TOOL_LABELS[result.tool]} | ${formatMs(result.warm.medianMs)} | ${result.warm.samplesMs
+          `| ${TOOL_LABELS[result.tool]} | ${formatMs(result.warm.medianMs)} | ${formatSpread(result.warm.samplesMs)} | ${result.warm.samplesMs
             .map(formatMs)
             .join(", ")} |`,
         );
@@ -949,10 +993,29 @@ function renderMarkdown(report) {
     }
   }
 
+  if (report.steadiness) {
+    lines.push("");
+    lines.push("## Steadiness");
+    lines.push("");
+    lines.push(
+      `Spread is the ${report.steadiness.metric}. A lane is steady at ${report.steadiness.thresholdPercent} % or less, and a report is published only when every cold and warm lane is steady.`,
+    );
+    lines.push("");
+    lines.push(
+      report.steadiness.steady
+        ? "Every cold and warm lane of this run is steady."
+        : `Not steady: ${report.steadiness.unsteady
+            .map((lane) => `${lane.label} (${lane.spreadPercent.toFixed(1)} %)`)
+            .join(", ")}. Do not publish this run.`,
+    );
+  }
+
   lines.push("");
   lines.push("## Notes");
   lines.push("");
-  lines.push("- These are machine-local CLI workflow timings, not universal cross-machine claims.");
+  lines.push(
+    "- These are timings from one machine, named at the top of this report. They compare the tools with each other on that machine and are not cross-machine claims.",
+  );
   lines.push(
     "- Cold runs clear every tool cache alongside the catalogs. The source corpus is generated once per profile and never changes, so a retained cache would be hit by every run after the first and would silently turn the cold medians into warm ones.",
   );
@@ -974,19 +1037,13 @@ function renderMarkdown(report) {
   lines.push(
     "- Raw samples and Palamedes timing breakdowns are stored in the accompanying JSON output.",
   );
-  if (report.validateOnly) {
-    lines.push(
-      "- Validate-only runs write timestamped outputs but do not replace the latest full benchmark result.",
-    );
-  }
-
   return lines.join("\n");
 }
 
 function printConsoleSummary(report, outputPaths) {
   console.log("# End-to-End Extraction Workflow Benchmark");
   console.log(`Generated: ${report.generatedAt}`);
-  console.log(`Results: ${outputPaths.primaryJson}`);
+  if (outputPaths.primaryJson) console.log(`Results: ${outputPaths.primaryJson}`);
 
   for (const profile of report.profiles) {
     if (profile.results.length === 0) {
@@ -999,6 +1056,10 @@ function printConsoleSummary(report, outputPaths) {
       .join("; ");
     console.log(`- ${profile.profile}: ${results}`);
   }
+}
+
+function formatSpread(samples) {
+  return `${trimmedSpreadPercent(samples).toFixed(1)} %`;
 }
 
 function formatMs(value) {

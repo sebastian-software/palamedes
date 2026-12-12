@@ -67,27 +67,10 @@ test("publication rejects quick/dirty reports and mislabeled broader Wuchale wor
   const quick = structuredClone(report);
   quick.options.runs = 3;
   assert.throws(() => frameworkBenchData(quick, diagnostic), /seven measured samples/u);
+  const unsteady = structuredClone(report);
+  unsteady.steadiness.steady = false;
+  assert.throws(() => frameworkBenchData(unsteady, diagnostic), /steady run/u);
   const scope = structuredClone(report);
   scope.profiles[0].results.find((row) => row.tool === "wuchale").scope = "extract-update";
   assert.throws(() => frameworkBenchData(scope, diagnostic));
-});
-
-test("selected reports preserve the original measurements and receipts", async (t) => {
-  if (!report.selection) return t.skip("The current report is a complete measured run");
-  const original = JSON.parse(
-    await readFile(
-      resolve(root, "benchmarks/e2e-workflow/results/frameworks", report.selection.sourceReport),
-      "utf8",
-    ),
-  );
-  const expected = structuredClone(original);
-  const excluded = new Set(report.selection.excludedTools);
-  expected.options.tools = expected.options.tools.filter((tool) => !excluded.has(tool));
-  delete expected.versions["vue3-gettext"];
-  delete expected.versions.gettext;
-  for (const profile of expected.profiles)
-    profile.results = profile.results.filter((row) => !excluded.has(row.tool));
-  expected.selection = report.selection;
-  assert.deepEqual(report, expected);
-  assert.ok(!JSON.stringify(frameworkBenchData(report, diagnostic)).includes("vue3-gettext"));
 });

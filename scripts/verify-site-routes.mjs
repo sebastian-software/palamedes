@@ -665,17 +665,14 @@ async function checkRoutes(context, label, { expectHydration }) {
     if (!benchmarkCommand) {
       fail("home benchmark: reproducible command missing");
     }
-    const localBenchmark = page.locator("#why-rust [data-local-benchmark]");
-    const localWasOpen = (await localBenchmark.getAttribute("open")) !== null;
-    if (!localWasOpen) await localBenchmark.locator("summary").click();
-    const warmLaneCopy = await localBenchmark
+    const warmLaneCopy = await page
+      .locator("#why-rust [data-benchmark-race]")
       .getByText(/cached re-run after 5 changed source files/u)
       .first()
       .isVisible();
     if (!warmLaneCopy) {
       fail("home benchmark: changed-source-files copy collapsed or missing");
     }
-    if (!localWasOpen) await localBenchmark.locator("summary").click();
     const homeCopy = await page.locator("main").textContent();
     if (/\b(?:beta|preview|experimental)\b/iu.test(homeCopy)) {
       fail(
@@ -871,16 +868,11 @@ async function checkRoutes(context, label, { expectHydration }) {
     if (!statText || !stat) {
       fail("no-JS: proof figures and benchmark factors missing from prerendered HTML");
     }
-    const localRecording = page.locator("#why-rust [data-local-benchmark]");
-    const recordingWasOpen = (await localRecording.getAttribute("open")) !== null;
-    if (!recordingWasOpen) await localRecording.locator("summary").click();
     const ledger = await page
       .getByRole("table", { name: /Extract and catalog update/u })
       .isVisible();
-    if (!recordingWasOpen) await localRecording.locator("summary").click();
-    const referenceLedger = await page.locator("#platform-benchmarks table").isVisible();
-    if (!ledger || !referenceLedger) {
-      fail("no-JS: reference table or native benchmark recording is inaccessible");
+    if (!ledger) {
+      fail("no-JS: the benchmark table is inaccessible");
     }
     const integrationBand = await page
       .getByRole("region", { name: "First-party integrations" })
@@ -960,7 +952,7 @@ async function checkProofStructure(page, label) {
     fail(`proof ${label}: expected one header and three corpus rows`);
   }
   const environmentHeader = await page
-    .getByText(/Node v\d+\.\d+\.\d+ · \S+\/\S+ · median of \d+/u)
+    .getByText(/ runner \(.+\) · Node v\d+\.\d+\.\d+ · median of \d+/u)
     .count();
   if (environmentHeader !== 1) {
     fail(`proof ${label}: BENCH_META environment header missing or duplicated`);

@@ -1,12 +1,15 @@
 # End-to-End Extraction Workflow Benchmark
 
-Generated: 2026-12-11T21:16:36.619Z
-Node: v24.24.0
-Platform: darwin/arm64
+Generated: 2026-12-12T00:55:38.631Z
+Node: v24.22.3
+Platform: linux/x64
 Seed: 20260703
 Warmup: 3
 Runs: 7
 Machine-local: yes
+Machine: GitHub-hosted ubuntu-24.04 runner (AMD EPYC 7763 64-Core Processor, 4 logical CPUs, 16 GB)
+Workflow run: https://github.com/sebastian-software/palamedes/actions/runs/48904382117/attempts/1
+Revision: c50a066600af2bfb798dc7f7d99d0d1f32755baa
 Palamedes reporting state: fresh (decision: undecided)
 
 ## Versions
@@ -38,22 +41,22 @@ Palamedes reporting state: fresh (decision: undecided)
 
 ### Cold
 
-| Tool | Median | Samples |
-| --- | ---: | --- |
-| Palamedes | 15.12 ms | 14.79 ms, 14.89 ms, 15.11 ms, 15.12 ms, 15.37 ms, 15.49 ms, 15.62 ms |
-| Lingui | 563.52 ms | 547.81 ms, 558.87 ms, 559.60 ms, 563.52 ms, 563.55 ms, 564.83 ms, 566.35 ms |
-| React Intl | 91.02 ms | 88.25 ms, 88.50 ms, 89.14 ms, 91.02 ms, 91.30 ms, 91.67 ms, 92.41 ms |
-| fbtee | 142.12 ms | 140.51 ms, 140.92 ms, 142.06 ms, 142.12 ms, 142.96 ms, 143.80 ms, 144.62 ms |
-| i18next-cli | 320.28 ms | 310.93 ms, 314.14 ms, 318.21 ms, 320.28 ms, 320.86 ms, 330.15 ms, 335.44 ms |
-| General Translation | 473.68 ms | 468.74 ms, 468.76 ms, 469.33 ms, 473.68 ms, 475.55 ms, 475.94 ms, 488.95 ms |
+| Tool | Median | Spread | Samples |
+| --- | ---: | ---: | --- |
+| Palamedes | 10.41 ms | 3.4 % | 10.21 ms, 10.32 ms, 10.40 ms, 10.41 ms, 10.50 ms, 10.68 ms, 11.05 ms |
+| Lingui | 1011.72 ms | 1.8 % | 1006.44 ms, 1006.48 ms, 1010.74 ms, 1011.72 ms, 1016.55 ms, 1024.63 ms, 1039.34 ms |
+| React Intl | 97.09 ms | 3.9 % | 93.69 ms, 93.83 ms, 94.60 ms, 97.09 ms, 97.22 ms, 97.61 ms, 98.39 ms |
+| fbtee | 105.28 ms | 1.5 % | 103.56 ms, 104.09 ms, 104.77 ms, 105.28 ms, 105.30 ms, 105.68 ms, 106.44 ms |
+| i18next-cli | 445.49 ms | 2.5 % | 434.40 ms, 436.39 ms, 441.85 ms, 445.49 ms, 445.56 ms, 447.60 ms, 448.41 ms |
+| General Translation | 775.91 ms | 2.5 % | 764.21 ms, 764.93 ms, 770.18 ms, 775.91 ms, 782.66 ms, 784.57 ms, 784.97 ms |
 
 | Comparison | Faster | Speedup |
 | --- | --- | ---: |
-| Palamedes vs Lingui | Palamedes | 37.28x |
-| Palamedes vs React Intl | Palamedes | 6.02x |
-| Palamedes vs fbtee | Palamedes | 9.40x |
-| Palamedes vs i18next-cli | Palamedes | 21.19x |
-| Palamedes vs General Translation | Palamedes | 31.34x |
+| Palamedes vs Lingui | Palamedes | 97.22x |
+| Palamedes vs React Intl | Palamedes | 9.33x |
+| Palamedes vs fbtee | Palamedes | 10.12x |
+| Palamedes vs i18next-cli | Palamedes | 42.81x |
+| Palamedes vs General Translation | Palamedes | 74.56x |
 
 ### Warm
 
@@ -61,14 +64,14 @@ Repeat run after touching 5 source files, with catalogs reset but tool caches ke
 
 This lane is **not** a like-for-like speed comparison and is deliberately excluded from the speedup table above. Palamedes reuses an extraction cache here; the other tools re-extract in full because they have no comparable local cache, so their warm and cold numbers are the same by design. Read it as a capability difference, not as a claim that the same work is done faster.
 
-| Tool | Median | Samples |
-| --- | ---: | --- |
-| Palamedes | 12.51 ms | 12.14 ms, 12.37 ms, 12.50 ms, 12.51 ms, 12.56 ms, 12.64 ms, 12.82 ms |
-| Lingui | 557.41 ms | 554.29 ms, 555.39 ms, 555.68 ms, 557.41 ms, 561.28 ms, 565.18 ms, 575.43 ms |
-| React Intl | 91.49 ms | 86.59 ms, 88.23 ms, 89.58 ms, 91.49 ms, 91.71 ms, 92.72 ms, 94.42 ms |
-| fbtee | 140.67 ms | 137.04 ms, 138.45 ms, 138.46 ms, 140.67 ms, 141.97 ms, 143.09 ms, 144.39 ms |
-| i18next-cli | 317.62 ms | 310.06 ms, 313.90 ms, 314.98 ms, 317.62 ms, 317.92 ms, 324.35 ms, 350.60 ms |
-| General Translation | 500.71 ms | 486.93 ms, 497.76 ms, 498.06 ms, 500.71 ms, 502.95 ms, 504.36 ms, 508.97 ms |
+| Tool | Median | Spread | Samples |
+| --- | ---: | ---: | --- |
+| Palamedes | 9.64 ms | 1.5 % | 9.31 ms, 9.53 ms, 9.59 ms, 9.64 ms, 9.66 ms, 9.68 ms, 10.02 ms |
+| Lingui | 1023.08 ms | 1.5 % | 1007.48 ms, 1016.13 ms, 1017.89 ms, 1023.08 ms, 1026.55 ms, 1031.66 ms, 1035.53 ms |
+| React Intl | 96.90 ms | 2.8 % | 94.54 ms, 94.76 ms, 95.41 ms, 96.90 ms, 97.46 ms, 97.49 ms, 97.78 ms |
+| fbtee | 107.52 ms | 2.6 % | 105.08 ms, 105.11 ms, 105.51 ms, 107.52 ms, 107.84 ms, 107.94 ms, 108.67 ms |
+| i18next-cli | 437.13 ms | 1.6 % | 428.57 ms, 433.68 ms, 436.24 ms, 437.13 ms, 438.06 ms, 440.49 ms, 446.48 ms |
+| General Translation | 776.74 ms | 2.2 % | 765.52 ms, 767.82 ms, 775.66 ms, 776.74 ms, 778.87 ms, 785.23 ms, 786.86 ms |
 
 ## Medium
 
@@ -78,22 +81,22 @@ This lane is **not** a like-for-like speed comparison and is deliberately exclud
 
 ### Cold
 
-| Tool | Median | Samples |
-| --- | ---: | --- |
-| Palamedes | 21.81 ms | 20.25 ms, 21.60 ms, 21.63 ms, 21.81 ms, 21.97 ms, 22.10 ms, 22.39 ms |
-| Lingui | 640.00 ms | 618.39 ms, 636.79 ms, 639.48 ms, 640.00 ms, 641.54 ms, 648.68 ms, 650.49 ms |
-| React Intl | 99.91 ms | 99.38 ms, 99.57 ms, 99.67 ms, 99.91 ms, 100.50 ms, 104.90 ms, 104.98 ms |
-| fbtee | 164.19 ms | 161.36 ms, 161.67 ms, 163.35 ms, 164.19 ms, 164.62 ms, 166.16 ms, 166.99 ms |
-| i18next-cli | 491.36 ms | 463.89 ms, 473.58 ms, 490.27 ms, 491.36 ms, 515.97 ms, 545.46 ms, 639.79 ms |
-| General Translation | 550.49 ms | 544.27 ms, 545.47 ms, 547.20 ms, 550.49 ms, 553.44 ms, 554.64 ms, 557.57 ms |
+| Tool | Median | Spread | Samples |
+| --- | ---: | ---: | --- |
+| Palamedes | 21.21 ms | 6.6 % | 20.15 ms, 20.85 ms, 21.02 ms, 21.21 ms, 21.67 ms, 22.25 ms, 22.57 ms |
+| Lingui | 1358.60 ms | 1.3 % | 1324.91 ms, 1343.51 ms, 1352.11 ms, 1358.60 ms, 1359.99 ms, 1360.81 ms, 1361.21 ms |
+| React Intl | 127.58 ms | 4.2 % | 122.66 ms, 123.12 ms, 126.17 ms, 127.58 ms, 128.18 ms, 128.42 ms, 128.91 ms |
+| fbtee | 143.08 ms | 2.0 % | 141.65 ms, 142.07 ms, 142.74 ms, 143.08 ms, 144.54 ms, 144.93 ms, 148.10 ms |
+| i18next-cli | 748.22 ms | 1.6 % | 737.97 ms, 739.52 ms, 743.17 ms, 748.22 ms, 749.35 ms, 751.85 ms, 752.12 ms |
+| General Translation | 882.87 ms | 1.3 % | 875.16 ms, 875.71 ms, 879.25 ms, 882.87 ms, 885.63 ms, 886.86 ms, 898.77 ms |
 
 | Comparison | Faster | Speedup |
 | --- | --- | ---: |
-| Palamedes vs Lingui | Palamedes | 29.35x |
-| Palamedes vs React Intl | Palamedes | 4.58x |
-| Palamedes vs fbtee | Palamedes | 7.53x |
-| Palamedes vs i18next-cli | Palamedes | 22.53x |
-| Palamedes vs General Translation | Palamedes | 25.25x |
+| Palamedes vs Lingui | Palamedes | 64.04x |
+| Palamedes vs React Intl | Palamedes | 6.01x |
+| Palamedes vs fbtee | Palamedes | 6.74x |
+| Palamedes vs i18next-cli | Palamedes | 35.27x |
+| Palamedes vs General Translation | Palamedes | 41.62x |
 
 ### Warm
 
@@ -101,14 +104,14 @@ Repeat run after touching 5 source files, with catalogs reset but tool caches ke
 
 This lane is **not** a like-for-like speed comparison and is deliberately excluded from the speedup table above. Palamedes reuses an extraction cache here; the other tools re-extract in full because they have no comparable local cache, so their warm and cold numbers are the same by design. Read it as a capability difference, not as a claim that the same work is done faster.
 
-| Tool | Median | Samples |
-| --- | ---: | --- |
-| Palamedes | 16.40 ms | 15.64 ms, 15.86 ms, 16.11 ms, 16.40 ms, 16.56 ms, 16.76 ms, 16.88 ms |
-| Lingui | 641.78 ms | 631.50 ms, 634.73 ms, 635.75 ms, 641.78 ms, 641.87 ms, 642.25 ms, 649.66 ms |
-| React Intl | 98.34 ms | 94.81 ms, 95.56 ms, 95.90 ms, 98.34 ms, 98.94 ms, 100.64 ms, 100.65 ms |
-| fbtee | 164.33 ms | 159.95 ms, 160.66 ms, 161.90 ms, 164.33 ms, 168.35 ms, 169.20 ms, 171.14 ms |
-| i18next-cli | 497.38 ms | 487.04 ms, 493.00 ms, 496.12 ms, 497.38 ms, 499.22 ms, 506.44 ms, 508.48 ms |
-| General Translation | 556.54 ms | 547.64 ms, 548.89 ms, 553.86 ms, 556.54 ms, 556.77 ms, 557.53 ms, 573.08 ms |
+| Tool | Median | Spread | Samples |
+| --- | ---: | ---: | --- |
+| Palamedes | 18.46 ms | 5.8 % | 17.70 ms, 17.89 ms, 18.41 ms, 18.46 ms, 18.55 ms, 18.96 ms, 19.00 ms |
+| Lingui | 1383.28 ms | 1.2 % | 1358.79 ms, 1371.55 ms, 1372.47 ms, 1383.28 ms, 1386.39 ms, 1387.56 ms, 1397.57 ms |
+| React Intl | 126.67 ms | 1.5 % | 125.04 ms, 126.04 ms, 126.35 ms, 126.67 ms, 126.87 ms, 127.88 ms, 132.51 ms |
+| fbtee | 146.64 ms | 5.4 % | 141.89 ms, 142.73 ms, 144.01 ms, 146.64 ms, 147.33 ms, 150.66 ms, 153.32 ms |
+| i18next-cli | 744.31 ms | 1.3 % | 742.25 ms, 742.29 ms, 742.75 ms, 744.31 ms, 744.66 ms, 752.31 ms, 755.48 ms |
+| General Translation | 876.65 ms | 0.3 % | 874.58 ms, 875.97 ms, 876.05 ms, 876.65 ms, 877.76 ms, 878.61 ms, 901.24 ms |
 
 ## Realistic
 
@@ -118,22 +121,22 @@ This lane is **not** a like-for-like speed comparison and is deliberately exclud
 
 ### Cold
 
-| Tool | Median | Samples |
-| --- | ---: | --- |
-| Palamedes | 69.69 ms | 67.14 ms, 67.37 ms, 67.39 ms, 69.69 ms, 70.24 ms, 71.23 ms, 79.78 ms |
-| Lingui | 2116.63 ms | 2075.67 ms, 2077.79 ms, 2085.56 ms, 2116.63 ms, 2124.53 ms, 2126.80 ms, 2144.97 ms |
-| React Intl | 192.73 ms | 188.08 ms, 189.97 ms, 191.41 ms, 192.73 ms, 192.75 ms, 194.46 ms, 195.63 ms |
-| fbtee | 287.29 ms | 284.38 ms, 286.75 ms, 286.81 ms, 287.29 ms, 287.90 ms, 289.92 ms, 290.76 ms |
-| i18next-cli | 5553.26 ms | 5462.62 ms, 5467.81 ms, 5506.62 ms, 5553.26 ms, 5578.42 ms, 5783.32 ms, 6078.27 ms |
-| General Translation | 3485.59 ms | 3366.18 ms, 3403.52 ms, 3419.46 ms, 3485.59 ms, 3503.33 ms, 3569.51 ms, 3675.34 ms |
+| Tool | Median | Spread | Samples |
+| --- | ---: | ---: | --- |
+| Palamedes | 92.18 ms | 9.6 % | 90.99 ms, 91.15 ms, 92.00 ms, 92.18 ms, 96.43 ms, 100.00 ms, 111.43 ms |
+| Lingui | 8566.80 ms | 2.8 % | 8445.84 ms, 8473.90 ms, 8489.53 ms, 8566.80 ms, 8666.73 ms, 8717.32 ms, 8762.99 ms |
+| React Intl | 372.94 ms | 0.9 % | 368.40 ms, 371.89 ms, 372.60 ms, 372.94 ms, 375.12 ms, 375.30 ms, 376.48 ms |
+| fbtee | 347.32 ms | 1.5 % | 341.36 ms, 343.68 ms, 346.14 ms, 347.32 ms, 347.48 ms, 348.86 ms, 350.29 ms |
+| i18next-cli | 8192.51 ms | 0.7 % | 8175.40 ms, 8189.50 ms, 8189.65 ms, 8192.51 ms, 8232.04 ms, 8247.97 ms, 8258.57 ms |
+| General Translation | 6165.40 ms | 1.3 % | 6120.65 ms, 6127.90 ms, 6142.77 ms, 6165.40 ms, 6192.37 ms, 6208.90 ms, 6242.90 ms |
 
 | Comparison | Faster | Speedup |
 | --- | --- | ---: |
-| Palamedes vs Lingui | Palamedes | 30.37x |
-| Palamedes vs React Intl | Palamedes | 2.77x |
-| Palamedes vs fbtee | Palamedes | 4.12x |
-| Palamedes vs i18next-cli | Palamedes | 79.69x |
-| Palamedes vs General Translation | Palamedes | 50.02x |
+| Palamedes vs Lingui | Palamedes | 92.94x |
+| Palamedes vs React Intl | Palamedes | 4.05x |
+| Palamedes vs fbtee | Palamedes | 3.77x |
+| Palamedes vs i18next-cli | Palamedes | 88.88x |
+| Palamedes vs General Translation | Palamedes | 66.89x |
 
 ### Warm
 
@@ -141,18 +144,24 @@ Repeat run after touching 5 source files, with catalogs reset but tool caches ke
 
 This lane is **not** a like-for-like speed comparison and is deliberately excluded from the speedup table above. Palamedes reuses an extraction cache here; the other tools re-extract in full because they have no comparable local cache, so their warm and cold numbers are the same by design. Read it as a capability difference, not as a claim that the same work is done faster.
 
-| Tool | Median | Samples |
-| --- | ---: | --- |
-| Palamedes | 35.62 ms | 34.23 ms, 34.57 ms, 35.09 ms, 35.62 ms, 36.06 ms, 36.20 ms, 36.82 ms |
-| Lingui | 2133.75 ms | 2098.96 ms, 2124.08 ms, 2132.84 ms, 2133.75 ms, 2140.26 ms, 2149.93 ms, 2160.19 ms |
-| React Intl | 188.82 ms | 185.37 ms, 185.63 ms, 187.58 ms, 188.82 ms, 190.09 ms, 190.73 ms, 190.92 ms |
-| fbtee | 295.98 ms | 290.14 ms, 294.11 ms, 295.50 ms, 295.98 ms, 297.67 ms, 299.36 ms, 299.65 ms |
-| i18next-cli | 5517.93 ms | 5441.31 ms, 5462.71 ms, 5483.28 ms, 5517.93 ms, 5555.82 ms, 5670.20 ms, 5832.44 ms |
-| General Translation | 3806.47 ms | 3727.20 ms, 3749.05 ms, 3763.53 ms, 3806.47 ms, 3878.41 ms, 3972.55 ms, 4005.04 ms |
+| Tool | Median | Spread | Samples |
+| --- | ---: | ---: | --- |
+| Palamedes | 52.77 ms | 2.5 % | 52.21 ms, 52.70 ms, 52.75 ms, 52.77 ms, 53.44 ms, 54.00 ms, 54.32 ms |
+| Lingui | 8739.01 ms | 1.3 % | 8503.86 ms, 8639.19 ms, 8659.18 ms, 8739.01 ms, 8754.87 ms, 8755.82 ms, 8775.40 ms |
+| React Intl | 376.90 ms | 1.1 % | 374.36 ms, 376.47 ms, 376.75 ms, 376.90 ms, 379.19 ms, 380.44 ms, 381.31 ms |
+| fbtee | 346.68 ms | 1.1 % | 342.30 ms, 345.47 ms, 345.52 ms, 346.68 ms, 348.77 ms, 349.12 ms, 350.73 ms |
+| i18next-cli | 8170.46 ms | 1.2 % | 8118.75 ms, 8137.41 ms, 8160.42 ms, 8170.46 ms, 8221.63 ms, 8239.43 ms, 8280.93 ms |
+| General Translation | 6153.98 ms | 2.6 % | 6027.64 ms, 6037.37 ms, 6115.05 ms, 6153.98 ms, 6182.00 ms, 6194.77 ms, 6562.89 ms |
+
+## Steadiness
+
+Spread is the range of the samples after dropping the lowest and highest 15 %, relative to the median. A cold lane is steady at 10 % or less, and a report is published only when every cold lane is steady.
+
+Every cold lane of this run is steady.
 
 ## Notes
 
-- These are machine-local CLI workflow timings, not universal cross-machine claims.
+- These are timings from one machine, named at the top of this report. They compare the tools with each other on that machine and are not cross-machine claims.
 - Cold runs clear every tool cache alongside the catalogs. The source corpus is generated once per profile and never changes, so a retained cache would be hit by every run after the first and would silently turn the cold medians into warm ones.
 - The i18next-cli corpus uses natural-language keys so semantic comparison can normalize active messages; key-based application architectures may have different catalog shapes.
 - **React Intl covers less work than every other lane.** `formatjs extract` writes one aggregated extracted-message JSON artifact and never reads or merges a locale catalog, so its median is not comparable to the catalog-update medians around it and must not be read as one.
