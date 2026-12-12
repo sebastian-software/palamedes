@@ -71,6 +71,13 @@ invocation, persisted before command execution. Rebuilds and Ctrl-C do not add
 another count. A process killed before that local write, or a state/queue
 failure, can still lose a count. Plugin names and arguments are never categories.
 
+The local write is one line appended to a private count log, without waiting
+for the disk. The shared client folds that log into its synced state with the
+next settings change, batch, or delivery, and at the latest with the 65th
+logged count. A power loss or system crash can lose the counts logged since
+then. Consent, identity, and deletion credentials are still written with a
+sync, and withdrawing, disabling, or deleting voids logged counts as well.
+
 Reports contain UTC day, exact tool version, category, count, consent revision,
 local/CI context, and a tool/profile-scoped installation identity. Registration
 also declares consent time. UUID installation/batch IDs contain creation time.
@@ -83,8 +90,12 @@ otherwise extraction/lint/audit/report discovery starts at the invocation
 directory. File-oriented catalog operations without `--config` and external
 plugins use unknown project context rather than guessing from their arguments.
 Missing, ambiguous,
-unsupported, or failed lookup yields unknown project context. A bounded local
-Git-config read runs with no includes, hooks, URL rewrites, or network access.
+unsupported, or failed lookup yields unknown project context. On macOS and
+Linux the shared client reads the checkout's own Git configuration files
+directly, without starting Git: no includes, hooks, URL rewrites, or network
+access, and only files owned by the current user. On Windows it runs a bounded
+local `git config` under the same restrictions. The package.json fallback
+looks from the project directory up to the checkout root.
 
 The shared normalization produces SHA-256 of the normalized repository URL.
 Equivalent clones/developers share one project hash, including across our

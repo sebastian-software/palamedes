@@ -2,38 +2,23 @@
 
 use crate::error::CliError;
 use crate::update_check::{RELEASE_NETWORK_ENABLED, SERVICE_ORIGIN};
+use app_tracking::cli::CliClient;
 use app_tracking::project::{Origin, RepositoryContext};
-use app_tracking::telemetry::{CONSENT_REVISION, Client, Control, Invocation, Policy};
+use app_tracking::telemetry::{CONSENT_REVISION, Client, Control, Policy};
 use clap::{Args, Subcommand};
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
 
 const DISCLOSURE: &str = include_str!("../telemetry-notice.txt");
 
 /// Handle the shared worker before locale setup, CLI parsing, project lookup,
 /// update checks, or command counting. Worker failures never print user output.
+/// The shared client applies the saved reporting opt-out before it sends.
 pub fn worker_entry() -> Option<u8> {
-    let mut args = std::env::args_os().skip(1);
-    if args.next().as_deref()
-        != Some(std::ffi::OsStr::new(
-            app_tracking::telemetry::BACKGROUND_WORKER_ARGUMENT,
-        ))
-    {
-        return None;
-    }
-    let token = args.next().and_then(|value| value.into_string().ok());
-    let success = token
-        .filter(|_| args.next().is_none())
-        .is_some_and(|token| {
-            configured(false).is_some_and(|(client, mut policy)| {
-                policy.host_disabled |= crate::usage_settings::reporting_status(false)
-                    .is_none_or(|status| status.disabled);
-                client.run_background_worker(&policy, &token).is_ok()
-            })
-        });
-    Some(u8::from(!success))
+    let outcome = app_tracking::cli::handle_legacy_worker(std::env::args_os().skip(1), || {
+        invocation_client(false).ok_or(app_tracking::client::Error::State)
+    })?;
+    Some(u8::from(outcome.is_err()))
 }
 
 #[derive(Debug, Args)]
@@ -256,34 +241,34 @@ pub fn execute(options: &Options, offline: bool) -> Result<u8, CliError> {
     Ok(0)
 }
 
+/// Both streams of one invocation behind the shared client's single choice.
+fn invocation_client(offline: bool) -> Option<CliClient> {
+    let (legacy, _) = configured(offline)?;
+    let reporting = crate::usage_settings::configured(offline).ok()?;
+    Some(CliClient::new(reporting).with_legacy_stream(legacy))
+}
+
 pub fn record(
     category: &'static str,
     offline: bool,
     context: impl FnOnce() -> RepositoryContext + Send + 'static,
 ) {
-    let usage = crate::usage_settings::reporting_status(offline);
-    if usage
-        .as_ref()
-        .is_some_and(|status| status.collect_opt_in || status.deletion_pending)
-    {
-        crate::usage_settings::record(category, offline, context);
-        return;
-    }
-    let Some((client, mut policy)) = configured(offline) else {
+    let Some((legacy, _)) = configured(offline) else {
         return;
     };
-    policy.host_disabled |= usage.is_none_or(|status| status.disabled);
-    // Advisory failures never change command output or exit status. All project
-    // discovery stays inside the closure, after effective collection consent.
-    let _ = client.run_in_background(
-        &policy,
-        Some(Invocation {
-            command: category,
-            tool_version: env!("CARGO_PKG_VERSION"),
-        }),
-        context,
-        false,
+    let Ok(reporting) = crate::usage_settings::configured(offline) else {
+        return;
+    };
+    // All project discovery stays inside the closure, after effective
+    // collection consent. The shared client counts in exactly one stream.
+    let mut invocation =
+        CliClient::new(reporting.with_project_context(context)).with_legacy_stream(legacy);
+    // Advisory failures never change command output or exit status.
+    let _ = invocation.record_invocation(
+        "cli.invocation",
+        [("command".into(), category.into())].into(),
     );
+    let _ = invocation.complete();
 }
 
 pub(crate) fn unknown_context() -> RepositoryContext {
@@ -300,129 +285,13 @@ fn project_directory(explicit_config: Option<&Path>) -> Option<PathBuf> {
 }
 
 pub(crate) fn version_request_origin(explicit_config: Option<&Path>) -> Origin {
-    project_directory(explicit_config).map_or(Origin::Unavailable, |cwd| git_origin(&cwd))
+    project_directory(explicit_config).map_or(Origin::Unavailable, |cwd| {
+        app_tracking::project::git_origin_from_dir(&cwd)
+    })
 }
 
 pub(crate) fn project_context(explicit_config: Option<&Path>) -> RepositoryContext {
-    let Some(cwd) = project_directory(explicit_config) else {
-        return unknown_context();
-    };
-    let origin = git_origin(&cwd);
-    let package_json = if matches!(origin, Origin::Absent) {
-        cwd.ancestors()
-            .find_map(|path| {
-                let path = path.join("package.json");
-                if !path.exists() {
-                    return None;
-                }
-                Some(read_bounded(&path, 1_048_576))
-            })
-            .flatten()
-    } else {
-        None
-    };
-    RepositoryContext {
-        origin,
-        package_json,
-    }
-}
-fn read_bounded(path: &Path, max: u64) -> Option<String> {
-    let metadata = std::fs::symlink_metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > max {
-        return None;
-    }
-    let mut options = std::fs::OpenOptions::new();
-    options.read(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        // A concurrently replaced package file must not block on a FIFO or
-        // follow a foreign symlink while preparing advisory telemetry.
-        options.custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW);
-    }
-    let file = options.open(path).ok()?;
-    if !file.metadata().ok()?.is_file() {
-        return None;
-    }
-    let mut value = String::new();
-    file.take(max + 1).read_to_string(&mut value).ok()?;
-    (value.len() as u64 <= max).then_some(value)
-}
-
-fn git_origin(cwd: &Path) -> Origin {
-    let mut checkout = false;
-    for path in cwd.ancestors() {
-        match path.join(".git").try_exists() {
-            Ok(true) => {
-                checkout = true;
-                break;
-            }
-            Ok(false) => {}
-            Err(_) => return Origin::Unavailable,
-        }
-    }
-    if !checkout {
-        return Origin::Absent;
-    }
-    // Raw local configuration only: no includes, URL rewrites, hooks, or network.
-    let mut command = Command::new("git");
-    command
-        .args([
-            "config",
-            "--local",
-            "--no-includes",
-            "--null",
-            "--get-all",
-            "remote.origin.url",
-        ])
-        .current_dir(cwd)
-        .env_clear()
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    for name in ["PATH", "SystemRoot"] {
-        if let Some(value) = std::env::var_os(name) {
-            command.env(name, value);
-        }
-    }
-    let Ok(mut child) = command.spawn() else {
-        return Origin::Unavailable;
-    };
-    let start = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if start.elapsed() < Duration::from_millis(200) => {
-                std::thread::sleep(Duration::from_millis(1))
-            }
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Origin::Unavailable;
-            }
-        }
-    };
-    if status.code() == Some(1) {
-        return Origin::Absent;
-    }
-    if !status.success() {
-        return Origin::Unavailable;
-    }
-    let Some(stdout) = child.stdout.take() else {
-        return Origin::Unavailable;
-    };
-    let mut bytes = Vec::new();
-    if stdout.take(8193).read_to_end(&mut bytes).is_err() || bytes.len() > 8192 {
-        return Origin::Unavailable;
-    }
-    let Ok(text) = String::from_utf8(bytes) else {
-        return Origin::Unavailable;
-    };
-    let Some(value) = text.strip_suffix('\0') else {
-        return Origin::Unavailable;
-    };
-    if value.contains('\0') || value.is_empty() {
-        return Origin::Unavailable;
-    }
-    Origin::Present(value.to_owned())
+    project_directory(explicit_config).map_or_else(unknown_context, |cwd| {
+        app_tracking::project::discover_repository_context(&cwd)
+    })
 }

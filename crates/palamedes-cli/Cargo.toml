@@ -25,7 +25,10 @@ name = "pmds"
 path = "src/main.rs"
 
 [dependencies]
-app-tracking = "=0.10.0"
+# TEMPORARY, draft only: the unreleased app-tracking branch that combines
+# sebastian-software/app-tracking#218, #219, and #220. Replace this with the
+# exact version pin of the release that contains them before merging.
+app-tracking = { git = "https://github.com/sebastian-software/app-tracking", rev = "6865a8672e263004325387d20d952506722d30cf" }
 palamedes-build = { version = "2.4.0", path = "../palamedes-build" }
 palamedes-i18n = { version = "2.4.0", path = "../palamedes-i18n" }
 clap = { version = "4.6.6", features = ["derive"] }
