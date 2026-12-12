@@ -3,20 +3,22 @@
 These examples are the strongest visible proof that Palamedes is more than a
 single-framework integration.
 
-They prove the current Palamedes story across six server-capable framework
-families and four locale strategies while preserving the same underlying
-runtime and identity model. A focused Vite example separately proves the
-first-class MDX build pipeline.
+They prove the current Palamedes story across eight server-capable framework
+families, two browser-rendered ones, and four locale strategies while
+preserving the same underlying runtime and identity model. A focused Vite
+example separately proves the first-class MDX build pipeline.
 
 The matrix is a verification surface, not an assumption that one application
-uses all six frameworks. Each example is independently useful as a reference
-for its own host and locale strategy.
+uses all of these frameworks. Each example is independently useful as a
+reference for its own host and locale strategy.
 
-`examples/` holds 26 apps: the 25 of the verification matrix defined in
+`examples/` holds 30 apps: the 25 of the verification matrix defined in
 [`scripts/example-matrix.mjs`](../scripts/example-matrix.mjs) — 24 server
-framework/locale-strategy combinations plus the Vite MDX proof — and the
+framework/locale-strategy combinations plus the Vite MDX proof —, the 4
+single-build demos for Vue, Nuxt, Svelte, and SvelteKit defined in
+[`scripts/component-demos.mjs`](../scripts/component-demos.mjs), and the
 focused Node backend fixture described below, which is verified on its own.
-Every count on this page is derived from that file and enforced by
+Every count on this page is derived from those files and enforced by
 `pnpm check:example-matrix`.
 
 The matrix is intended to be run locally and validated in CI — that remains the
@@ -40,7 +42,7 @@ example needs local setup notes that do not belong in the shared matrix guide.
 
 ## What This Matrix Proves
 
-- one i18n mental model across Next.js, TanStack Start, Solid, Waku, React Router, and full-stack Remix v3
+- one i18n mental model across Next.js, TanStack Start, Solid, Waku, React Router, full-stack Remix v3, Vue, Nuxt, Svelte, and SvelteKit
 - one runtime story with request-local server i18n plus client interaction
 - one message identity story through source-string-first `.po` workflows
 - one proof surface with browser verification, screenshots, and SSR checks
@@ -79,6 +81,27 @@ plain `node` type stripping and as plain `tsc` output.
 pnpm test:node-backend
 ```
 
+## Single-Build Component Demos
+
+[examples/vue](./vue), [examples/nuxt](./nuxt), [examples/svelte](./svelte),
+and [examples/sveltekit](./sveltekit) each run the shared booking demo from one
+build. `PALAMEDES_DEMO_STRATEGY` selects the cookie, route, subdomain, or TLD
+strategy at start, so the hosted matrix runs every build four times. Vue and
+Svelte render in the browser; Nuxt and SvelteKit render on the server through
+`@palamedes/nuxt` and `@palamedes/sveltekit`.
+
+They are pnpm workspaces of their own, excluded from the main workspace,
+because `vue-tsc` and `svelte-check` need TypeScript 6. After `pnpm build`:
+
+```bash
+pnpm --dir examples/nuxt install --frozen-lockfile
+pnpm --dir examples/nuxt test
+node scripts/build-component-demos.mjs
+node scripts/verify-component-demos.mjs --local
+```
+
+Each directory's README lists what its browser suite verifies.
+
 ## Live Reference URLs
 
 The canonical framework-by-strategy URL matrix, reachability notes, and hosting
@@ -86,9 +109,9 @@ ownership live in [Demo Deployments](../docs/demo-deployments.md). It is the
 source of truth for public URLs because DNS and deployment state can change
 without changing the local example contracts.
 
-All six server framework families have live cookie, route, subdomain, and TLD demos.
-The Vue, Nuxt, Svelte, and SvelteKit demo applications live under
-[`proof/`](../proof) and run the same four strategies from one build each.
+All ten framework families have live cookie, route, subdomain, and TLD demos:
+six with one app per strategy, and Vue, Nuxt, Svelte, and SvelteKit with one
+app each that serves all four.
 [Vite MDX](https://vite-mdx.examples.palamedes.dev) is also live.
 
 Try a cookie demo such as

@@ -63,11 +63,12 @@ const HOSTED_FRAMEWORKS = new Set([
   "svelte",
   "sveltekit",
 ]);
+// One application per framework serves all four strategies.
 const COMPONENT_SOURCES: Partial<Record<string, string>> = {
-  vue: "proof/vue-vite",
-  nuxt: "proof/nuxt-ssr",
-  svelte: "proof/svelte-vite",
-  sveltekit: "proof/sveltekit-ssr",
+  vue: "examples/vue",
+  nuxt: "examples/nuxt",
+  svelte: "examples/svelte",
+  sveltekit: "examples/sveltekit",
 };
 function sourceHref(framework: string, strategy: StrategySlug) {
   return repoHref(COMPONENT_SOURCES[framework] ?? `examples/${framework}-${strategy}`, "tree");

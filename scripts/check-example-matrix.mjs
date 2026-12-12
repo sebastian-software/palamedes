@@ -19,12 +19,14 @@ import { COMPONENT_FRAMEWORKS, CONTAINER_EXAMPLES } from "./component-demos.mjs"
 
 const CONTAINER_COUNT = CONTAINER_EXAMPLES.length;
 const MATRIX_COUNT = EXAMPLE_MATRIX.length;
-const EXAMPLE_COUNT = MATRIX_COUNT + FOCUSED_EXAMPLES.length;
+const COMPONENT_DEMO_DIRECTORIES = COMPONENT_FRAMEWORKS.map(({ framework }) => framework);
+const EXAMPLE_COUNT = MATRIX_COUNT + COMPONENT_DEMO_DIRECTORIES.length + FOCUSED_EXAMPLES.length;
 const BROWSER_COUNT = selectBrowserExamples({}).length;
 
 /*
- * `examples/` also holds focused fixtures outside the verification matrix.
- * Those fixtures have their own verifiers. Prose that names
+ * `examples/` also holds the single-build component-framework demos and
+ * focused fixtures outside the verification matrix. Both have their own
+ * verifiers. Prose that names
  * a bare "25 examples" therefore reads as wrong against a directory listing,
  * which is exactly how the counts went stale (#1155). Every count-bearing
  * sentence below is generated from the matrix, so adding an example fails this
@@ -37,6 +39,7 @@ const DOCUMENTED_COUNTS = [
     [
       `all ${MATRIX_COUNT} matrix examples`,
       `\`examples/\` holds ${EXAMPLE_COUNT} apps`,
+      `the ${COMPONENT_DEMO_DIRECTORIES.length} single-build demos`,
       `the ${MATRIX_COUNT} of the verification matrix`,
       `outside the ${MATRIX_COUNT}-app locale-strategy matrix`,
       `complete ${MATRIX_COUNT}-example matrix`,
@@ -68,13 +71,21 @@ function normalizeProse(text) {
  * the repository can produce.
  */
 export function assertExampleDirectories(directories) {
-  const expected = new Set([...EXAMPLE_MATRIX.map((example) => example.id), ...FOCUSED_EXAMPLES]);
+  const expected = new Set([
+    ...EXAMPLE_MATRIX.map((example) => example.id),
+    ...COMPONENT_DEMO_DIRECTORIES,
+    ...FOCUSED_EXAMPLES,
+  ]);
   assert.deepEqual(
     [...directories].sort(),
     [...expected].sort(),
-    "examples/ must contain exactly the matrix examples plus the focused fixtures",
+    "examples/ must contain exactly the matrix examples, the component demos, and the focused fixtures",
   );
-  assert.equal(expected.size, EXAMPLE_COUNT, "matrix ids and focused fixture ids must not overlap");
+  assert.equal(
+    expected.size,
+    EXAMPLE_COUNT,
+    "matrix ids, component demo ids, and focused fixture ids must not overlap",
+  );
 }
 
 export function assertDocumentedCounts(read) {
@@ -146,5 +157,6 @@ if (
 console.log(
   `Example matrix verified: ${MATRIX_COUNT} smoke examples; ${BROWSER_COUNT} browser examples; ` +
     `${SERVER_FRAMEWORKS.length} server families × ${LOCALE_STRATEGIES.length} strategies + Vite MDX; ` +
-    `${EXAMPLE_COUNT} directories including ${FOCUSED_EXAMPLES.length} focused fixtures.`,
+    `${EXAMPLE_COUNT} directories including ${COMPONENT_DEMO_DIRECTORIES.length} single-build demos and ` +
+    `${FOCUSED_EXAMPLES.length} focused fixtures.`,
 );

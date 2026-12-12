@@ -2,11 +2,13 @@ import path from "node:path";
 import { EXAMPLE_MATRIX, ROOT } from "./example-matrix.mjs";
 
 export const COMPONENT_FRAMEWORKS = [
-  { proof: "vue-vite", framework: "vue", basePort: 4090, rendering: "client" },
-  { proof: "nuxt-ssr", framework: "nuxt", basePort: 4100, rendering: "ssr" },
-  { proof: "svelte-vite", framework: "svelte", basePort: 4110, rendering: "client" },
-  { proof: "sveltekit-ssr", framework: "sveltekit", basePort: 4120, rendering: "ssr" },
-].map((family) => ({ ...family, cwd: path.join(ROOT, "proof", family.proof) }));
+  { framework: "vue", basePort: 4090, rendering: "client" },
+  { framework: "nuxt", basePort: 4100, rendering: "ssr" },
+  { framework: "svelte", basePort: 4110, rendering: "client" },
+  { framework: "sveltekit", basePort: 4120, rendering: "ssr" },
+  // One application per framework under examples/<framework>. Each builds
+  // once and runs as four instances, one per locale strategy.
+].map((family) => ({ ...family, cwd: path.join(ROOT, "examples", family.framework) }));
 
 export const COMPONENT_DEMOS = COMPONENT_FRAMEWORKS.flatMap((family) =>
   ["cookie", "route", "subdomain", "tld"].map((strategy, index) => {

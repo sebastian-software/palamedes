@@ -4,7 +4,9 @@
   "description": "Shared visual design for the Palamedes example matrix: one stylesheet and one content source rendered identically across every framework.",
   "files": [
     "dist/",
-    "styles/"
+    "styles/",
+    "vite.d.mts",
+    "vite.mjs"
   ],
   "type": "module",
   "sideEffects": [
@@ -18,6 +20,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
+    },
+    "./vite": {
+      "types": "./vite.d.mts",
+      "import": "./vite.mjs"
     },
     "./styles.css": "./styles/styles.css",
     "./styles/styles.css": "./styles/styles.css"

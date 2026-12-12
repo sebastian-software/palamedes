@@ -236,6 +236,7 @@ async function writeContentStats(adrEntries) {
     .map((entry) => entry.name);
   const expectedExampleIds = new Set([
     ...EXAMPLE_MATRIX.map((example) => example.id),
+    ...COMPONENT_FRAMEWORKS.map(({ framework }) => framework),
     ...FOCUSED_EXAMPLES,
   ]);
 
@@ -243,7 +244,9 @@ async function writeContentStats(adrEntries) {
     expectedExampleIds.size !== exampleDirs.length ||
     exampleDirs.some((id) => !expectedExampleIds.has(id))
   ) {
-    throw new Error("The example matrix, focused fixtures, and examples directory must align");
+    throw new Error(
+      "The example matrix, component demos, focused fixtures, and examples directory must align",
+    );
   }
 
   const stats = {
@@ -254,7 +257,11 @@ async function writeContentStats(adrEntries) {
     smokeExampleCount: EXAMPLE_MATRIX.length,
     browserExampleCount: selectBrowserExamples({}).length,
     screenshotExampleCount: selectScreenshotExamples({}).length,
-    serverFrameworkCount: SERVER_FRAMEWORKS.length,
+    // Six families with one app per strategy, plus Nuxt and SvelteKit, whose
+    // single build serves all four.
+    serverFrameworkCount:
+      SERVER_FRAMEWORKS.length +
+      COMPONENT_FRAMEWORKS.filter(({ rendering }) => rendering === "ssr").length,
     localeStrategyCount: LOCALE_STRATEGIES.length,
   };
   await mkdir(generatedDataRoot, { recursive: true });

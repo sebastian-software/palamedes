@@ -155,8 +155,8 @@ Current tooling note:
 
 ## Vue, Nuxt, Svelte, and SvelteKit
 
-These four families have one demo application each, under `proof/`:
-`vue-vite`, `nuxt-ssr`, `svelte-vite`, and `sveltekit-ssr`. Each builds once
+These four families have one demo application each: `examples/vue`,
+`examples/nuxt`, `examples/svelte`, and `examples/sveltekit`. Each builds once
 and runs as four instances, one per locale strategy, so the matrix has sixteen
 variants. They verify:
 

@@ -6187,7 +6187,7 @@ describe("workflow contracts", () => {
     );
   });
 
-  it("pins cargo-audit and audits the shipped proof lockfiles alongside the root workspace", async () => {
+  it("pins cargo-audit and audits the shipped demo lockfiles alongside the root workspace", async () => {
     const dependencyAudit = await readRepositoryFile(".github/workflows/dependency-audit.yml");
     const parsed = parseYaml(dependencyAudit);
     const auditSteps = parsed.jobs.audit.steps;
@@ -6200,13 +6200,13 @@ describe("workflow contracts", () => {
 
     const npmAuditStep = auditSteps.find((step) => step.id === "npm-audit");
     expect(npmAuditStep).toBeDefined();
-    for (const proofDir of [
-      "proof/nuxt-ssr",
-      "proof/svelte-vite",
-      "proof/sveltekit-ssr",
-      "proof/vue-vite",
+    for (const demoDir of [
+      "examples/nuxt",
+      "examples/svelte",
+      "examples/sveltekit",
+      "examples/vue",
     ]) {
-      expect(npmAuditStep.run).toContain(proofDir);
+      expect(npmAuditStep.run).toContain(demoDir);
     }
     expect(npmAuditStep.run).toContain(
       'pnpm --dir "$dir" audit --audit-level=high >> audit-report.md 2>&1 || dir_status=$?',

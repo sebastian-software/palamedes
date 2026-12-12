@@ -116,7 +116,7 @@ The result has `handle` and `scope`, the adapter's server i18n scope.
 
 ## What is verified
 
-The [demo application](../../proof/sveltekit-ssr/README.md) runs the shared
+The [demo application](../../examples/sveltekit/README.md) runs the shared
 booking demo in English, German, French, and Spanish. Its browser suite covers
 development and production: translated HTML without JavaScript, matching
 hydration, lazy components and routes, endpoint macros, 24 overlapping page

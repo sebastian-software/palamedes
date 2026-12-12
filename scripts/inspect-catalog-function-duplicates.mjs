@@ -6,7 +6,7 @@ import { loadPalamedesConfigSync } from "../packages/config/dist/index.mjs";
 import { compileCatalogArtifact, renderCatalogModule } from "../packages/core-node/dist/index.mjs";
 
 // Opportunity check for module-local deduplication of identical emitted functions.
-// Optional arguments select project roots, for example examples proof/svelte-vite.
+// Optional arguments select project roots, for example examples/svelte.
 // Compile through each project's configuration so fuzzy fallback and PO escaping
 // match the production module renderer rather than interpreting raw PO strings.
 const roots = process.argv.length > 2 ? process.argv.slice(2) : ["examples"];

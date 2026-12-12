@@ -68,14 +68,14 @@ smaller-looking generated source file.
 ## Function deduplication: no current corpus saving
 
 [catalog-functions.json](./catalog-functions.json) retains the current scan:
-119 catalogs, 4,174 messages, 1,744 emitted functions, and zero exact duplicate
+119 catalogs, 4,198 messages, 1,745 emitted functions, and zero exact duplicate
 functions within a catalog module. The scanner now uses each project's native
 artifact compiler so PO escaping and fuzzy/source fallback follow production.
 
 Reproduce after `pnpm build`:
 
 ```sh
-node scripts/inspect-catalog-function-duplicates.mjs examples proof/vue-vite proof/nuxt-ssr proof/svelte-vite proof/sveltekit-ssr > benchmarks/browser-runtime/catalog-functions.json
+node scripts/inspect-catalog-function-duplicates.mjs examples > benchmarks/browser-runtime/catalog-functions.json
 pnpm exec oxfmt --write benchmarks/browser-runtime/catalog-functions.json
 ```
 
