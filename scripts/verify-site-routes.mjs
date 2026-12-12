@@ -952,7 +952,7 @@ async function checkProofStructure(page, label) {
     fail(`proof ${label}: expected one header and three corpus rows`);
   }
   const environmentHeader = await page
-    .getByText(/Node v\d+\.\d+\.\d+ · \S+\/\S+ · median of \d+/u)
+    .getByText(/ runner \(.+\) · Node v\d+\.\d+\.\d+ · median of \d+/u)
     .count();
   if (environmentHeader !== 1) {
     fail(`proof ${label}: BENCH_META environment header missing or duplicated`);

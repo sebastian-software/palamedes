@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "benchmark": "intlayer-catalog-roundtrip-conformance",
   "timings": false,
-  "generatedAt": "2026-10-23T10:54:16.646Z",
+  "generatedAt": "2026-12-11T23:44:33.659Z",
   "version": "9.7.0",
-  "probeSha256": "5eb0dd311798d7f86bde1bee4a3be38a96376ed0a9f3c5dcbdcb3bf5e48fd320",
+  "probeSha256": "e9b825354b9b5c17bd1b187fe83a40eb05d3e4639c547c38fbb3487c140c8d41",
   "corpus": {
     "profile": "smoke",
     "current": 32,

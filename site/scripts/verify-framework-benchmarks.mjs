@@ -148,14 +148,15 @@ export async function verifyFrameworkBenchmarks(browser, baseUrl, repoRoot) {
       await race.getByRole("table").scrollIntoViewIfNeeded();
       await chart.getByRole("button", { name: "Running…", exact: true }).waitFor();
     }
-    await chart
-      .getByRole("button", { name: "Run it again", exact: true })
-      .waitFor({ timeout: 10_000 });
     const longest = Math.max(
       ...realistic.results
         .filter((row) => row.framework === "vue" && row.status === "validated")
         .map((row) => row.medianMs),
     );
+    // The race replays at 1:1, so it lasts as long as the slowest measured tool.
+    await chart
+      .getByRole("button", { name: "Run it again", exact: true })
+      .waitFor({ timeout: longest + 10_000 });
     assert.equal(
       await chart.getByText(`${(longest / 1000).toFixed(2)} s`, { exact: true }).count(),
       1,

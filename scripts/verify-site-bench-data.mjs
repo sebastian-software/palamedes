@@ -20,6 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadFrameworkBenchData } from "./framework-bench-data.mjs";
 import { assertPublishable } from "./publish-benchmark-reports.mjs";
+import { describeMachine } from "../benchmarks/e2e-workflow/src/environment.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 await loadFrameworkBenchData(repoRoot);
@@ -245,7 +246,11 @@ function parseReportMeta() {
   const node = value("Node");
   const platform = value("Platform");
   const runs = value("Runs");
-  const machine = value("Machine");
+  // The machine is described from the report's recorded environment, so the
+  // site and the publish script agree on one wording.
+  const machine = describeMachine(
+    JSON.parse(readFileSync(reportPath.replace(/\.md$/u, ".json"), "utf8")).environment,
+  );
   if (!generated || !node || !platform || !runs || !machine) {
     fail(`could not parse benchmark metadata from ${reportPath}`);
   }
@@ -255,7 +260,7 @@ function parseReportMeta() {
 function parseBenchMeta() {
   const body = extractAssignedObjectBody(benchTs, "export const BENCH_META =");
   if (!body) fail(`could not find BENCH_META in ${benchTsPath}`);
-  const stringValue = (field) => body.match(new RegExp(`${field}: "([^"]+)"`))?.[1];
+  const stringValue = (field) => body.match(new RegExp(`${field}:\\s*"([^"]+)"`))?.[1];
   const runs = Number(body.match(/runs: (\d+)/u)?.[1]);
   const generated = stringValue("generated");
   const node = stringValue("node");

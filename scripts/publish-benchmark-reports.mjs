@@ -134,6 +134,32 @@ export function syncBenchSource(source, report) {
   return next;
 }
 
+const realisticComparison = (report, tool) =>
+  report.comparisons.find((c) => c.profile === "realistic" && c.comparedTool === tool);
+
+/* The performance topic's title quotes the floored Lingui factor. */
+export function syncTopicTitle(source, report) {
+  const pattern = /(— )\d+(× faster on a checked benchmark)/u;
+  assert.ok(pattern.test(source), "topics.ts: cannot place the performance title factor");
+  const factor = Math.floor(realisticComparison(report, "lingui").speedupFactor);
+  return source.replace(pattern, (_match, before, after) => `${before}${factor}${after}`);
+}
+
+/* The fbtee dossier quotes the realistic medians and their ratio in one sentence. */
+export function syncFbteeDossier(source, report) {
+  const pattern =
+    /(seven-run cold median was\s+)[\d,.]+(\s+ms for fbtee and\s+)[\d,.]+(\s+ms for Palamedes, a\s+)[\d.]+(x result)/u;
+  assert.ok(pattern.test(source), "fbtee dossier: cannot place the benchmark sentence");
+  const comparison = realisticComparison(report, "fbtee");
+  const ms = (value) =>
+    value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return source.replace(
+    pattern,
+    (_match, a, b, c, d) =>
+      `${a}${ms(comparison.comparedMedianMs)}${b}${ms(comparison.palamedesMedianMs)}${c}${comparison.speedupFactor.toFixed(2)}${d}`,
+  );
+}
+
 async function main(argv) {
   const check = argv.includes("--check");
   const directory = argv.find((arg) => !arg.startsWith("--"));
@@ -171,10 +197,16 @@ async function main(argv) {
     await mkdir(path.dirname(path.join(repoRoot, to)), { recursive: true });
     await copyFile(path.join(source, from), path.join(repoRoot, to));
   }
-  const benchPath = path.join(repoRoot, "site/app/data/bench.ts");
-  await writeFile(benchPath, syncBenchSource(await readFile(benchPath, "utf8"), react));
+  for (const [file, sync] of [
+    ["site/app/data/bench.ts", syncBenchSource],
+    ["site/app/data/topics.ts", syncTopicTitle],
+    ["docs/research/competitors/frameworks/fbtee.md", syncFbteeDossier],
+  ]) {
+    const target = path.join(repoRoot, file);
+    await writeFile(target, sync(await readFile(target, "utf8"), react));
+  }
   console.log(
-    "Replaced the checked reports and the numbers in site/app/data/bench.ts. Review prose that quotes factors, then run pnpm format and node scripts/verify-site-bench-data.mjs.",
+    "Replaced the checked reports and the quoted numbers (bench.ts, the performance topic title, the fbtee dossier). Run pnpm format and node scripts/verify-site-bench-data.mjs; if the topic title changed, regenerate its image with node site/scripts/generate-og-images.mjs.",
   );
 }
 

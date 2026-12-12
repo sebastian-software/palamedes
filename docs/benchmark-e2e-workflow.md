@@ -226,7 +226,7 @@ become warm ones.
 
 The checked result is one run on one machine, not a claim about the current
 checkout. It is measured by the manual
-[Extraction benchmarks workflow](../.github/workflows/benchmarks.yml) on a
+[Extraction benchmarks workflow](https://github.com/sebastian-software/palamedes/blob/main/.github/workflows/benchmarks.yml) on a
 GitHub-hosted `ubuntu-24.04` runner, where every tool runs serially in the same
 job. Its generated report is the single source for the timestamp, runner, tool
 versions, corpus shape, samples, medians, and speedup ratios:

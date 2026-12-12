@@ -4,7 +4,12 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { assertPublishable, syncBenchSource } from "../../../scripts/publish-benchmark-reports.mjs";
+import {
+  assertPublishable,
+  syncBenchSource,
+  syncFbteeDossier,
+  syncTopicTitle,
+} from "../../../scripts/publish-benchmark-reports.mjs";
 import { cliArtifacts } from "./cargo.mjs";
 import { summarizeComparison } from "./compare-palamedes.mjs";
 import {
@@ -168,7 +173,7 @@ test("publishing rewrites every guarded number in bench.ts and nothing else", as
   const report = structuredClone(checked);
   report.generatedAt = "2031-02-03T04:05:06.000Z";
   report.environment.nodeVersion = "v99.1.2";
-  report.environment.cpu = "Test CPU";
+  report.environment.cpu = "Test(R) Processor CPU @ 2.80GHz";
   for (const result of report.results) result.medianMs += 1000;
   for (const profile of report.profiles)
     for (const result of profile.results) {
@@ -179,7 +184,7 @@ test("publishing rewrites every guarded number in bench.ts and nothing else", as
   const next = syncBenchSource(source, report);
   assert.ok(next.includes('generated: "2031-02-03"'));
   assert.ok(next.includes('node: "v99.1.2"'));
-  assert.ok(next.includes("Test CPU"));
+  assert.ok(next.includes("(Test Processor, "));
   assert.equal(next.match(/"3\.14×"/gu).length, 15);
   const palamedes = report.profiles[2].results.find((result) => result.tool === "palamedes");
   assert.ok(next.includes(`coldMs: ${Number(palamedes.medianMs.toFixed(2))}`));
@@ -187,4 +192,37 @@ test("publishing rewrites every guarded number in bench.ts and nothing else", as
   const strip = (text) => text.replaceAll(/[\d.]+×|[\d.]+|"[^"]*"/gu, "");
   assert.equal(strip(next), strip(source));
   assert.equal(syncBenchSource(next, report), next);
+});
+
+test("publishing updates the two prose spots that quote exact figures", () => {
+  const report = {
+    comparisons: [
+      { profile: "small", comparedTool: "lingui", speedupFactor: 9 },
+      { profile: "realistic", comparedTool: "lingui", speedupFactor: 41.97 },
+      {
+        profile: "realistic",
+        comparedTool: "fbtee",
+        speedupFactor: 12.345,
+        comparedMedianMs: 1234.5,
+        palamedesMedianMs: 100,
+      },
+    ],
+  };
+  // Factors in public copy are floored, never rounded up.
+  assert.equal(
+    syncTopicTitle(
+      'metaTitle: "i18n extraction performance — 30× faster on a checked benchmark",',
+      report,
+    ),
+    'metaTitle: "i18n extraction performance — 41× faster on a checked benchmark",',
+  );
+  assert.equal(
+    syncFbteeDossier(
+      "the seven-run cold median was\n287.29 ms for fbtee and 69.69 ms for Palamedes, a 4.12x result on the runner.",
+      report,
+    ),
+    "the seven-run cold median was\n1,234.50 ms for fbtee and 100.00 ms for Palamedes, a 12.35x result on the runner.",
+  );
+  assert.throws(() => syncTopicTitle("no title here", report), /cannot place/u);
+  assert.throws(() => syncFbteeDossier("no sentence here", report), /cannot place/u);
 });

@@ -28,9 +28,19 @@ export function machineEnvironment(env = process.env) {
   };
 }
 
+/* "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz" reads as "Intel Xeon Platinum 8370C". */
+function cpuName(model) {
+  return model
+    .replaceAll(/\((?:R|TM)\)/giu, "")
+    .replace(/\s+CPU\b/u, "")
+    .replace(/\s*@.*$/u, "")
+    .replaceAll(/\s+/gu, " ")
+    .trim();
+}
+
 export function describeMachine(environment) {
   const memory = `${Math.round(environment.memoryBytes / 2 ** 30)} GB`;
-  const hardware = `${environment.cpu}, ${environment.cpuCount} logical CPUs, ${memory}`;
+  const hardware = `${cpuName(environment.cpu)}, ${environment.cpuCount} logical CPUs, ${memory}`;
   if (!environment.runner) return `${hardware}, ${environment.os}`;
   const label = environment.runner.label ?? environment.runner.image ?? "runner";
   return `GitHub-hosted ${label} runner (${hardware})`;
