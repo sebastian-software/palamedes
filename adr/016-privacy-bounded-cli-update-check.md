@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-12
 
 Palamedes v2 uses the shared Rust `app-tracking` client and service. Version
 checks remain independent of optional usage reporting. The native `pmds`
@@ -111,6 +111,13 @@ own exact controls, wire values, and delivery evidence.
 
 ## Change history
 
+- 2026-12-12: Leave the stream choice, project discovery, and the cost of
+  counting to the shared client (#1587). An invocation is counted with an
+  unsynced append to a private log that the next durable save folds in.
+  Consent, identity, credentials, and batches keep their synced writes. A power
+  loss can lose up to 64 logged counts, within the existing rule that counting
+  is not lossless. On macOS and Linux the client reads Git configuration files
+  directly instead of starting Git.
 - 2026-12-08: Enable update checks in CI by default using a silent background
   worker. Preserve runner cleanup and the existing update opt-outs.
 - 2026-12-08: Offer the SDK's ordinary unified reporting reminder after selected

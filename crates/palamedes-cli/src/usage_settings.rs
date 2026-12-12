@@ -134,7 +134,7 @@ fn shared_root() -> Option<PathBuf> {
     root.is_absolute()
         .then(|| root.join("sebastian-software/app-tracking"))
 }
-fn configured(offline: bool) -> Result<Client, CliError> {
+pub(crate) fn configured(offline: bool) -> Result<Client, CliError> {
     let policy = telemetry::policy(offline);
     let root = telemetry::state_root(policy.ci).ok_or_else(|| {
         error("A private absolute state directory is required; CI needs isolated state.")
@@ -438,25 +438,6 @@ pub fn stop(offline: bool, delete: bool) -> Result<(), CliError> {
         client.sync_profile_linking().map_err(error)?;
     }
     Ok(())
-}
-pub(crate) fn reporting_status(offline: bool) -> Option<app_tracking::client::Status> {
-    configured(offline)
-        .ok()
-        .and_then(|client| client.status().ok())
-}
-pub fn record(
-    category: &'static str,
-    offline: bool,
-    context: impl FnOnce() -> app_tracking::project::RepositoryContext + Send + 'static,
-) {
-    let Ok(client) = configured(offline) else {
-        return;
-    };
-    let client = client.with_project_context(context);
-    let _ = client.record("cli.invocation", || {
-        [("command".into(), category.into())].into()
-    });
-    let _ = client.flush_in_background();
 }
 pub fn worker_entry() -> Option<u8> {
     let mut args = std::env::args_os().skip(1);
