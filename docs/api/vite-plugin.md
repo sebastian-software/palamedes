@@ -192,83 +192,39 @@ See [MDX messages](../mdx.md) for authoring and configuration.
 
 ## Vue single-file components
 
-Use `plugins: [palamedes({ framework: "none", mdx: false }), vue()]`, where `vue`
-comes from `@vitejs/plugin-vue`. Keep Palamedes before the Vue plugin. Macros
-from `@palamedes/core/macro` work directly in inline `<script setup>` and
-`<script>` blocks, including TypeScript. The native CLI and
-`@palamedes/extractor` discover the same messages with `.vue` origins.
-Import macros in the script block that uses them.
-
-```vue
-<script setup lang="ts">
-import { computed, ref } from "vue";
-import { plural, t } from "@palamedes/core/macro";
-
-const title = t`Choose your tickets`;
-const quantity = ref(1);
-const label = computed(() => {
-  const count = quantity.value;
-  return plural(count, { one: "# ticket", other: "# tickets" });
-});
-</script>
-
-<template>
-  <h1>{{ title }}</h1>
-  <p>{{ label }}</p>
-</template>
-```
+Vue 3 applications use the preset from [`@palamedes/vue`](./vue.md):
+`plugins: [palamedesVue(), vue()]`, where `vue` comes from
+`@vitejs/plugin-vue`. The preset is this plugin with
+`{ framework: "none", mdx: false }`. Macros from `@palamedes/core/macro` work
+directly in inline `<script setup>` and `<script>` blocks, including
+TypeScript. The native CLI and `@palamedes/extractor` discover the same
+messages with `.vue` origins.
 
 Compiled active-locale messages are delivered before the component executes,
 including for async Vue components. Catalog imports and runtime initialization
 remain adapter-owned. Imported macros used in HTML template expressions fail
-with a located diagnostic; move the macro call into `<script setup>` and render
-the resulting value. Template expressions, automatic template-text extraction,
-and Vue rich-text components are not supported. See the runnable
-[Vue proof](../../proof/vue-vite/README.md).
+with a located diagnostic. The [`@palamedes/vue` reference](./vue.md) has the
+setup, the authoring rules, and the limits; [`@palamedes/nuxt`](./nuxt.md)
+adds server rendering.
 
-## Svelte components (Preview)
+## Svelte components
 
-Use `plugins: [palamedes({ framework: "none", mdx: false }), svelte()]`, where
-`svelte` comes from `@sveltejs/vite-plugin-svelte`. Palamedes must run first.
-Core macros work in inline JavaScript or TypeScript instance and module scripts.
-Instance-level calls are valid because Svelte runs that code per component;
-module-level calls must be inside functions. Import macros in the same script
-block as their calls. Markup is not a macro surface: a macro call in a markup
-expression, such as ``{t`Hello`}`` or `{plural(count, …)}`, fails extraction and
-the transform with a located error. Create the message in a script and render
-the value. Native CLI extraction and transforms retain original `.svelte`
-references, markup, styles, and source maps.
+Svelte 5 applications use the preset from [`@palamedes/svelte`](./svelte.md):
+`plugins: [palamedesSvelte(), svelte()]`, where `svelte` comes from
+`@sveltejs/vite-plugin-svelte`. The preset is this plugin with
+`{ framework: "none", mdx: false }`. Core macros work in inline JavaScript or
+TypeScript instance and module scripts. Markup is not a macro surface: a macro
+call in a markup expression, such as ``{t`Hello`}`` or `{plural(count, …)}`,
+fails extraction and the transform with a located error. Native CLI extraction
+and transforms retain original `.svelte` references, markup, styles, and
+source maps.
 
-```svelte
-<script lang="ts">
-import { plural, t } from "@palamedes/core/macro";
-
-const title = t`Choose your tickets`;
-let quantity = $state(1);
-const label = $derived(plural(quantity, { one: "# ticket", other: "# tickets" }));
-</script>
-
-<h1>{title}</h1>
-<button onclick={() => quantity++}>{label}</button>
-```
-
-The existing Vite adapter delivers only the active locale's component fragments
-before initial and dynamically imported components execute. Applications do not import catalogs or initialize the runtime manually. Locale controls navigate to
-a new document, following [ADR-007](../../adr/007-locale-is-fixed-for-a-browser-document.md).
-
-The private [Svelte + Vite proof](../../proof/svelte-vite/README.md) uses the shared
-four-language booking demo. This Preview is browser-only. Template-expression
-macros, automatic template-text extraction, Svelte rich text, catalog HMR,
-and preprocessors beyond JavaScript/TypeScript are outside its verified scope.
-
-The separate [SvelteKit SSR proof](../../proof/sveltekit-ssr/README.md) reuses
-this compiler with SvelteKit 3.1 and its Node adapter. A local Vite integration
-and server hook own request-local runtimes, server catalog reuse, document
-locale metadata, and browser catalog delivery before hydration. The proof uses
-`paths: { relative: false }` because locale import maps require absolute asset
-URLs. Application components use macros directly, including on the server;
-they contain no catalog loaders. This Preview covers root-mounted, same-origin
-query-locale deployment and remains separate from the supported server matrix.
+The plugin delivers only the active locale's component fragments before
+initial and dynamically imported components execute. Applications do not
+import catalogs or initialize the runtime manually. The
+[`@palamedes/svelte` reference](./svelte.md) has the setup, the authoring
+rules, and the limits; [`@palamedes/sveltekit`](./sveltekit.md) adds server
+rendering.
 
 ## Server and document delivery
 

@@ -1,4 +1,4 @@
-# Keep the Nuxt proof outside the supported example workspace graph.
+# A separate workspace: vue-tsc needs TypeScript 6, the main workspace compiles with TypeScript 7.
 packages:
   - .
 onlyBuiltDependencies:

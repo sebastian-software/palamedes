@@ -87,6 +87,8 @@ source of truth for public URLs because DNS and deployment state can change
 without changing the local example contracts.
 
 All six server framework families have live cookie, route, subdomain, and TLD demos.
+The Vue, Nuxt, Svelte, and SvelteKit demo applications live under
+[`proof/`](../proof) and run the same four strategies from one build each.
 [Vite MDX](https://vite-mdx.examples.palamedes.dev) is also live.
 
 Try a cookie demo such as

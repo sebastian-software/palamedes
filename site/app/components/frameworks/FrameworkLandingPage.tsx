@@ -20,7 +20,8 @@ function Facts({ facts }: { facts: FrameworkLandingFact[] }) {
         <div key={fact.label} className="bg-paper px-6 py-6">
           <dt className="micro text-[11px] tracking-label text-gray-spec">{fact.label}</dt>
           <dd className="mono-nums mt-3 text-[21px] text-accent">{fact.value}</dd>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-ink/80">{fact.note}</p>
+          {/* A second description: a definition list group may only hold dt and dd. */}
+          <dd className="mt-2 text-[14.5px] leading-relaxed text-ink/80">{fact.note}</dd>
         </div>
       ))}
     </dl>

@@ -1,0 +1,62 @@
+{
+  "name": "@palamedes/svelte",
+  "version": "2.4.0",
+  "description": "Svelte 5 component preset for the Palamedes Vite plugin",
+  "keywords": [
+    "i18n",
+    "internationalization",
+    "localization",
+    "palamedes",
+    "svelte",
+    "vite"
+  ],
+  "homepage": "https://github.com/sebastian-software/palamedes",
+  "bugs": "https://github.com/sebastian-software/palamedes/issues",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebastian-software/palamedes.git",
+    "directory": "packages/svelte"
+  },
+  "files": [
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "README.md",
+    "dist/"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/vite.d.ts",
+  "exports": {
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "unbuild",
+    "test": "vitest run --globals src/vite.test.ts && node --test scripts/package.test.mjs",
+    "stub": "unbuild --stub"
+  },
+  "dependencies": {
+    "@palamedes/vite-plugin": "workspace:^"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@types/node": "^24.0.0",
+    "svelte": "5.57.2",
+    "typescript": "^7.0.2",
+    "unbuild": "^3.6.1",
+    "vite": "8.2.4",
+    "vitest": "^4.1.11"
+  },
+  "peerDependencies": {
+    "vite": "^8"
+  },
+  "engines": {
+    "node": ">=24.3.0"
+  }
+}

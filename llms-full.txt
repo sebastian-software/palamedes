@@ -82,6 +82,10 @@ Recommended app-facing packages:
 - `@palamedes/waku`: ESM-only request-scoped i18n interceptor for Waku server actions
 - `@palamedes/react-router`: ESM-only React Router Framework Mode adapter for `react-router@^8.5.0`: a root route middleware that scopes loaders, actions, and document rendering per request, and a streaming `entry.server` handler that injects the active locale's catalog import map. The four `react-router-*` examples verify it on React Router 8.5.0.
 - `@palamedes/tanstack`: ESM-only request-scoped i18n middleware for React Start 1.169.4. TanStack uses the four React examples; Solid uses four separate Solid 2 Start Mode/Nitro examples. These demos verify SSR, hydration, navigation, locale changes, request isolation, and representative catalog failure/recovery. TanStack Solid Start is outside the v2 scope; no `/solid` entry is exported.
+- `@palamedes/vue`: ESM-only Vite preset for Vue 3 single-file components (`palamedesVue()` from `@palamedes/vue/vite`); core macros in script blocks, browser rendering. No root entry and no runtime components.
+- `@palamedes/svelte`: ESM-only Vite preset for Svelte 5 components (`palamedesSvelte()` from `@palamedes/svelte/vite`); core macros in instance and module scripts, browser rendering. No root entry and no runtime components.
+- `@palamedes/nuxt`: ESM-only Nuxt module for `nuxt@^4.6.0`: SFC and Nitro macro compilation, a request-local server scope from an application request policy (`defineRequestI18n` in `@palamedes/nuxt/request`), document locale and catalog delivery, and `runWithI18n` for Nitro handlers (`@palamedes/nuxt/server`). The Nuxt demo verifies it on Nuxt 4.6.2 with Nitro's Node server preset.
+- `@palamedes/sveltekit`: ESM-only SvelteKit adapter for `@sveltejs/kit@^3.1.0`: `createSvelteKitI18n({ resolveLocale })` returns a server `handle` hook that scopes loads, actions, endpoints, and rendering per request and delivers the active locale's catalog import map; `palamedesSvelteKit()` from `@palamedes/sveltekit/vite` is the Vite preset. The SvelteKit demo verifies it on SvelteKit 3.1.0 with the Node adapter.
 - `@palamedes/cli`: native CLI (`pmds extract`, `pmds lint`, `pmds audit`, `pmds report`, `pmds catalog merge`, `pmds catalog merge-driver`, `pmds catalog convert`, `pmds catalog compile`, `pmds version`, `pmds telemetry`); also dispatches explicitly configured binary CLI plugins
 - Palamedes v2 uses the shared app-tracking Rust client. Version checks use the owned `https://sebastian-app-tracking.b-cdn.net/v1/versions/palamedes/github/stable` route and send no usage payload or identifiers. Release builds validate that endpoint; ordinary builds without it stay offline. Release builds check for updates in the background in CI and check outside CI with an interactive stderr terminal or `PALAMEDES_UPDATE_CHECK=1`. `--no-update-check`, `DO_NOT_TRACK=1`, `PALAMEDES_UPDATE_CHECK=0`, and offline settings suppress the check. Consented invocation counts persist before execution, including watch sessions; rebuilds and Ctrl-C do not add counts. Optional CLI command usage requires explicit consent: `pmds telemetry enable` displays the notice only; `pmds telemetry enable --accept telemetry-v1` enables it. `status` and `preview` are local. `disable` stops usage reporting and excludes update requests from service statistics. `delete` can remain pending offline. Fixed command categories, UTC-day counts, tool/version, installation identity, and optional SHA-256 of normalized repository URL are pseudonymous data. No arguments, content, raw URLs, paths, or plugin names are sent. CI needs its own informed grant and isolated state. Build plugins and Rust/Node APIs do not report automatically. See `/docs/telemetry.md`, `/docs/cli.md`, and `/adr/016-privacy-bounded-cli-update-check.md`.
 - `@palamedes/config`: config loading for the JS plugin loaders; also reads legacy `palamedes.config.ts`/`.js` as a compatibility path (the native CLI reads only YAML/JSON/TOML)
@@ -256,52 +260,62 @@ Translation macros are eager: they must run inside a function or callback so
 the active locale is read at call time. A module-top-level `t` call is a
 compile error.
 
-The Preview, browser-only Vue SFC integration supports core macros in inline `<script setup>` and `<script>`
-blocks (`js`, `jsx`, `ts`, `tsx`). Configure
-`plugins: [palamedes({ framework: "none", mdx: false }), vue()]` with
-`@vitejs/plugin-vue`. Setup-level calls are valid because Vue compiles setup
+Vue 3 single-file components support core macros in inline `<script setup>` and `<script>`
+blocks (`js`, `jsx`, `ts`, `tsx`). Install `@palamedes/vue` and configure
+`plugins: [palamedesVue(), vue()]` with `palamedesVue` from `@palamedes/vue/vite`
+and `@vitejs/plugin-vue`; the preset is the Vite plugin with
+`{ framework: "none", mdx: false }`. Setup-level calls are valid because Vue compiles setup
 into a per-instance function. Normal scripts keep module-scope restrictions.
 The native CLI and extractor report original `.vue` origins; the Vite adapter
 preserves SFC source maps and delivers active-locale fragments before initial
 or async components execute. Template expressions/text and Vue rich text
-are not supported. `/proof/vue-vite/README.md` owns the runnable
-Frontend Stage booking proof and the isolated TypeScript 6 tooling requirement.
+are not supported. `@palamedes/vue` covers browser rendering; `docs/api/vue.md`
+has the contract and `/proof/vue-vite/README.md` the runnable booking demo.
 
-The Preview, browser-only Svelte integration supports core macros in inline JS/TS
-instance and module scripts, including legacy `context="module"`. Configure
-`plugins: [palamedes({ framework: "none", mdx: false }), svelte()]` with
+Svelte 5 components support core macros in inline JS/TS
+instance and module scripts, including legacy `context="module"`. Install
+`@palamedes/svelte` and configure `plugins: [palamedesSvelte(), svelte()]` with
+`palamedesSvelte` from `@palamedes/svelte/vite` and
 `@sveltejs/vite-plugin-svelte`. Instance-level calls execute per component;
 module scripts retain function-scope restrictions. Import macros in the same
 script as their calls. Native extraction/transforms preserve original `.svelte`
 references, markup, styles, and source maps. The Vite adapter delivers active-locale
 fragments before initial and dynamically imported components execute, without
 application-owned catalog imports or runtime initialization. Locale changes use
-full-document navigation. `/proof/svelte-vite/README.md` owns the shared booking
-demo and isolated Svelte tooling. Template-expression macros, automatic template
-text extraction, Svelte rich text, catalog HMR, non-JS/TS preprocessors, and
-SvelteKit/SSR remain outside this proof and the supported server-framework matrix.
+full-document navigation. Template-expression macros, automatic template
+text extraction, Svelte rich text, catalog HMR, and non-JS/TS preprocessors are
+not supported. `@palamedes/svelte` covers browser rendering; `docs/api/svelte.md`
+has the contract and `/proof/svelte-vite/README.md` the runnable booking demo.
 
-A separate private SvelteKit 3.1.0 + Node adapter 6.0.0 proof in
-`/proof/sveltekit-ssr/README.md` reuses the native component compiler. Local
-Vite wiring and a server handle hook own request scopes, shared server catalogs,
-document metadata, and browser delivery before hydration. Development and
-production checks cover four-language SSR without JavaScript, hydration, lazy
-components/routes, endpoint macros, concurrent request isolation, catalog
-failure UI, and copied production output without source/build tooling. It uses
-root-mounted, same-origin query-locale deployment and `paths.relative: false`.
-It remains outside the six-family matrix; no SvelteKit package is published.
-Other adapters, CDN/subpath deployment, prerendering, deferred streaming loads,
-remote functions, alternate locale URL strategies, and catalog HMR are unverified.
+SvelteKit uses `@palamedes/sveltekit` (`@sveltejs/kit@^3.1.0`): add
+`palamedesSvelteKit()` from `@palamedes/sveltekit/vite` before `sveltekit()`, set
+`paths.relative: false`, and export
+`createSvelteKitI18n({ resolveLocale, i18nOptions }).handle` from
+`src/hooks.server.ts`. The hook owns request scopes, shared server catalogs,
+`<html lang>`, and browser catalog delivery before hydration; server loads,
+actions, and endpoints read the request locale through `getI18n()`. The demo in
+`/proof/sveltekit-ssr/README.md` verifies SvelteKit 3.1.0 with the Node adapter
+6.0.0: four-language SSR without JavaScript, hydration, lazy components/routes,
+endpoint macros, concurrent request isolation, catalog failure UI, copied
+production output without source/build tooling, and the cookie, route,
+subdomain, and TLD locale strategies. Other adapters, CDN/subpath deployment,
+prerendering, deferred streaming loads, remote functions, CSP nonces, and
+catalog HMR are unverified. See `docs/api/sveltekit.md`.
 
-A separate private Nuxt 4.6.2 + Nitro Node SSR proof in `/proof/nuxt-ssr/README.md`
-reuses the SFC compiler through a local Nuxt module. It verifies SSR without
-JavaScript, matching hydration, active-locale lazy components and pages, Nitro API
-macros, parallel request isolation, and full-document locale navigation in
-English, German, French, and Spanish. Nitro owns the production server catalog
-store and embeds browser locale bindings at build time. This root-mounted,
-same-origin, query-locale proof remains outside the six-family matrix; no Nuxt
-package is published. CDN/subpath assets, other Nitro presets, prerendering,
-streaming, islands, catalog HMR, and other locale URL strategies are not verified.
+Nuxt uses `@palamedes/nuxt` (`nuxt@^4.6.0`): add `modules: ["@palamedes/nuxt"]`
+and create `server/palamedes.ts` with a default export from
+`defineRequestI18n({ resolveLocale, i18nOptions })` (`@palamedes/nuxt/request`).
+The module compiles SFC and Nitro macros, activates a request-local runtime for
+each render, and embeds browser locale bindings at build time; Nitro owns the
+production server catalog store. Nitro handlers wrap their work in
+`runWithI18n(event, work)` from `@palamedes/nuxt/server`. The demo in
+`/proof/nuxt-ssr/README.md` verifies Nuxt 4.6.2 on Nitro's Node server preset:
+SSR without JavaScript, matching hydration, active-locale lazy components and
+pages, Nitro API macros, parallel request isolation, full-document locale
+navigation in English, German, French, and Spanish, and the cookie, route,
+subdomain, and TLD locale strategies. Deployments must be root-mounted.
+CDN/subpath assets, other Nitro presets, prerendering, streaming, islands, CSP
+nonces, and catalog HMR are not verified. See `docs/api/nuxt.md`.
 
 But Palamedes intentionally avoids some historical Lingui surface area:
 

@@ -72,6 +72,9 @@ release.
 | `@palamedes/tanstack`                                 | Stable   | React Start server-function middleware and its request resolver contract are public integration APIs for `@tanstack/react-start@^1.169.4`; the examples verify React Start `1.169.4`.                                                                    |
 | `@palamedes/react-router`                             | Stable   | ESM-only React Router Framework Mode root middleware, server entry, and locale resolver contract for `react-router@^8.5.0`; the examples verify React Router `8.5.0`. RSC mode is not supported.                                                         |
 | `@palamedes/remix`                                    | Stable   | Full-stack Remix v3 adapter for `remix@^3.0.0`; the examples verify Remix `3.0.0` with Node `>=24.3.0`, and all four strategies have public HTTPS browser proofs.                                                                                        |
+| `@palamedes/vue` and `@palamedes/svelte`              | Stable   | Vite presets for core macros in Vue 3 single-file components and Svelte 5 components, rendered in the browser. Macros work in script blocks; see the [Vue](#vue-contract) and [Svelte](#svelte-contract) contracts.                                      |
+| `@palamedes/nuxt`                                     | Stable   | ESM-only Nuxt module, request policy contract, and Nitro handler helper for `nuxt@^4.6.0`; the demo verifies Nuxt `4.6.2` on Nitro's Node server preset. See the [Nuxt contract](#nuxt-contract).                                                        |
+| `@palamedes/sveltekit`                                | Stable   | ESM-only SvelteKit `handle` hook, locale resolver contract, and Vite preset for `@sveltejs/kit@^3.1.0`; the demo verifies SvelteKit `3.1.0` with the Node adapter. See the [SvelteKit contract](#sveltekit-contract).                                    |
 | `@palamedes/config`                                   | Stable   | Config file names, `defineConfig`, and the config schema are public.                                                                                                                                                                                     |
 | `@palamedes/cli`                                      | Stable   | Documented commands and flags are public. New commands may appear in minors.                                                                                                                                                                             |
 | `@palamedes/extractor` and `@palamedes/transform`     | Preview  | Published advanced-tooling APIs; their integration boundaries may evolve before promotion.                                                                                                                                                               |
@@ -89,65 +92,75 @@ release.
 | Other `palamedes` crate items                         | Internal | Hidden from rustdoc. Toolchain APIs for the CLI and the Node binding; not covered by SemVer.                                                                                                                                                             |
 | Other `crates/*` Rust APIs                            | Preview  | Unpublished toolchain crates, including the `pmds` plugin SDK; no separately stable Rust contract is promised.                                                                                                                                           |
 
-### Vue SFC Preview contract
+### Vue contract
 
-Vue 3 + Vite has an experimental, browser-only integration through
-`@palamedes/vite-plugin`. Core macros work inside inline `<script setup>` and
-`<script>` blocks, with native extraction, transforms, source maps, and automatic
-active-locale catalog delivery. The [Vue proof](../proof/vue-vite/README.md)
-verifies the shared booking demo in English, German, French, and Spanish.
+`@palamedes/vue` is **Stable** for Vue `^3.5.0` with Vite 8. Core macros work
+inside inline `<script setup>` and `<script>` blocks, with native extraction,
+transforms, source maps, and automatic active-locale catalog delivery. The
+[demo application](../proof/vue-vite/README.md) verifies the shared booking
+demo in English, German, French, and Spanish, in development and production,
+and its four live deployments select the locale from a cookie, a path prefix,
+a subdomain, and a top-level domain.
 
-This SFC integration is **Preview**, even though the surrounding Vite plugin's
-existing APIs are Stable. Template-expression macros, automatic template-text
-extraction, and Vue rich text are not supported. The Vite proof is browser-only
-and separate from the supported server-framework example matrix.
+The package covers browser rendering. Macros in template expressions,
+automatic template-text extraction, a rich-text component, script
+preprocessors other than JavaScript and TypeScript, and catalog HMR are not
+supported. Server rendering is covered by the Nuxt contract below, not by
+other Vue hosts. See the [`@palamedes/vue` reference](./api/vue.md).
 
-### Svelte component Preview contract
+### Svelte contract
 
-The private [Svelte + Vite proof](../proof/svelte-vite/README.md) verifies Svelte 5
-with the shared booking demo in English, German, French, and Spanish. Inline
-instance and module scripts support core macros through native extraction and
-transforms, with original source maps and automatic active-locale catalog
-fragments for initial and dynamically imported components.
+`@palamedes/svelte` is **Stable** for Svelte 5 with Vite 8; the
+[demo application](../proof/svelte-vite/README.md) verifies Svelte 5.57.2.
+Inline instance and module scripts support core macros through native
+extraction and transforms, with original source maps and automatic
+active-locale catalog fragments for initial and dynamically imported
+components. The demo runs the shared booking demo in English, German, French,
+and Spanish, in development and production, and its four live deployments
+select the locale from a cookie, a path prefix, a subdomain, and a top-level
+domain.
 
-This integration is **Preview**, browser-only, and outside the supported
-server-framework example matrix. Template-expression macros, automatic template
-text extraction, Svelte rich text, catalog HMR, and non-JS/TS preprocessors are
-not verified. SvelteKit SSR has a separate proof below.
+The package covers browser rendering. Macros in markup expressions, automatic
+markup-text extraction, a rich-text component, script preprocessors other
+than JavaScript and TypeScript, and catalog HMR are not supported. Server
+rendering is covered by the SvelteKit contract below. See the
+[`@palamedes/svelte` reference](./api/svelte.md).
 
-### SvelteKit SSR Preview contract
+### SvelteKit contract
 
-The private [SvelteKit proof](../proof/sveltekit-ssr/README.md) verifies SvelteKit
-3.1.0 with Svelte 5.57.2, Vite 8.2.2, and the Node adapter 6.0.0. Its local
-integration reuses the native component compiler and existing Vite catalog
-delivery. Development and production checks cover the shared four-language
-booking demo, translated HTML without JavaScript, matching hydration, lazy
-components and routes, endpoint macros, overlapping request isolation, locale
-navigation, and production catalog failure UI. The production build runs from
-a separate directory without source catalogs, workspace packages, or native
-tooling.
+`@palamedes/sveltekit` is **Stable** for `@sveltejs/kit@^3.1.0`. The
+[demo application](../proof/sveltekit-ssr/README.md) verifies SvelteKit 3.1.0
+with Svelte 5.57.2, Vite 8.2.2, and the Node adapter 6.0.0. Development and
+production checks cover the shared four-language booking demo, translated HTML
+without JavaScript, matching hydration, lazy components and routes, endpoint
+macros, overlapping request isolation, locale navigation, and production
+catalog failure UI. The production build runs from a separate directory
+without source catalogs, workspace packages, or native tooling. Four live
+deployments run the cookie, route, subdomain, and top-level-domain strategies.
 
-This is a **Preview** proof outside the six-family server example matrix. No
-SvelteKit package is published. It targets a root-mounted, same-origin Node
-deployment with query-selected locale, a fixed time zone, and absolute asset
-paths. Other adapters, CDN/subpath deployment, prerendering, streaming loads,
-remote functions, catalog HMR, and the four-strategy matrix remain unverified.
+The verified deployment is `@sveltejs/adapter-node`, mounted at the root of
+its origin, with `paths: { relative: false }`. Other adapters, a `paths.base`,
+CDN assets, prerendering, streamed `load` promises, remote functions, CSP
+nonces for the import map, and catalog HMR are not verified. See the
+[`@palamedes/sveltekit` reference](./api/sveltekit.md).
 
-### Nuxt SSR Preview contract
+### Nuxt contract
 
-The private [Nuxt proof](../proof/nuxt-ssr/README.md) verifies Nuxt 4.6.2 with
-Vue 3.5.44, Vite 8.3.4, and Nitro 2.13.5 on Node.js. The local module reuses SFC
-macros and native extraction. Its development and production browser checks
-cover four-language SSR HTML without JavaScript, hydration, lazy components and
-pages, Nitro API handlers, parallel request isolation, and document locale
-navigation. Production initial and async-component catalog failures have
-catalog-independent recovery paths.
+`@palamedes/nuxt` is **Stable** for `nuxt@^4.6.0`. The
+[demo application](../proof/nuxt-ssr/README.md) verifies Nuxt 4.6.2 with Vue
+3.5.44, Vite 8.3.4, and Nitro 2.13.5 on Node.js. Development and production
+checks cover four-language SSR HTML without JavaScript, hydration, lazy
+components and pages, Nitro API handlers, parallel request isolation, and
+document locale navigation. Production initial and async-component catalog
+failures have catalog-independent recovery paths. Four live deployments run
+the cookie, route, subdomain, and top-level-domain strategies.
 
-There is no published Nuxt package. This **Preview** proof targets a root-mounted,
-same-origin Node deployment with query-selected locale and a fixed time zone.
-Other Nitro presets, CDN or subpath deployment, prerendering, streaming, islands,
-catalog HMR, and the four-strategy example matrix are not verified. It does not
-establish support for arbitrary Vue SSR hosts.
+The verified deployment is Nitro's `node-server` preset, mounted at the root
+of its origin; the module sets Vite's production `base` to `/`. Other Nitro
+presets, an `app.baseURL`, CDN assets, prerendering, streaming, server
+islands, CSP nonces for the import map, and catalog HMR are not verified. The
+module does not establish support for other Vue server-rendering hosts. See
+the [`@palamedes/nuxt` reference](./api/nuxt.md).
 
 <span id="nextjs-contract"></span>
 
@@ -249,6 +262,11 @@ when a row names a subpath that no package exports.
 | Other `@palamedes/next-plugin/*` subpaths         | Internal | Loaders, server-function entries, and catalog modules that `withPalamedes()` wires by path. |
 | `@palamedes/tanstack/server`                      | Stable   | `createTanStackServerI18n` and catalog response delivery for React Start.                   |
 | `@palamedes/react-router/document`                | Stable   | `useDocumentLocale` and `useCatalogAvailable` for the root `Layout`.                        |
+| `@palamedes/vue/vite`                             | Stable   | `palamedesVue`, the Vite preset. The package has no root entry.                             |
+| `@palamedes/svelte/vite`                          | Stable   | `palamedesSvelte`, the Vite preset. The package has no root entry.                          |
+| `@palamedes/nuxt/request`                         | Stable   | `defineRequestI18n` and the request policy types.                                           |
+| `@palamedes/nuxt/server`                          | Stable   | `runWithI18n` for Nitro handlers.                                                           |
+| `@palamedes/sveltekit/vite`                       | Stable   | `palamedesSvelteKit`, the Vite preset.                                                      |
 | `@palamedes/waku/server`                          | Stable   | Waku catalog delivery middleware.                                                           |
 | `@palamedes/remix/server`, `/client`, `/register` | Stable   | Server, browser, and Node loader entry points.                                              |
 | `@palamedes/remix/compiled`, `/macro`             | Stable   | Transform target and compile-time components.                                               |
@@ -269,6 +287,9 @@ Palamedes treats these as stable adoption surfaces:
 - TanStack Start server-function middleware documented in `@palamedes/tanstack`
 - React Router Framework Mode middleware and server entry documented in `@palamedes/react-router`
 - Waku interceptor and catalog delivery middleware documented in `@palamedes/waku`
+- Nuxt module options, request policy, and Nitro handler helper documented in `@palamedes/nuxt`
+- SvelteKit `handle` hook and Vite preset documented in `@palamedes/sveltekit`
+- Vue and Svelte Vite presets documented in `@palamedes/vue` and `@palamedes/svelte`
 - Remix v3 adapter APIs documented in `@palamedes/remix`
 - runtime access through `getI18n()`
 - `createI18n(options?)` and descriptor-based lookup behavior
