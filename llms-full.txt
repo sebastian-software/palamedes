@@ -270,7 +270,7 @@ The native CLI and extractor report original `.vue` origins; the Vite adapter
 preserves SFC source maps and delivers active-locale fragments before initial
 or async components execute. Template expressions/text and Vue rich text
 are not supported. `@palamedes/vue` covers browser rendering; `docs/api/vue.md`
-has the contract and `/proof/vue-vite/README.md` the runnable booking demo.
+has the contract and `/examples/vue/README.md` the runnable booking demo.
 
 Svelte 5 components support core macros in inline JS/TS
 instance and module scripts, including legacy `context="module"`. Install
@@ -285,7 +285,7 @@ application-owned catalog imports or runtime initialization. Locale changes use
 full-document navigation. Template-expression macros, automatic template
 text extraction, Svelte rich text, catalog HMR, and non-JS/TS preprocessors are
 not supported. `@palamedes/svelte` covers browser rendering; `docs/api/svelte.md`
-has the contract and `/proof/svelte-vite/README.md` the runnable booking demo.
+has the contract and `/examples/svelte/README.md` the runnable booking demo.
 
 SvelteKit uses `@palamedes/sveltekit` (`@sveltejs/kit@^3.1.0`): add
 `palamedesSvelteKit()` from `@palamedes/sveltekit/vite` before `sveltekit()`, set
@@ -294,7 +294,7 @@ SvelteKit uses `@palamedes/sveltekit` (`@sveltejs/kit@^3.1.0`): add
 `src/hooks.server.ts`. The hook owns request scopes, shared server catalogs,
 `<html lang>`, and browser catalog delivery before hydration; server loads,
 actions, and endpoints read the request locale through `getI18n()`. The demo in
-`/proof/sveltekit-ssr/README.md` verifies SvelteKit 3.1.0 with the Node adapter
+`/examples/sveltekit/README.md` verifies SvelteKit 3.1.0 with the Node adapter
 6.0.0: four-language SSR without JavaScript, hydration, lazy components/routes,
 endpoint macros, concurrent request isolation, catalog failure UI, copied
 production output without source/build tooling, and the cookie, route,
@@ -309,7 +309,7 @@ The module compiles SFC and Nitro macros, activates a request-local runtime for
 each render, and embeds browser locale bindings at build time; Nitro owns the
 production server catalog store. Nitro handlers wrap their work in
 `runWithI18n(event, work)` from `@palamedes/nuxt/server`. The demo in
-`/proof/nuxt-ssr/README.md` verifies Nuxt 4.6.2 on Nitro's Node server preset:
+`/examples/nuxt/README.md` verifies Nuxt 4.6.2 on Nitro's Node server preset:
 SSR without JavaScript, matching hydration, active-locale lazy components and
 pages, Nitro API macros, parallel request isolation, full-document locale
 navigation in English, German, French, and Spanish, and the cookie, route,

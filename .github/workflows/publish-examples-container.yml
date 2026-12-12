@@ -21,11 +21,6 @@ on:
       - "packages/**"
       - "crates/**"
       - "examples/**"
-      - "proof/shared-demo/**"
-      - "proof/vue-vite/**"
-      - "proof/nuxt-ssr/**"
-      - "proof/svelte-vite/**"
-      - "proof/sveltekit-ssr/**"
       - "scripts/**"
       - ".github/workflows/publish-examples-container.yml"
   workflow_dispatch:

@@ -30,7 +30,7 @@ dist
 **/build/server
 **/.nuxt
 **/.svelte-kit
-proof/sveltekit-ssr/build
+examples/sveltekit/build
 
 # Plugin runtime state and local tooling
 .sf-plugin

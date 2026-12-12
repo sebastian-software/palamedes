@@ -42,7 +42,7 @@ inputs changes:
 - the harness (`scripts/benchmark-browser-runtime.mjs`,
   `scripts/browser-runtime-source-hash.mjs`, and the profile and client entries
   plus `catalog-only.mjs` in this directory) and the catalog fixture
-  `proof/sveltekit-ssr/locales/en.po`.
+  `examples/sveltekit/locales/en.po`.
 
 Files that never reach a build stay out of the fingerprint: JavaScript unit and
 type tests (`*.test.*`, `*.type-test.*`), Rust test modules (`tests.rs`,
@@ -104,7 +104,7 @@ client boundaries, messages, and compression settings fixed.
 ## Catalogs are a separate cost
 
 The catalog measurement compiles the **complete English booking demo catalog**
-from `proof/sveltekit-ssr/locales/en.po` through the native artifact and module
+from `examples/sveltekit/locales/en.po` through the native artifact and module
 compiler, including the hashed message IDs used by the adapters. Its source
 messages and English translations are identical. The compiled-core import is
 external, so the engine is counted only in the runtime profiles.

@@ -161,29 +161,29 @@ jobs:
         if: ${{ !matrix.full }}
         run: pnpm test:platform
 
-      - name: Verify Svelte Vite proof
+      - name: Verify Svelte demo
         if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
         run: |
-          pnpm --dir proof/svelte-vite install --frozen-lockfile
-          pnpm --dir proof/svelte-vite test
+          pnpm --dir examples/svelte install --frozen-lockfile
+          pnpm --dir examples/svelte test
 
-      - name: Verify Nuxt SSR proof
+      - name: Verify Nuxt demo
         if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
         run: |
-          pnpm --dir proof/nuxt-ssr install --frozen-lockfile
-          pnpm --dir proof/nuxt-ssr test
+          pnpm --dir examples/nuxt install --frozen-lockfile
+          pnpm --dir examples/nuxt test
 
-      - name: Verify SvelteKit SSR proof
+      - name: Verify SvelteKit demo
         if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
         run: |
-          pnpm --dir proof/sveltekit-ssr install --frozen-lockfile
-          pnpm --dir proof/sveltekit-ssr test
+          pnpm --dir examples/sveltekit install --frozen-lockfile
+          pnpm --dir examples/sveltekit test
 
       - name: Verify component framework locale strategies
         if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
         run: |
-          pnpm --dir proof/vue-vite install --frozen-lockfile
-          pnpm --dir proof/vue-vite test
+          pnpm --dir examples/vue install --frozen-lockfile
+          pnpm --dir examples/vue test
           node scripts/verify-component-demos.mjs --local
 
       # Out-of-graph Next catalogs read marker literals back from the emitted

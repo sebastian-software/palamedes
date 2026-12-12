@@ -97,7 +97,7 @@ release.
 `@palamedes/vue` is **Stable** for Vue `^3.5.0` with Vite 8. Core macros work
 inside inline `<script setup>` and `<script>` blocks, with native extraction,
 transforms, source maps, and automatic active-locale catalog delivery. The
-[demo application](../proof/vue-vite/README.md) verifies the shared booking
+[demo application](../examples/vue/README.md) verifies the shared booking
 demo in English, German, French, and Spanish, in development and production,
 and its four live deployments select the locale from a cookie, a path prefix,
 a subdomain, and a top-level domain.
@@ -111,7 +111,7 @@ other Vue hosts. See the [`@palamedes/vue` reference](./api/vue.md).
 ### Svelte contract
 
 `@palamedes/svelte` is **Stable** for Svelte 5 with Vite 8; the
-[demo application](../proof/svelte-vite/README.md) verifies Svelte 5.57.2.
+[demo application](../examples/svelte/README.md) verifies Svelte 5.57.2.
 Inline instance and module scripts support core macros through native
 extraction and transforms, with original source maps and automatic
 active-locale catalog fragments for initial and dynamically imported
@@ -129,7 +129,7 @@ rendering is covered by the SvelteKit contract below. See the
 ### SvelteKit contract
 
 `@palamedes/sveltekit` is **Stable** for `@sveltejs/kit@^3.1.0`. The
-[demo application](../proof/sveltekit-ssr/README.md) verifies SvelteKit 3.1.0
+[demo application](../examples/sveltekit/README.md) verifies SvelteKit 3.1.0
 with Svelte 5.57.2, Vite 8.2.2, and the Node adapter 6.0.0. Development and
 production checks cover the shared four-language booking demo, translated HTML
 without JavaScript, matching hydration, lazy components and routes, endpoint
@@ -147,7 +147,7 @@ nonces for the import map, and catalog HMR are not verified. See the
 ### Nuxt contract
 
 `@palamedes/nuxt` is **Stable** for `nuxt@^4.6.0`. The
-[demo application](../proof/nuxt-ssr/README.md) verifies Nuxt 4.6.2 with Vue
+[demo application](../examples/nuxt/README.md) verifies Nuxt 4.6.2 with Vue
 3.5.44, Vite 8.3.4, and Nitro 2.13.5 on Node.js. Development and production
 checks cover four-language SSR HTML without JavaScript, hydration, lazy
 components and pages, Nitro API handlers, parallel request isolation, and

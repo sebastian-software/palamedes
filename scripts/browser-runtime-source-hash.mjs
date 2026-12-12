@@ -140,7 +140,7 @@ export function browserRuntimeInputPaths(root) {
     ...browserRuntimeProfiles.map((id) => `benchmarks/browser-runtime/${id}.mjs`),
     ...browserRuntimeProfiles.map((id) => `benchmarks/browser-runtime/${id}-client.mjs`),
     "benchmarks/browser-runtime/catalog-only.mjs",
-    "proof/sveltekit-ssr/locales/en.po",
+    "examples/sveltekit/locales/en.po",
   ].sort();
 }
 

@@ -47,8 +47,8 @@ jobs:
       # The curated `overrides` block in pnpm-workspace.yaml is the repository's
       # mechanism for pinning patched transitive versions. This report is what
       # tells maintainers when that list has fallen behind. The four standalone
-      # proof/* lockfiles ship inside the palamedes-examples container, so audit
-      # them alongside the root workspace lockfile.
+      # demo lockfiles under examples/ ship inside the palamedes-examples
+      # container, so audit them alongside the root workspace lockfile.
       # The audit exit code is the signal that decides whether the tracking issue
       # is opened, so it has to survive into the step outcome. `continue-on-error`
       # keeps the job going; swallowing the code here with `|| true` would make
@@ -69,7 +69,7 @@ jobs:
 
           echo '```' >> audit-report.md
 
-          for dir in proof/nuxt-ssr proof/svelte-vite proof/sveltekit-ssr proof/vue-vite; do
+          for dir in examples/nuxt examples/svelte examples/sveltekit examples/vue; do
             {
               echo
               echo "### npm advisories ($dir)"
@@ -158,7 +158,7 @@ jobs:
             echo "The scheduled dependency audit reported findings."
             echo
             echo "Triage each entry against the curated \`overrides\` block in"
-            echo "\`pnpm-workspace.yaml\` or the standalone \`proof/*\` lockfiles,"
+            echo "\`pnpm-workspace.yaml\` or the standalone demo lockfiles under \`examples/\`,"
             echo "and pin the patched version where the parent dependency line permits it."
             echo
             cat audit-report/audit-report.md

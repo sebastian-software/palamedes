@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "measuredAt": "2026-12-11T23:45:53.698Z",
-  "sourceCommit": "6a4beae610f89e38c14702c101a97f31cf341baa",
+  "measuredAt": "2026-12-12T00:45:34.959Z",
+  "sourceCommit": "3f8c11374af0a9b5562f9191adbc3babc7f49935",
   "worktreeDirty": false,
-  "sourceSha256": "3066553b65afdb34755280569fdace60d02c60afa9c2358a93b7b3bbec66c1fd",
+  "sourceSha256": "af21fedef4db3e44ee6f49cb860bf556b5982f232177efc798def0c5b71dee40",
   "environment": {
     "node": "v24.24.0",
     "vite": "8.2.4",
@@ -515,7 +515,7 @@
     }
   },
   "catalog": {
-    "source": "proof/sveltekit-ssr/locales/en.po",
+    "source": "examples/sveltekit/locales/en.po",
     "locale": "en",
     "messages": 38,
     "bytes": {

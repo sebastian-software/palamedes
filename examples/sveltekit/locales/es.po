@@ -1,0 +1,172 @@
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"X-Generator: palamedes\n"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+#: examples/sveltekit/src/lib/TicketPanel.svelte#currency
+msgid "{amount, number, ::currency/EUR}"
+msgstr "{amount, number, ::currency/EUR}"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "{count, number}"
+msgstr "{count, number}"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte#addToCart
+msgid ""
+"{count, plural, one {Added # ticket to your cart.} other {Added # tickets to "
+"your cart.}}"
+msgstr ""
+"{count, plural, one {Se ha añadido # entrada a tu carrito.} other {Se han "
+"añadido # entradas a tu carrito.}}"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte#ticketLabel
+msgid "{quantity, plural, one {# ticket} other {# tickets}}"
+msgstr "{quantity, plural, one {# entrada} other {# entradas}}"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "{seats, plural, one {# seat left} other {# seats left}}"
+msgstr "{seats, plural, one {queda # plaza} other {quedan # plazas}}"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "{when, date, full}"
+msgstr "{when, date, full}"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+msgid "{when, date, medium}"
+msgstr "{when, date, medium}"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "{when, time, short}"
+msgstr "{when, time, short}"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Add to cart"
+msgstr "Añadir al carrito"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Attendees"
+msgstr "Asistentes"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Availability"
+msgstr "Disponibilidad"
+
+#: examples/sveltekit/src/routes/insights/+page.svelte
+msgid "Back to booking"
+msgstr "Volver a la reserva"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+msgid "Behind the scenes"
+msgstr "Entre bastidores"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Berlin, Germany"
+msgstr "Berlín, Alemania"
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid "Book your seat at Frontend Stage 2026"
+msgstr "Reserva tu plaza en Frontend Stage 2026"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Conference pass"
+msgstr "Pase de conferencia"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+msgid "Currency"
+msgstr "Moneda"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Date"
+msgstr "Fecha"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "each"
+msgstr "cada una"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Fewer tickets"
+msgstr "Menos entradas"
+
+#: examples/sveltekit/src/lib/LazyCatalogDetails.svelte
+#: examples/sveltekit/src/routes/insights/+page.svelte
+msgid "Lazy catalog detail loaded."
+msgstr "El detalle del catálogo se cargó bajo demanda."
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid "Locale"
+msgstr "Idioma"
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid "Localized for this document with Palamedes"
+msgstr "Localizado para este documento con Palamedes"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "More tickets"
+msgstr "Más entradas"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+msgid "Number"
+msgstr "Número"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+msgid "one switch, every format"
+msgstr "un clic, todos los formatos"
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid "Open lazy page"
+msgstr "Abrir página bajo demanda"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+msgid "Plural"
+msgstr "Plural"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+msgid "Refresh server result"
+msgstr "Actualizar resultado del servidor"
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid "Rendered with SvelteKit"
+msgstr "Renderizado con SvelteKit"
+
+#: examples/sveltekit/src/lib/ProofPanel.svelte
+msgid "Server"
+msgstr "Servidor"
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid "server and client locale"
+msgstr "idioma del servidor y del cliente"
+
+#: examples/sveltekit/src/routes/api/proof/+server.ts#GET
+msgid "Server query confirmed locale {locale}."
+msgstr "La consulta de servidor confirmó el idioma {locale}."
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid "Show lazy catalog details"
+msgstr "Mostrar detalles del catálogo bajo demanda"
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid ""
+"Three days of talks on the craft of building for the web. Choose your tickets "
+"below."
+msgstr ""
+"Tres días de charlas sobre el oficio de construir para la web. Elige tus "
+"entradas abajo."
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Total"
+msgstr "Total"
+
+#: examples/sveltekit/src/lib/TicketPanel.svelte
+msgid "Venue"
+msgstr "Lugar"
+
+#: examples/sveltekit/src/lib/BookingDemo.svelte
+msgid "Welcome back, {attendeeName}."
+msgstr "Hola de nuevo, {attendeeName}."
