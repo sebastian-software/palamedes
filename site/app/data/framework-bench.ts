@@ -23,7 +23,7 @@ export interface BenchmarkView {
   corpus: string;
   rows: (BenchRow & { version: string })[];
   warm?: BenchWarm;
-  meta: { generated: string; node: string; platform: string; runs: number; cpu?: string };
+  meta: { generated: string; node: string; platform: string; machine: string; runs: number };
   command: string;
   reportPath: string;
 }

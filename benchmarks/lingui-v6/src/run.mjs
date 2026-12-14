@@ -921,33 +921,17 @@ function summarizeCorpus(corpus) {
   };
 }
 
+// One current report: a full run replaces `latest.*`; nothing dated is kept and
+// a validation-only run writes no file.
 async function writeOutputs(report) {
+  if (report.validateOnly) return { primaryJson: null, primaryMarkdown: null };
+
   await mkdir(resultsDir, { recursive: true });
-
-  const stamp = report.generatedAt.replaceAll(/[:.]/g, "-");
-  const jsonFilename = path.join(resultsDir, `${stamp}.json`);
-  const markdownFilename = path.join(resultsDir, `${stamp}.md`);
-  const latestJson = path.join(resultsDir, "latest.json");
-  const latestMarkdown = path.join(resultsDir, "latest.md");
-  const json = JSON.stringify(report, null, 2);
-  const markdown = renderMarkdown(report);
-
-  await writeFile(jsonFilename, json, "utf8");
-  await writeFile(markdownFilename, markdown, "utf8");
-
-  if (!report.validateOnly) {
-    await writeFile(latestJson, json, "utf8");
-    await writeFile(latestMarkdown, markdown, "utf8");
-  }
-
-  return {
-    jsonFilename,
-    markdownFilename,
-    latestJson: report.validateOnly ? null : latestJson,
-    latestMarkdown: report.validateOnly ? null : latestMarkdown,
-    primaryJson: report.validateOnly ? jsonFilename : latestJson,
-    primaryMarkdown: report.validateOnly ? markdownFilename : latestMarkdown,
-  };
+  const primaryJson = path.join(resultsDir, "latest.json");
+  const primaryMarkdown = path.join(resultsDir, "latest.md");
+  await writeFile(primaryJson, JSON.stringify(report, null, 2), "utf8");
+  await writeFile(primaryMarkdown, renderMarkdown(report), "utf8");
+  return { primaryJson, primaryMarkdown };
 }
 
 function renderMarkdown(report) {
@@ -1040,11 +1024,6 @@ function renderMarkdown(report) {
     "- Build-system integration, watch mode, and catalog update are intentionally excluded from this head-to-head comparison.",
   );
   lines.push("- Raw samples are stored in the accompanying JSON output.");
-  if (report.validateOnly) {
-    lines.push(
-      "- Validate-only runs write timestamped outputs but do not replace the latest full benchmark result.",
-    );
-  }
 
   return lines.join("\n");
 }
@@ -1052,7 +1031,7 @@ function renderMarkdown(report) {
 function printConsoleSummary(report, outputPaths) {
   console.log("# Palamedes vs. Lingui v6");
   console.log(`Generated: ${report.generatedAt}`);
-  console.log(`Results: ${outputPaths.primaryJson}`);
+  if (outputPaths.primaryJson) console.log(`Results: ${outputPaths.primaryJson}`);
 
   for (const profile of report.profiles) {
     if (profile.comparisons.length === 0) {

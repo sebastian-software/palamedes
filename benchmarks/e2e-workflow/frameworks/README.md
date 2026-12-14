@@ -121,23 +121,24 @@ No application bundling or runtime rendering is included.
 
 ## Evidence
 
-The [latest checked report](../results/frameworks/latest.md) and its
-[raw samples](../results/frameworks/latest.json) live in `../results/frameworks/`, separate from the original suite's
-website-backed `latest` result. When the comparison set changes, `latest` may
-select fewer tools from a dated run; its selection metadata links to the unchanged
-original report. Retained measurements keep their original timestamps, environment,
-samples, and semantic receipts. JSON retains all samples in observation order,
-median/min/max/MAD, revision and dirty state, machine information, package
-versions, corpus parameters, source hashes, and semantic receipts. Validation-only
-runs produce timestamped reports without replacing `latest`.
+The [checked report](../results/frameworks/latest.md) and its
+[raw samples](../results/frameworks/latest.json) are the one current result of
+this extension. They are measured by the same manual hosted-runner workflow run
+as the React suite; see
+[Published measurement](../README.md#published-measurement). No dated copies
+are kept. The JSON retains all samples in observation order, median/min/max/MAD,
+the steadiness assessment, revision and dirty state, the runner and its CPU,
+package versions, corpus parameters, source hashes, and semantic receipts.
+Validation-only runs write no file.
 
 The checked reports record which pinned Intlayer configurations fail the common
 catalog contract. Reproduce them with the strict command above and inspect the
 retained project; a passing extraction or process exit alone does not establish
 translation preservation or stale-entry removal.
 
-Results are local evidence. Background activity, OS page cache, and thermal/power
-state are not controlled. A small profile does not establish large-project
+Published results come from one shared hosted runner. The OS page cache is not
+flushed and physical-host contention is not controlled; the steadiness check is
+what vouches for a run. A small profile does not establish large-project
 performance. Benchmark dependencies are private tooling and are not shipped in
 Palamedes browser packages.
 
@@ -150,7 +151,7 @@ and seven samples. Cold blocks reset catalogs and caches; cached blocks reset
 catalogs while retaining a complete unchanged-source cache. The cached lane is
 not an edit simulation. Inventory, all unchanged German translations, source
 integrity, and persisted cache completeness are checked outside every timer.
-This comparison never replaces `latest` or the reference campaign.
+This comparison never replaces `latest`.
 
 Build each revision with `cargo build --release --locked -p palamedes-cli` and
 copy its executable together with that build's matching `out_dir/catalogs`
@@ -161,17 +162,9 @@ node benchmarks/e2e-workflow/frameworks/src/compare-component-parsing.mjs \
   --baseline /path/to/baseline/pmds --baseline-revision BASE_SHA \
   --candidate /path/to/candidate/pmds --candidate-revision CANDIDATE_SHA \
   --background "Describe concurrent host work and other known limits" \
-  --output benchmarks/e2e-workflow/results/frameworks/YYYY-MM-DD-component-parsing.json
+  --output /tmp/component-parsing.json
 ```
 
-The [retained local comparison](../results/frameworks/2026-11-10-component-parsing.json)
-records the binary hashes, native source diff hash, environment, every raw
-sample, spread and semantic receipts. Vue cold block medians were
-128.749/93.111/100.871/131.904 ms in observation order; Svelte was
-106.009/100.301/99.851/111.674 ms. Cached medians overlap around 33–37 ms;
-these samples do not establish a cached-path improvement. Parallel site browser
-checks remained active, and physical-host contention, power and thermal state
-were not controlled. These are implementation evidence on one macOS ARM64 host,
-not updated published cross-platform benchmark claims.
-The recording retains 112 measured samples across 16 blocks; 48 additional
-warmup invocations bring the total validated invocations to 160.
+The output records the binary hashes, native source diff hash, environment,
+every raw sample, spread and semantic receipts. It is working evidence for one
+change on one machine and is not checked in.

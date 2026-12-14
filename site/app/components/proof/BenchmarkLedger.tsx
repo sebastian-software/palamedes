@@ -133,7 +133,7 @@ export function BenchmarkLedger({ corpus, warm }: { corpus: BenchCorpus; warm?: 
 
       <p className="border-t border-hair px-6 py-4 text-[11px] leading-relaxed text-gray-spec">
         Times are rounded to display precision and relative factors are rounded down. Exact medians
-        remain in the checked report. Machine-local run: {BENCH_META.platform}, Node{" "}
+        remain in the checked report. One run on one machine: {BENCH_META.machine}, Node{" "}
         {BENCH_META.node}, {BENCH_META.generated}, median of {BENCH_META.runs} runs.
       </p>
     </div>

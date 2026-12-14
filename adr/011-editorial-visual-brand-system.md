@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-11-03
+**Last updated:** 2026-12-12
 
 Palamedes keeps its identity in local content and brand choices while delegating
 site structure and component styling to Ardo.
@@ -47,6 +47,11 @@ restoring the brand does not require a second site shell.
   increases a claim. Retain exact medians and ratios in checked reports.
 - Derive displayed values from those checked results and fail the site build
   when quoted values drift.
+- Keep one current report per benchmark and let every page read that report.
+  Compare only values measured on the same machine in the same run, and name
+  that machine beside them. Earlier reports stay in Git history; a regression
+  check measures the previous release again next to the current one instead of
+  consulting stored series.
 - Describe measured extract-and-catalog-update results as workflow comparisons.
   Exclude narrower extraction-only runs from same-scope headline ranges and
   keep their qualification beside each result. Keep warm-cache measurements

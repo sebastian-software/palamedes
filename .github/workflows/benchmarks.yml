@@ -1,0 +1,173 @@
+name: Extraction benchmarks
+
+# Manual only. One job on a standard GitHub-hosted Linux runner measures every
+# comparator on the same machine in the same run, so the published medians are
+# comparable with each other. Hosted runners are shared machines: the job fails
+# when the samples of a lane drift apart, and such a run is not published.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Timed runs per lane. Raise it when a run is not steady.
+        type: string
+        default: "7"
+      warmup:
+        description: Untimed warmup runs per lane
+        type: string
+        default: "3"
+      baseline_ref:
+        description: Previous Palamedes release tag to measure next to this revision, for example palamedes-v2.3.0. Empty skips the comparison.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmarks-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: never
+  PALAMEDES_UPDATE_CHECK: "0"
+  BENCHMARK_RUNNER_LABEL: ubuntu-24.04
+  RUNS: ${{ inputs.runs }}
+  WARMUP: ${{ inputs.warmup }}
+  BASELINE_REF: ${{ inputs.baseline_ref }}
+
+jobs:
+  measure:
+    if: github.repository == 'sebastian-software/palamedes'
+    name: measure on ubuntu-24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Check out measured revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Node and pnpm
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: "24"
+          rust: "false"
+      # Cargo uses rust-toolchain.toml, derived from the workspace rust-version.
+      # Build and dependency caches are restored before any measured command.
+      - name: Read workspace Rust version
+        id: rust
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          const version = readFileSync('Cargo.toml', 'utf8').match(/^rust-version\s*=\s*"([^"]+)"/m)?.[1];
+          if (!version) throw new Error('Missing workspace rust-version');
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          NODE
+      - name: Set up workspace Rust toolchain
+        uses: dtolnay/rust-toolchain@d1031067263f94b142dd6c0ce24c5eb9d02d52a0 # master
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          key: benchmarks
+      - name: Install pinned comparator dependencies
+        run: |
+          pnpm --filter @palamedes/benchmark-e2e-workflow install --frozen-lockfile
+          pnpm --dir benchmarks/e2e-workflow/frameworks install --frozen-lockfile
+      - name: Check benchmark contracts
+        run: |
+          pnpm --filter @palamedes/benchmark-e2e-workflow test
+          pnpm --dir benchmarks/e2e-workflow/frameworks test
+      - name: Build the release CLI
+        run: cargo build --release --locked -p palamedes-cli
+      # Every measured command runs serially in this one job. Reports go to
+      # the runner's temp directory, so the checkout stays unmodified.
+      - name: Measure the React extraction comparison
+        run: |
+          node benchmarks/e2e-workflow/src/run.mjs \
+            --runs "$RUNS" --warmup "$WARMUP" \
+            --output-dir "$RUNNER_TEMP/benchmarks/e2e-workflow"
+      - name: Measure the Vue, Svelte and Solid extension
+        run: |
+          node benchmarks/e2e-workflow/frameworks/src/framework-workflow.mjs \
+            --runs "$RUNS" --warmup "$WARMUP" \
+            --output-dir "$RUNNER_TEMP/benchmarks/frameworks"
+          node benchmarks/e2e-workflow/frameworks/src/intlayer-roundtrip.mjs \
+            --output-dir "$RUNNER_TEMP/benchmarks/frameworks"
+      - name: Summarize
+        if: always()
+        run: |
+          for report in e2e-workflow/latest.md frameworks/latest.md; do
+            if [ -f "$RUNNER_TEMP/benchmarks/$report" ]; then
+              cat "$RUNNER_TEMP/benchmarks/$report" >> "$GITHUB_STEP_SUMMARY"
+              printf '\n\n' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - name: Retain the reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: benchmarks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/benchmarks/
+          retention-days: 30
+      # Last, so an unsteady run still leaves its reports behind for inspection.
+      - name: Require a steady run from an unmodified checkout
+        run: node scripts/publish-benchmark-reports.mjs --check "$RUNNER_TEMP/benchmarks"
+
+  # Regression check, not a published number: the previous release and this
+  # revision are built and measured next to each other on one runner, so the
+  # two medians are comparable. Nothing is stored beyond the run's artifact.
+  compare-release:
+    if: github.repository == 'sebastian-software/palamedes' && inputs.baseline_ref != ''
+    name: compare with ${{ inputs.baseline_ref }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out measured revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: "24"
+      # Cargo uses rust-toolchain.toml, derived from the workspace rust-version.
+      # Build and dependency caches are restored before any measured command.
+      - name: Read workspace Rust version
+        id: rust
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          const version = readFileSync('Cargo.toml', 'utf8').match(/^rust-version\s*=\s*"([^"]+)"/m)?.[1];
+          if (!version) throw new Error('Missing workspace rust-version');
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          NODE
+      - name: Set up workspace Rust toolchain
+        uses: dtolnay/rust-toolchain@d1031067263f94b142dd6c0ce24c5eb9d02d52a0 # master
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          key: benchmarks-compare
+      - name: Measure the previous release next to this revision
+        run: |
+          git fetch --depth 1 origin "refs/tags/$BASELINE_REF:refs/tags/$BASELINE_REF"
+          git worktree add --detach "$RUNNER_TEMP/baseline" "refs/tags/$BASELINE_REF"
+          node benchmarks/e2e-workflow/src/compare-palamedes.mjs \
+            --baseline "$RUNNER_TEMP/baseline" --baseline-label "$BASELINE_REF" \
+            --candidate-label "${GITHUB_SHA:0:8}" \
+            --runs "$RUNS" --warmup "$WARMUP" \
+            --output-dir "$RUNNER_TEMP/comparison"
+          cat "$RUNNER_TEMP/comparison/comparison.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the comparison
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: release-comparison-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/comparison/
+          retention-days: 30

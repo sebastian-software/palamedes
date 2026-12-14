@@ -108,7 +108,7 @@ export function FrameworkBenchmarks() {
         1.9 adapters supported by these tools.
       </p>
       <p className="mono-nums mt-4 text-[12px] leading-relaxed text-gray-spec">
-        {meta.cpu} · {meta.platform} · Node {meta.node} · {meta.generated}
+        {meta.machine} · Node {meta.node} · {meta.generated}
         <br />
         {meta.warmup} warmups · median of {meta.runs} runs · rounded display values
       </p>

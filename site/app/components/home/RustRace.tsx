@@ -3,8 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "ardo/react";
 import { ArdoLink as Link } from "ardo/runtime";
 
 import { CopyCommand } from "~/components/CopyCommand";
-import { PlatformBenchmarks } from "~/components/home/PlatformBenchmarks";
-import { blacksmithBench } from "~/data/blacksmith-bench";
 import { displayBenchmarkTime } from "~/data/bench";
 import { benchmarkView, type BenchmarkFramework } from "~/data/framework-bench";
 import { BenchmarkFrameworkPicker } from "~/components/proof/BenchmarkFrameworkPicker";
@@ -118,9 +116,9 @@ export function RustRace() {
           </h2>
           <p className="pmds-lede">
             Your i18n tooling runs every time you save, commit, or open a pull request. Choose a
-            framework and platform to compare the CLI workflows on 1,500 files and 6,000 messages.
-            Each table compares tools on the same platform. The historical local recording replays
-            each tool's measured median.
+            framework to compare the CLI workflows on 1,500 files and 6,000 messages. Every tool was
+            measured in the same run on the same machine, and the race replays each tool's measured
+            median.
           </p>
         </div>
 
@@ -134,17 +132,13 @@ export function RustRace() {
           </p>
         </noscript>
 
-        <PlatformBenchmarks framework={framework} />
-        <details data-local-benchmark className="mt-6" open={blacksmithBench.status === "pending"}>
-          <summary className="w-fit cursor-pointer text-[15px] font-semibold underline underline-offset-4">
-            Replay the historical Mac recording
-          </summary>
-          <div ref={ref} className="mt-6 border border-hair bg-paper">
+        <div data-benchmark-race className="mt-6">
+          <div ref={ref} className="border border-hair bg-paper">
             <p
               className="border-b border-hair px-5 py-4 text-[14px] leading-relaxed"
               aria-live="polite"
             >
-              <strong>{view.label}</strong> · {view.corpus} · historical local macOS recording
+              <strong>{view.label}</strong> · {view.corpus} · {view.meta.machine}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hair px-5 py-4">
               <p className="mono-nums text-[15px] text-ink" aria-hidden>
@@ -265,16 +259,16 @@ export function RustRace() {
                 </p>
               )}
               <p className="mt-2">
-                Median of {view.meta.runs} runs · {view.meta.cpu ? `${view.meta.cpu} · ` : ""}
-                {view.meta.platform} · Node {view.meta.node} · {view.meta.generated}. Machine-local
-                measurements from earlier releases. Framework reports were captured separately.
+                Median of {view.meta.runs} runs · {view.meta.platform} · Node {view.meta.node} ·{" "}
+                {view.meta.generated}. One workflow run on one machine: the tools are comparable
+                with each other, and your hardware will give other absolute times.
                 <a href={repoHref(view.reportPath)} className="ml-1 text-accent underline">
                   Checked report →
                 </a>
               </p>
             </div>
           </div>
-        </details>
+        </div>
 
         <ul className="mt-14 grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-3">
           {REASONS.map((reason) => (

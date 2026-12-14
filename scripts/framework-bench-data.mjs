@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { describeMachine } from "../benchmarks/e2e-workflow/src/environment.mjs";
 import { benchmarkToolVersion } from "./benchmark-tool-versions.mjs";
 
 export const FRAMEWORK_REPORT = "benchmarks/e2e-workflow/results/frameworks/latest.json";
-export const INTLAYER_REPORT =
-  "benchmarks/e2e-workflow/results/frameworks/2026-10-23T10-54-16-646Z-intlayer-roundtrip.json";
+export const INTLAYER_REPORT = "benchmarks/e2e-workflow/results/frameworks/intlayer-roundtrip.json";
 
 const LABELS = {
   palamedes: "Palamedes",
@@ -23,6 +23,7 @@ export function frameworkBenchData(report, diagnostic) {
   assert.equal(report.machineLocal, true);
   assert.equal(report.environment.dirty, false, "Publication requires a clean measured revision");
   assert.equal(report.options.validateOnly, false);
+  assert.equal(report.steadiness?.steady, true, "Publication requires a steady run");
   assert.ok(report.options.runs >= 7, "Publication requires at least seven measured samples");
   assert.deepEqual(report.profiles.map((profile) => profile.profile).sort(), [
     "medium",
@@ -127,7 +128,7 @@ export function frameworkBenchData(report, diagnostic) {
       generated: report.generatedAt.slice(0, 10),
       node: report.environment.node,
       platform: `${report.environment.platform}/${report.environment.arch}`,
-      cpu: report.environment.cpu,
+      machine: describeMachine(report.environment),
       runs: report.options.runs,
       warmup: report.options.warmup,
       reportPath: FRAMEWORK_REPORT.replace(/\.json$/u, ".md"),

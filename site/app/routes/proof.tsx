@@ -83,7 +83,7 @@ function CorpusLedger() {
           </h3>
         </div>
         <p className="mono-nums text-[10px] text-gray-spec">
-          {BENCH_META.generated} · Node {BENCH_META.node} · {BENCH_META.platform} · median of{" "}
+          {BENCH_META.generated} · {BENCH_META.machine} · Node {BENCH_META.node} · median of{" "}
           {BENCH_META.runs}
         </p>
       </div>
@@ -209,9 +209,10 @@ export default function Proof() {
           <EditorialRail tone="emphasis">
             <p className="micro text-[10px] text-gray-spec">Honest note</p>
             <p className="mt-1 text-[15.5px] leading-relaxed">
-              These are machine-local numbers from the checked-in report, not a marketing average.
-              Your hardware will differ; the ratios are the signal. Commands to reproduce:{" "}
-              <code>pnpm bench:e2e</code>. For why extraction is slow in the first place, see{" "}
+              These numbers come from one run on one machine, named in the checked-in report, not a
+              marketing average. Your hardware will differ; the ratios are the signal. Commands to
+              reproduce: <code>pnpm bench:e2e</code>. For why extraction is slow in the first place,
+              see{" "}
               <Link to="/i18n-performance" className="text-accent underline underline-offset-2">
                 i18n performance
               </Link>

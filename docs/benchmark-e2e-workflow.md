@@ -59,11 +59,11 @@ pnpm benchmark:framework-workflow
 pnpm benchmark:framework-workflow:quick
 ```
 
-Its [reports](../benchmarks/e2e-workflow/results/frameworks/) are published separately
-from the React result below. The website's [framework tables](https://palamedes.dev/proof#framework-benchmarks)
+Its [report](../benchmarks/e2e-workflow/results/frameworks/latest.md) is measured
+in the same workflow run as the React result below. The website's [framework tables](https://palamedes.dev/proof#framework-benchmarks)
 show all three corpus sizes and their medians. The homepage chart lets
 readers select a framework and uses that report's own environment and command.
-The reports were captured separately and do not establish a cross-framework ranking.
+The framework views use different corpora and do not establish a cross-framework ranking.
 Wuchale's CLI also transforms and compiles, so its
 whole-command times are labeled as a broader scope. Candidates that lose
 translations or fail the catalog inventory check receive a diagnostic receipt
@@ -99,12 +99,12 @@ For semantic validation only:
 pnpm --filter @palamedes/benchmark-e2e-workflow validate
 ```
 
-Generated outputs are written to:
+A full run replaces the one current report:
 
 - `benchmarks/e2e-workflow/results/latest.json`
 - `benchmarks/e2e-workflow/results/latest.md`
 
-Timestamped snapshots are written alongside those files.
+No dated copies are kept; earlier reports are in Git history.
 
 ## Methodology
 
@@ -224,22 +224,35 @@ become warm ones.
 
 ## Latest Checked Run
 
-The checked result is a dated, machine-local snapshot, not a claim about the
-current checkout. Its generated report is the single source for the timestamp,
-tool versions, corpus shape, samples, medians, and speedup ratios:
+The checked result is one run on one machine, not a claim about the current
+checkout. It is measured by the manual
+[Extraction benchmarks workflow](https://github.com/sebastian-software/palamedes/blob/main/.github/workflows/benchmarks.yml) on a
+GitHub-hosted `ubuntu-24.04` runner, where every tool runs serially in the same
+job. Its generated report is the single source for the timestamp, runner, tool
+versions, corpus shape, samples, medians, and speedup ratios:
 
 - [`benchmarks/e2e-workflow/results/latest.md`](../benchmarks/e2e-workflow/results/latest.md)
 - [`benchmarks/e2e-workflow/results/latest.json`](../benchmarks/e2e-workflow/results/latest.json)
 
-Re-run `pnpm benchmark:e2e-workflow` after releases or material benchmark
-changes. The command writes a new timestamped snapshot and replaces `latest.*`
-with the result from the locally built release binary.
+Start the workflow again after releases or material benchmark changes, then
+publish its artifact as the
+[harness README](../benchmarks/e2e-workflow/README.md#published-measurement)
+describes. A run is published only when the samples of every timed lane agree;
+the report lists the spread next to each median. `pnpm benchmark:e2e-workflow`
+runs the same harness locally for development and is not a source for the
+published numbers.
+
+The repository keeps no benchmark history. To check for a regression, the same
+workflow measures the previous Palamedes release next to the current revision
+on one runner in one run; see
+[Regression check](../benchmarks/e2e-workflow/README.md#regression-check).
 
 ## Reading The Numbers
 
-These are machine-local CLI workflow timings, not universal cross-machine
-claims. They are useful because the corpus, semantic validation, raw samples,
-and generated reports are checked in and reproducible.
+These are CLI workflow timings from one hosted runner, not universal
+cross-machine claims. The comparison between tools is the signal; your hardware
+will give other absolute times. They are useful because the corpus, semantic
+validation, raw samples, and generated report are checked in and reproducible.
 
 Use the checked report when quoting numbers.
 

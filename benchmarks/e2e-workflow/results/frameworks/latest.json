@@ -2,16 +2,25 @@
   "schemaVersion": 1,
   "benchmark": "framework-extract-update-workflows",
   "machineLocal": true,
-  "generatedAt": "2026-10-23T10:31:32.634Z",
+  "generatedAt": "2026-12-12T01:06:45.935Z",
   "environment": {
-    "revision": "a061f66e7f4030d22962166d926f331ee57412c4",
+    "revision": "c50a066600af2bfb798dc7f7d99d0d1f32755baa",
     "dirty": false,
-    "node": "v24.22.0",
-    "platform": "darwin",
-    "arch": "arm64",
-    "cpu": "Apple M1 Ultra",
-    "cpuCount": 20,
-    "memoryBytes": 68719476736
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpuCount": 4,
+    "memoryBytes": 16760320000,
+    "os": "Linux 7.0.0-1020-azure",
+    "runner": {
+      "provider": "github-hosted",
+      "label": "ubuntu-24.04",
+      "image": "ubuntu24",
+      "imageVersion": "20261129.29.1",
+      "runUrl": "https://github.com/sebastian-software/palamedes/actions/runs/48904382117/attempts/1",
+      "revision": "c50a066600af2bfb798dc7f7d99d0d1f32755baa"
+    }
   },
   "options": {
     "profiles": [
@@ -34,21 +43,24 @@
     "seed": 20260703,
     "runs": 7,
     "warmup": 3,
-    "pmdsBin": "/private/tmp/palamedes-framework-extraction-benchmarks-20261023/target/release/pmds",
+    "pmdsBin": "/home/runner/work/palamedes/palamedes/target/release/pmds",
+    "outputDir": "/home/runner/work/_temp/benchmarks/frameworks",
+    "orderOffset": 0,
     "validateOnly": false,
     "keepTemp": false,
     "strict": false,
-    "uiCatalogDir": "/private/tmp/palamedes-framework-extraction-benchmarks-20261023/target/release/build/palamedes-cli-3ee3c14f439ebbcc/out/catalogs"
+    "requireSteady": false,
+    "uiCatalogDir": "/home/runner/work/palamedes/palamedes/target/release/build/palamedes-cli-7fc604029e39db23/out/catalogs"
   },
   "versions": {
-    "@lingui/cli": "6.6.0",
-    "@lingui/core": "6.6.0",
-    "@lingui/extractor-vue": "6.6.0",
-    "@lingui/solid": "6.6.0",
-    "lingui-for-svelte": "0.7.1",
-    "i18next-cli": "1.72.1",
+    "@lingui/cli": "6.13.0",
+    "@lingui/core": "6.13.0",
+    "@lingui/extractor-vue": "6.13.0",
+    "@lingui/solid": "6.13.0",
+    "lingui-for-svelte": "0.7.3",
+    "i18next-cli": "1.98.0",
     "i18next-cli-vue": "1.0.4",
-    "i18next-cli-plugin-svelte": "2.4.1",
+    "i18next-cli-plugin-svelte": "2.5.0",
     "wuchale": "0.26.7",
     "@wuchale/jsx": "0.13.0",
     "@wuchale/svelte": "0.21.4",
@@ -59,9 +71,9 @@
     "vue": "3.5.44",
     "svelte": "5.57.2",
     "solid-js": "1.9.17",
-    "palamedes": "pmds (Palamedes) v1.25.1\nFast i18n tooling for modern apps"
+    "palamedes": "pmds (Palamedes) v2.4.0\nFast i18n tooling for modern apps"
   },
-  "command": "pnpm --dir benchmarks/e2e-workflow/frameworks benchmark",
+  "command": "pnpm --dir benchmarks/e2e-workflow/frameworks benchmark --runs 7 --warmup 3 --output-dir /home/runner/work/_temp/benchmarks/frameworks",
   "profiles": [
     {
       "profile": "small",
@@ -84,8 +96,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 80,
-          "sourceBytes": 71430,
-          "sourceSha256": "2ef305ec6e12e30906ba1757cf947eacf114d4bbbdeda604182352e8beeac773",
+          "sourceBytes": 66080,
+          "sourceSha256": "292e5c205ed422aa49d5b602fb41cba576759a128926494cc0ea3e8e34e969ea",
           "validation": {
             "activeMessagesPerLocale": 640,
             "observed": {
@@ -111,18 +123,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 11.938458,
-          "minMs": 11.175167,
-          "maxMs": 12.536292,
-          "medianAbsoluteDeviationMs": 0.12399999999999878,
+          "medianMs": 11.905586,
+          "minMs": 11.646791,
+          "maxMs": 13.306562,
+          "medianAbsoluteDeviationMs": 0.09911699999999968,
           "samplesMs": [
-            11.663584,
-            12.041625,
-            11.824875,
-            11.175167,
-            11.938458,
-            12.536292,
-            12.062458
+            11.832238,
+            13.306562,
+            12.035244,
+            11.646791,
+            11.806469,
+            11.905586,
+            11.991789
           ]
         },
         {
@@ -159,18 +171,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 767.057125,
-          "minMs": 761.317208,
-          "maxMs": 774.502833,
-          "medianAbsoluteDeviationMs": 5.551832999999988,
+          "medianMs": 1551.427838,
+          "minMs": 1544.749698,
+          "maxMs": 1588.078408,
+          "medianAbsoluteDeviationMs": 6.678139999999985,
           "samplesMs": [
-            761.317208,
-            768.66725,
-            762.865875,
-            773.852375,
-            767.057125,
-            761.505292,
-            774.502833
+            1550.751762,
+            1580.883708,
+            1551.427838,
+            1545.418109,
+            1544.749698,
+            1571.375037,
+            1588.078408
           ]
         },
         {
@@ -207,18 +219,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 418.766542,
-          "minMs": 408.022083,
-          "maxMs": 421.159958,
-          "medianAbsoluteDeviationMs": 2.393416000000002,
+          "medianMs": 575.323137,
+          "minMs": 572.502534,
+          "maxMs": 588.72612,
+          "medianAbsoluteDeviationMs": 2.232399999999984,
           "samplesMs": [
-            410.404792,
-            421.159958,
-            419.082084,
-            411.32725,
-            420.780583,
-            408.022083,
-            418.766542
+            580.388823,
+            576.876782,
+            572.502534,
+            573.090737,
+            575.323137,
+            574.900138,
+            588.72612
           ]
         },
         {
@@ -228,8 +240,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 80,
-          "sourceBytes": 65990,
-          "sourceSha256": "a4b0f493a7ff3eb0472c385b0781999ccc3e52cc98731774d6d9164d70b92eb6",
+          "sourceBytes": 60640,
+          "sourceSha256": "da2cc1ce59b27459ad67bb9d8e2fe2df3af09cb63c295c5b99caeff1e8685d51",
           "validation": {
             "activeMessagesPerLocale": 640,
             "observed": {
@@ -255,18 +267,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 11.792167,
-          "minMs": 10.751583,
-          "maxMs": 12.302,
-          "medianAbsoluteDeviationMs": 0.2569999999999997,
+          "medianMs": 11.838117,
+          "minMs": 11.662479,
+          "maxMs": 12.074185,
+          "medianAbsoluteDeviationMs": 0.06858599999999981,
           "samplesMs": [
-            12.302,
-            11.614667,
-            11.535167,
-            10.751583,
-            11.9295,
-            11.792167,
-            12.232709
+            12.074185,
+            11.967528,
+            11.809034,
+            11.838117,
+            11.769531,
+            11.862697,
+            11.662479
           ]
         },
         {
@@ -303,18 +315,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 946.094209,
-          "minMs": 926.894834,
-          "maxMs": 979.430292,
-          "medianAbsoluteDeviationMs": 1.998958000000016,
+          "medianMs": 1954.75312,
+          "minMs": 1923.106222,
+          "maxMs": 1967.515798,
+          "medianAbsoluteDeviationMs": 12.762677999999823,
           "samplesMs": [
-            926.894834,
-            933.425583,
-            945.287334,
-            979.430292,
-            948.093167,
-            947.504083,
-            946.094209
+            1956.173601,
+            1954.75312,
+            1967.515798,
+            1938.036647,
+            1923.106222,
+            1932.250871,
+            1954.788248
           ]
         },
         {
@@ -351,18 +363,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 552.335209,
-          "minMs": 547.071833,
-          "maxMs": 567.076375,
-          "medianAbsoluteDeviationMs": 4.405499999999961,
+          "medianMs": 849.292899,
+          "minMs": 835.243716,
+          "maxMs": 854.324758,
+          "medianAbsoluteDeviationMs": 5.03185899999994,
           "samplesMs": [
-            547.071833,
-            550.126208,
-            552.335209,
-            567.076375,
-            554.198333,
-            563.136541,
-            547.929709
+            854.324758,
+            849.292899,
+            837.377546,
+            851.391601,
+            850.818175,
+            841.602039,
+            835.243716
           ]
         },
         {
@@ -399,18 +411,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 304.884333,
-          "minMs": 302.684084,
-          "maxMs": 313.417584,
-          "medianAbsoluteDeviationMs": 2.200249000000042,
+          "medianMs": 506.913044,
+          "minMs": 496.486946,
+          "maxMs": 518.113111,
+          "medianAbsoluteDeviationMs": 6.548246999999947,
           "samplesMs": [
-            310.139625,
-            304.316292,
-            304.884333,
-            302.848541,
-            311.833167,
-            313.417584,
-            302.684084
+            505.064221,
+            498.477382,
+            513.461291,
+            518.113111,
+            496.486946,
+            506.913044,
+            511.436211
           ]
         },
         {
@@ -420,8 +432,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 80,
-          "sourceBytes": 60060,
-          "sourceSha256": "2664038a16bf4aab2e16a7f27e53af4a13a3775a242e39a695500177692251a5",
+          "sourceBytes": 54710,
+          "sourceSha256": "422f0a49d93619eb9b522f3ac796cc0d2e1d101738d1a3718e4fb5812c6642ef",
           "validation": {
             "activeMessagesPerLocale": 640,
             "observed": {
@@ -447,18 +459,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 12.697375,
-          "minMs": 11.987375,
-          "maxMs": 13.026334,
-          "medianAbsoluteDeviationMs": 0.3289590000000011,
+          "medianMs": 13.41326,
+          "minMs": 13.105018,
+          "maxMs": 15.471271,
+          "medianAbsoluteDeviationMs": 0.20911300000000033,
           "samplesMs": [
-            13.026334,
-            12.978291,
-            12.926625,
-            12.275084,
-            12.094834,
-            11.987375,
-            12.697375
+            13.622373,
+            13.105018,
+            13.41326,
+            15.471271,
+            13.573246,
+            13.133553,
+            13.353686
           ]
         },
         {
@@ -495,18 +507,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 556.869209,
-          "minMs": 548.64225,
-          "maxMs": 567.495875,
-          "medianAbsoluteDeviationMs": 5.414416999999958,
+          "medianMs": 1040.941798,
+          "minMs": 1037.150795,
+          "maxMs": 1065.028466,
+          "medianAbsoluteDeviationMs": 3.791003000000046,
           "samplesMs": [
-            560.193458,
-            548.64225,
-            567.495875,
-            555.500792,
-            551.454792,
-            556.869209,
-            565.747334
+            1037.946321,
+            1049.033064,
+            1040.941798,
+            1065.028466,
+            1040.66289,
+            1037.150795,
+            1045.723042
           ]
         },
         {
@@ -543,18 +555,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 357.631375,
-          "minMs": 349.9705,
-          "maxMs": 368.934458,
-          "medianAbsoluteDeviationMs": 4.081000000000017,
+          "medianMs": 453.628821,
+          "minMs": 448.74015,
+          "maxMs": 470.910161,
+          "medianAbsoluteDeviationMs": 4.510327999999959,
           "samplesMs": [
-            357.631375,
-            349.9705,
-            357.139334,
-            360.138292,
-            368.934458,
-            353.172334,
-            361.712375
+            458.139149,
+            470.910161,
+            452.217783,
+            458.729517,
+            453.628821,
+            451.041175,
+            448.74015
           ]
         },
         {
@@ -591,18 +603,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 187.00075,
-          "minMs": 184.749041,
-          "maxMs": 200.31075,
-          "medianAbsoluteDeviationMs": 1.2491249999999923,
+          "medianMs": 287.830954,
+          "minMs": 282.071269,
+          "maxMs": 291.753413,
+          "medianAbsoluteDeviationMs": 3.7482619999999542,
           "samplesMs": [
-            200.31075,
-            184.749041,
-            186.673875,
-            188.249875,
-            187.00075,
-            192.792542,
-            186.785833
+            291.753413,
+            287.830954,
+            291.579216,
+            287.594988,
+            283.694751,
+            289.937661,
+            282.071269
           ]
         },
         {
@@ -790,8 +802,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 240,
-          "sourceBytes": 214201,
-          "sourceSha256": "d442a0da5f67695a8182cf6d540e01afafc60c2dc67dd97647eeabd6f9f3af7a",
+          "sourceBytes": 198001,
+          "sourceSha256": "170847910594ec01b6a9187745a7cbd2e101ef7ab4b126973db662f09704dd2d",
           "validation": {
             "activeMessagesPerLocale": 1920,
             "observed": {
@@ -817,18 +829,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 18.619416,
-          "minMs": 16.826667,
-          "maxMs": 20.865208,
-          "medianAbsoluteDeviationMs": 1.3846670000000003,
+          "medianMs": 21.916622,
+          "minMs": 21.426065,
+          "maxMs": 22.67735,
+          "medianAbsoluteDeviationMs": 0.13530899999999946,
           "samplesMs": [
-            20.865208,
-            17.543541,
-            20.004083,
-            16.826667,
-            20.076125,
-            18.017958,
-            18.619416
+            21.426065,
+            22.051931,
+            21.821654,
+            21.910624,
+            22.67735,
+            22.325936,
+            21.916622
           ]
         },
         {
@@ -865,18 +877,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 906.149083,
-          "minMs": 893.847125,
-          "maxMs": 929.887291,
-          "medianAbsoluteDeviationMs": 9.250333999999953,
+          "medianMs": 2130.143345,
+          "minMs": 2101.158688,
+          "maxMs": 2169.956248,
+          "medianAbsoluteDeviationMs": 14.629782999999861,
           "samplesMs": [
-            929.887291,
-            900.488,
-            906.149083,
-            915.399417,
-            894.624625,
-            908.116584,
-            893.847125
+            2146.228864,
+            2141.317895,
+            2169.956248,
+            2115.513562,
+            2123.223353,
+            2101.158688,
+            2130.143345
           ]
         },
         {
@@ -913,18 +925,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 623.292458,
-          "minMs": 612.216834,
-          "maxMs": 637.016833,
-          "medianAbsoluteDeviationMs": 4.928957999999966,
+          "medianMs": 951.119825,
+          "minMs": 942.368855,
+          "maxMs": 967.622439,
+          "medianAbsoluteDeviationMs": 5.398763000000031,
           "samplesMs": [
-            626.052,
-            623.292458,
-            627.446709,
-            637.016833,
-            618.3635,
-            617.102917,
-            612.216834
+            942.368855,
+            946.516398,
+            967.622439,
+            944.542778,
+            954.844,
+            956.518588,
+            951.119825
           ]
         },
         {
@@ -934,8 +946,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 240,
-          "sourceBytes": 197881,
-          "sourceSha256": "e6b80fe697584070814a393f4903f597a3c8d1e9d9bfbab452b2fcbdfeb4cf1c",
+          "sourceBytes": 181681,
+          "sourceSha256": "0ff936d1b0d051692d3d94cda857ced5a0cfc7750d8336d9da459eb7dbc0e4d5",
           "validation": {
             "activeMessagesPerLocale": 1920,
             "observed": {
@@ -961,18 +973,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 18.082958,
-          "minMs": 16.589125,
-          "maxMs": 19.947792,
-          "medianAbsoluteDeviationMs": 1.3168330000000026,
+          "medianMs": 21.991908,
+          "minMs": 20.929577,
+          "maxMs": 22.548414,
+          "medianAbsoluteDeviationMs": 0.2625250000000001,
           "samplesMs": [
-            18.28825,
-            16.731125,
-            19.373459,
-            19.947792,
-            18.082958,
-            16.766125,
-            16.589125
+            22.254433,
+            22.201873,
+            22.548414,
+            21.687029,
+            21.859935,
+            21.991908,
+            20.929577
           ]
         },
         {
@@ -1009,18 +1021,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 1096.043209,
-          "minMs": 1083.623917,
-          "maxMs": 1102.697708,
-          "medianAbsoluteDeviationMs": 6.630791000000045,
+          "medianMs": 2727.97238,
+          "minMs": 2687.801191,
+          "maxMs": 2770.719377,
+          "medianAbsoluteDeviationMs": 34.377801999999974,
           "samplesMs": [
-            1090.625792,
-            1102.674,
-            1096.043209,
-            1098.405583,
-            1084.128291,
-            1083.623917,
-            1102.697708
+            2770.719377,
+            2690.841115,
+            2727.97238,
+            2733.676196,
+            2693.594578,
+            2754.60112,
+            2687.801191
           ]
         },
         {
@@ -1057,18 +1069,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 810.999666,
-          "minMs": 794.058875,
-          "maxMs": 834.00575,
-          "medianAbsoluteDeviationMs": 6.323249999999916,
+          "medianMs": 1308.453046,
+          "minMs": 1292.296457,
+          "maxMs": 1309.93895,
+          "medianAbsoluteDeviationMs": 1.4859039999998913,
           "samplesMs": [
-            817.322916,
-            809.721583,
-            810.999666,
-            794.058875,
-            804.3305,
-            834.00575,
-            812.584792
+            1308.705987,
+            1309.93895,
+            1308.453046,
+            1309.128085,
+            1305.704534,
+            1292.296457,
+            1299.685911
           ]
         },
         {
@@ -1105,18 +1117,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 407.114375,
-          "minMs": 398.001208,
-          "maxMs": 418.566375,
-          "medianAbsoluteDeviationMs": 3.9535000000000196,
+          "medianMs": 702.791903,
+          "minMs": 698.912904,
+          "maxMs": 714.362709,
+          "medianAbsoluteDeviationMs": 3.8789990000000216,
           "samplesMs": [
-            406.825333,
-            412.845625,
-            407.114375,
-            403.160875,
-            407.404834,
-            418.566375,
-            398.001208
+            698.912904,
+            702.791903,
+            702.075223,
+            707.982774,
+            706.682121,
+            714.362709,
+            699.114094
           ]
         },
         {
@@ -1126,8 +1138,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 240,
-          "sourceBytes": 180251,
-          "sourceSha256": "f4a9dd13da621a75141182f7435cedded1e895f0342ac92de5c923d0a29efb7d",
+          "sourceBytes": 164051,
+          "sourceSha256": "d7ce6dcb06d85dc41c284b65c1068e79f3d2092d2b22401d3d29c2576b1f22f1",
           "validation": {
             "activeMessagesPerLocale": 1920,
             "observed": {
@@ -1153,18 +1165,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 20.49525,
-          "minMs": 19.389708,
-          "maxMs": 22.651708,
-          "medianAbsoluteDeviationMs": 0.908332999999999,
+          "medianMs": 27.228171,
+          "minMs": 26.939349,
+          "maxMs": 29.097461,
+          "medianAbsoluteDeviationMs": 0.2888219999999997,
           "samplesMs": [
-            19.586917,
-            22.2835,
-            19.389708,
-            20.49525,
-            20.45425,
-            22.651708,
-            20.832083
+            27.228171,
+            27.110938,
+            27.789528,
+            27.883646,
+            29.097461,
+            26.973389,
+            26.939349
           ]
         },
         {
@@ -1201,18 +1213,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 643.01975,
-          "minMs": 636.54625,
-          "maxMs": 652.426542,
-          "medianAbsoluteDeviationMs": 4.207666999999901,
+          "medianMs": 1382.221399,
+          "minMs": 1371.295457,
+          "maxMs": 1397.354992,
+          "medianAbsoluteDeviationMs": 9.54658900000004,
           "samplesMs": [
-            647.227417,
-            636.54625,
-            652.426542,
-            638.405375,
-            643.01975,
-            642.7545,
-            643.371916
+            1382.221399,
+            1391.767988,
+            1380.98595,
+            1397.354992,
+            1371.295457,
+            1395.123886,
+            1378.239628
           ]
         },
         {
@@ -1249,18 +1261,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 566.964166,
-          "minMs": 561.617667,
-          "maxMs": 584.181875,
-          "medianAbsoluteDeviationMs": 5.346498999999994,
+          "medianMs": 829.747708,
+          "minMs": 811.561208,
+          "maxMs": 836.116197,
+          "medianAbsoluteDeviationMs": 2.05648599999995,
           "samplesMs": [
-            577.464125,
-            584.181875,
-            574.313208,
-            566.964166,
-            564.814209,
-            561.617667,
-            563.681834
+            836.116197,
+            811.561208,
+            827.691222,
+            833.240983,
+            831.480149,
+            829.323732,
+            829.747708
           ]
         },
         {
@@ -1297,18 +1309,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 267.929666,
-          "minMs": 263.958625,
-          "maxMs": 286.052625,
-          "medianAbsoluteDeviationMs": 2.562708999999984,
+          "medianMs": 472.5858,
+          "minMs": 467.938718,
+          "maxMs": 480.5766,
+          "medianAbsoluteDeviationMs": 3.6450980000000186,
           "samplesMs": [
-            286.052625,
-            270.492375,
-            267.929666,
-            266.423959,
-            267.186584,
-            263.958625,
-            272.278208
+            467.938718,
+            468.416932,
+            480.5766,
+            473.853525,
+            470.720416,
+            476.230898,
+            472.5858
           ]
         },
         {
@@ -1496,8 +1508,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 1500,
-          "sourceBytes": 11280763,
-          "sourceSha256": "87e8b228707c616af737d0408eb032daef1615e0dd6df3a58cc3db9f384a34e2",
+          "sourceBytes": 11229763,
+          "sourceSha256": "865cb723c98cbb50fb621e3080f39b29a0dcc43b7d8a7cd123363f1869fb9df0",
           "validation": {
             "activeMessagesPerLocale": 6000,
             "observed": {
@@ -1523,18 +1535,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 103.361,
-          "minMs": 78.978,
-          "maxMs": 110.497,
-          "medianAbsoluteDeviationMs": 7.135999999999996,
+          "medianMs": 121.890991,
+          "minMs": 119.327354,
+          "maxMs": 134.961976,
+          "medianAbsoluteDeviationMs": 1.0554709999999972,
           "samplesMs": [
-            103.361,
-            110.497,
-            108.772958,
-            78.978,
-            92.13325,
-            105.495917,
-            84.11625
+            122.930901,
+            121.715679,
+            121.890991,
+            123.204614,
+            134.961976,
+            119.327354,
+            120.83552
           ]
         },
         {
@@ -1571,18 +1583,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 2798.297292,
-          "minMs": 2750.350959,
-          "maxMs": 2986.751375,
-          "medianAbsoluteDeviationMs": 25.21466700000019,
+          "medianMs": 11167.216802,
+          "minMs": 11017.853885,
+          "maxMs": 11611.483468,
+          "medianAbsoluteDeviationMs": 112.58870800000113,
           "samplesMs": [
-            2986.751375,
-            2793.281208,
-            2750.350959,
-            2891.1745,
-            2773.082625,
-            2804.326666,
-            2798.297292
+            11326.203595,
+            11017.853885,
+            11253.480109,
+            11167.216802,
+            11054.628094,
+            11611.483468,
+            11060.123677
           ]
         },
         {
@@ -1619,18 +1631,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 4340.66225,
-          "minMs": 4232.13925,
-          "maxMs": 4535.952459,
-          "medianAbsoluteDeviationMs": 88.91120899999987,
+          "medianMs": 5773.528467,
+          "minMs": 5725.212941,
+          "maxMs": 5807.222505,
+          "medianAbsoluteDeviationMs": 18.19419300000027,
           "samplesMs": [
-            4535.952459,
-            4390.832042,
-            4320.900542,
-            4239.56925,
-            4232.13925,
-            4429.573459,
-            4340.66225
+            5725.212941,
+            5780.171663,
+            5755.334274,
+            5773.528467,
+            5739.387704,
+            5807.222505,
+            5786.628823
           ]
         },
         {
@@ -1640,8 +1652,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 1500,
-          "sourceBytes": 11282903,
-          "sourceSha256": "cf0655fd610ede721ab76a6f214d6556fa8051952e3e4a196686a415e87a37e3",
+          "sourceBytes": 11231903,
+          "sourceSha256": "4d98945e21421d725a721d847c92ab9d8a2c59bce170e880b260f80dc1d99f0f",
           "validation": {
             "activeMessagesPerLocale": 6000,
             "observed": {
@@ -1667,18 +1679,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 106.896666,
-          "minMs": 74.556666,
-          "maxMs": 120.640791,
-          "medianAbsoluteDeviationMs": 10.227333999999999,
+          "medianMs": 121.133999,
+          "minMs": 118.656285,
+          "maxMs": 122.438645,
+          "medianAbsoluteDeviationMs": 1.1054340000000025,
           "samplesMs": [
-            112.7505,
-            103.821209,
-            117.124,
-            74.556666,
-            120.640791,
-            82.496417,
-            106.896666
+            122.239433,
+            118.656285,
+            121.462814,
+            120.807856,
+            122.438645,
+            121.133999,
+            119.059295
           ]
         },
         {
@@ -1715,18 +1727,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 2253.189291,
-          "minMs": 2185.581666,
-          "maxMs": 2332.519542,
-          "medianAbsoluteDeviationMs": 27.750792999999703,
+          "medianMs": 8243.955114,
+          "minMs": 8143.082648,
+          "maxMs": 8322.156297,
+          "medianAbsoluteDeviationMs": 34.13615899999968,
           "samplesMs": [
-            2253.189291,
-            2332.519542,
-            2220.956583,
-            2251.758041,
-            2262.216209,
-            2185.581666,
-            2280.940084
+            8243.955114,
+            8143.082648,
+            8275.630669,
+            8278.091273,
+            8145.045397,
+            8322.156297,
+            8219.060435
           ]
         },
         {
@@ -1763,18 +1775,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 11884.861833,
-          "minMs": 11453.698375,
-          "maxMs": 12149.653917,
-          "medianAbsoluteDeviationMs": 112.93937599999845,
+          "medianMs": 20626.135612,
+          "minMs": 20453.117178,
+          "maxMs": 21050.925566,
+          "medianAbsoluteDeviationMs": 94.38808900000004,
           "samplesMs": [
-            11829.443167,
-            12149.653917,
-            11453.698375,
-            11997.801209,
-            11884.861833,
-            11782.530167,
-            12079.398084
+            20952.357862,
+            20567.63893,
+            20720.523701,
+            20453.117178,
+            20534.238808,
+            20626.135612,
+            21050.925566
           ]
         },
         {
@@ -1811,18 +1823,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 5597.344209,
-          "minMs": 5469.028417,
-          "maxMs": 5921.339958,
-          "medianAbsoluteDeviationMs": 78.68058199999996,
+          "medianMs": 8388.147605,
+          "minMs": 8078.712912,
+          "maxMs": 8701.136129,
+          "medianAbsoluteDeviationMs": 133.52707700000065,
           "samplesMs": [
-            5469.028417,
-            5921.339958,
-            5551.167833,
-            5597.344209,
-            5843.738583,
-            5676.024791,
-            5519.380584
+            8382.886425,
+            8254.620528,
+            8701.136129,
+            8078.712912,
+            8388.147605,
+            8476.574358,
+            8589.425231
           ]
         },
         {
@@ -1832,8 +1844,8 @@
           "scope": "extract-update",
           "status": "validated",
           "fileCount": 1500,
-          "sourceBytes": 11478683,
-          "sourceSha256": "7314296ca92fcd358bf34ff08245b58c2e0e0189021c0253d4689d4b08ce0ea1",
+          "sourceBytes": 11427683,
+          "sourceSha256": "b85fc5ad2f85fe3c89a46b12aa319448beed9656143cd593754b184a6462852f",
           "validation": {
             "activeMessagesPerLocale": 6000,
             "observed": {
@@ -1859,18 +1871,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 109.069209,
-          "minMs": 83.809791,
-          "maxMs": 132.788,
-          "medianAbsoluteDeviationMs": 18.95595800000001,
+          "medianMs": 136.430859,
+          "minMs": 134.609025,
+          "maxMs": 147.110482,
+          "medianAbsoluteDeviationMs": 1.8218339999999955,
           "samplesMs": [
-            120.468125,
-            128.025167,
-            89.513666,
-            132.788,
-            97.795917,
-            83.809791,
-            109.069209
+            134.846652,
+            135.440385,
+            136.430859,
+            134.609025,
+            147.110482,
+            145.146251,
+            142.02484
           ]
         },
         {
@@ -1907,18 +1919,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 2614.734459,
-          "minMs": 2551.620083,
-          "maxMs": 2671.436958,
-          "medianAbsoluteDeviationMs": 32.3998330000004,
+          "medianMs": 10186.236777,
+          "minMs": 9993.383033,
+          "maxMs": 10743.911963,
+          "medianAbsoluteDeviationMs": 26.783375000000888,
           "samplesMs": [
-            2551.620083,
-            2671.436958,
-            2614.734459,
-            2584.096333,
-            2647.134292,
-            2665.198833,
-            2597.312375
+            10159.453402,
+            10260.535328,
+            9993.383033,
+            10184.029076,
+            10743.911963,
+            10186.236777,
+            10206.374227
           ]
         },
         {
@@ -1955,18 +1967,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 6777.627625,
-          "minMs": 6599.457459,
-          "maxMs": 7074.021917,
-          "medianAbsoluteDeviationMs": 76.02808400000049,
+          "medianMs": 10193.924516,
+          "minMs": 10104.63999,
+          "maxMs": 10270.827195,
+          "medianAbsoluteDeviationMs": 69.38072399999874,
           "samplesMs": [
-            6777.627625,
-            7002.031375,
-            6749.965042,
-            6599.457459,
-            6701.599541,
-            7074.021917,
-            6843.786625
+            10270.827195,
+            10124.543792,
+            10193.924516,
+            10203.293266,
+            10265.327068,
+            10150.40145,
+            10104.63999
           ]
         },
         {
@@ -2003,18 +2015,18 @@
             "lostTranslations": [],
             "retainedChangedTranslations": 0
           },
-          "medianMs": 4173.701958,
-          "minMs": 4078.994917,
-          "maxMs": 4316.440667,
-          "medianAbsoluteDeviationMs": 56.225374999999985,
+          "medianMs": 6603.038272,
+          "minMs": 6444.789458,
+          "maxMs": 6786.688488,
+          "medianAbsoluteDeviationMs": 65.7702849999996,
           "samplesMs": [
-            4316.440667,
-            4173.701958,
-            4229.927333,
-            4131.585042,
-            4078.994917,
-            4234.343583,
-            4165.736375
+            6786.688488,
+            6603.038272,
+            6513.209239,
+            6537.267987,
+            6604.199097,
+            6444.789458,
+            6631.495661
           ]
         },
         {
@@ -2182,10 +2194,10 @@
       ]
     }
   ],
-  "selection": {
-    "sourceReport": "2026-10-23T10-31-32-634Z.json",
-    "excludedTools": [
-      "gettext"
-    ]
+  "steadiness": {
+    "metric": "range of the samples after dropping the lowest and highest 15 %, relative to the median",
+    "thresholdPercent": 10,
+    "steady": true,
+    "unsteady": []
   }
 }

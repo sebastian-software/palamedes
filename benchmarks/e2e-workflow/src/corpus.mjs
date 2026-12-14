@@ -76,6 +76,7 @@ export async function createWorkflowCorpus({
   rootDir,
   seed = DEFAULT_SEED,
   toolPaths,
+  tools,
 }) {
   const profile = PROFILE_DEFINITIONS[profileName];
 
@@ -86,14 +87,22 @@ export async function createWorkflowCorpus({
   const messageCount = profile.messages ?? profile.fileCount * profile.messagesPerFile;
   const generated = createMessageInventory({ messageCount, profile, seed });
   const profileRoot = path.join(rootDir, profileName);
-  const toolRoots = {
-    palamedes: path.join(profileRoot, "palamedes"),
-    lingui: path.join(profileRoot, "lingui"),
-    formatjs: path.join(profileRoot, "formatjs"),
-    fbtee: path.join(profileRoot, "fbtee"),
-    i18nextCli: path.join(profileRoot, "i18next-cli"),
-    gt: path.join(profileRoot, "gt"),
+  const writers = {
+    palamedes: (root) => writePalamedesWorkspace(root, generated, profile),
+    lingui: (root) => writeLinguiWorkspace(root, generated, profile),
+    formatjs: (root) => writeFormatJsWorkspace(root, generated, profile),
+    fbtee: (root) => writeFbteeWorkspace(root, generated, profile, toolPaths?.fbtee),
+    i18nextCli: (root) => writeI18nextCliWorkspace(root, generated, profile),
+    gt: (root) => writeGtWorkspace(root, generated, profile, toolPaths?.gt),
   };
+  const directories = { i18nextCli: "i18next-cli" };
+  // A release-to-release comparison only needs the Palamedes workspace.
+  const toolRoots = Object.fromEntries(
+    (tools ?? Object.keys(writers)).map((tool) => [
+      tool,
+      path.join(profileRoot, directories[tool] ?? tool),
+    ]),
+  );
 
   await Promise.all(
     Object.values(toolRoots).map((toolRoot) =>
@@ -101,14 +110,7 @@ export async function createWorkflowCorpus({
     ),
   );
 
-  await Promise.all([
-    writePalamedesWorkspace(toolRoots.palamedes, generated, profile),
-    writeLinguiWorkspace(toolRoots.lingui, generated, profile),
-    writeFormatJsWorkspace(toolRoots.formatjs, generated, profile),
-    writeFbteeWorkspace(toolRoots.fbtee, generated, profile, toolPaths?.fbtee),
-    writeI18nextCliWorkspace(toolRoots.i18nextCli, generated, profile),
-    writeGtWorkspace(toolRoots.gt, generated, profile, toolPaths?.gt),
-  ]);
+  await Promise.all(Object.entries(toolRoots).map(([tool, root]) => writers[tool](root)));
 
   const fileCount =
     profile.layout === "realistic"
