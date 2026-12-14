@@ -1,43 +1,43 @@
 import {
   ArdoErrorBoundary,
   ArdoGeneratedSidebar,
-  ArdoFooter,
-  ArdoNavLink,
-  ArdoHeader,
-  ArdoHeaderActions,
-  ArdoNav,
   ArdoRoot,
   ArdoRootLayout,
   ArdoSidebar,
   ArdoSidebarGroup,
   ArdoSidebarLink,
   ArdoSidebarSection,
-  ArdoSocialLink,
 } from "ardo/ui";
 
-import { ArdoLink as Link, useArdoPath } from "ardo/runtime";
+import { useArdoPath } from "ardo/runtime";
+import { FONT_HOST } from "kerameikos/ui";
+import favicon from "kerameikos/marks/palamedes/mark-small.svg";
+import appleTouchIcon from "kerameikos/marks/palamedes/icons/apple-touch-icon.png";
 
-import { FAMILY_SITE } from "ferramenta-family/registry";
-import { repoHref } from "~/data/links";
 import docsNavigation from "~/data/generated/docs-navigation.json";
 import decisionLedger from "~/data/generated/decision-ledger.json";
 import blogPosts from "~/data/generated/blog-posts.json";
 import editSources from "~/data/generated/edit-sources.json";
-import { PRIMARY_NAVIGATION_LINKS } from "~/data/navigation";
 import { SiteAnalytics } from "~/components/SiteAnalytics";
+import { SiteFooter } from "~/components/frame/SiteFooter";
+import { SiteHeader } from "~/components/frame/SiteHeader";
 
 import { PALAMEDES_THEME } from "./ardo-theme";
 
+// The family's tokens, faces, and component styles, then its page ground and
+// fluid root size, then its Ardo heading rule; the site's own layer last.
+import "kerameikos/ui.css";
+import "kerameikos/ui/page.css";
+import "kerameikos/ardo.css";
 import "./app.css";
 
 export function meta() {
   return [
+    // Elena, the family's voice face, comes from the Sebastian Software asset host.
     {
       tagName: "link" as const,
-      rel: "preload",
-      href: "/fonts/CinzelHellenic-Regular.woff2",
-      as: "font",
-      type: "font/woff2",
+      rel: "preconnect",
+      href: FONT_HOST,
       crossOrigin: "anonymous" as const,
     },
   ];
@@ -45,7 +45,7 @@ export function meta() {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <ArdoRootLayout colorScheme="light" icon="/favicon.svg">
+    <ArdoRootLayout colorScheme="light" icon={favicon}>
       {children}
     </ArdoRootLayout>
   );
@@ -107,6 +107,7 @@ function editLinkFor(pathname: string) {
 
 export default function App() {
   const pathname = useArdoPath();
+  const sidebar = <ArdoSidebar>{renderSidebarSections()}</ArdoSidebar>;
 
   return (
     <>
@@ -114,58 +115,15 @@ export default function App() {
       <ArdoRoot
         theme={PALAMEDES_THEME}
         scrollMode="document"
-        icon="/favicon.svg"
-        logo="/logo.svg"
+        icon={favicon}
+        appleTouchIcon={appleTouchIcon}
         tocLabel="Page outline"
         editLink={editLinkFor(pathname)}
         lastUpdated={{ enabled: true, text: "Last updated" }}
-      >
-        <ArdoHeader search="icon" themeToggle={false}>
-          <ArdoNav>
-            {PRIMARY_NAVIGATION_LINKS.map((link) => (
-              <ArdoNavLink key={link.href} to={link.href} activeMatch={link.activeMatch}>
-                {link.label}
-              </ArdoNavLink>
-            ))}
-          </ArdoNav>
-          <ArdoHeaderActions>
-            <ArdoNavLink href={FAMILY_SITE}>Ferramenta</ArdoNavLink>
-            <ArdoSocialLink
-              href="https://github.com/sebastian-software/palamedes"
-              icon="github"
-              ariaLabel="Palamedes on GitHub"
-            />
-          </ArdoHeaderActions>
-        </ArdoHeader>
-        <ArdoSidebar>{renderSidebarSections()}</ArdoSidebar>
-        <ArdoFooter
-          buildHash={import.meta.env.PROD ? __PALAMEDES_BUILD_HASH__ : undefined}
-          message={
-            <>
-              <Link to="/get-started">Get started</Link>
-              {" · "}
-              <Link to="/proof">Benchmarks</Link>
-              {" · "}
-              <Link to="/compare">Comparison</Link>
-              {" · "}
-              <Link to="/decisions">Decisions</Link>
-              {" · "}
-              <Link to="/blog">Blog</Link>
-              {" · "}
-              <a href={FAMILY_SITE}>Ferramenta</a>
-              {" · "}
-              <a href="https://www.streamlinehq.com/">Icons by Streamline</a>
-            </>
-          }
-          copyright={
-            <>
-              <a href={repoHref("README.md#license")}>MIT OR Apache-2.0</a>
-              {" © 2025–2026 "}
-              <a href="https://oss.sebastian-software.com/">Sebastian Software GmbH</a>
-            </>
-          }
-        />
-      </ArdoRoot>
+        header={<SiteHeader sidebar={sidebar} />}
+        sidebar={sidebar}
+        footer={<SiteFooter />}
+      />
     </>
   );
 }

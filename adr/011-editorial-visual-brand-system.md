@@ -4,20 +4,24 @@
 
 **Last updated:** 2026-12-14
 
-Palamedes keeps its identity in local content and brand choices while delegating
-site structure and component styling to Ardo.
+Palamedes keeps its identity in local content while taking its site frame from
+the Kerameikos product family and its document structure from Ardo.
 
 ## Decision
 
-Use Ardo's public components and theme options for the OSS site's header,
-footer, search, document layout, navigation, outline, code, and focus styles.
-Keep a small local marketing layer for product specimens and editorial sections.
+Every page uses the Kerameikos family frame: the `kerameikos` package's header,
+sender band, footer, tokens, ground, and type roles, passed to Ardo through its
+public `header` and `footer` slots. Use Ardo's public components and theme
+options for search, document layout, navigation, outline, and code. Keep a
+small local marketing layer for product specimens and editorial sections.
 
-- Set the paper, parchment, mist, navy, and bronze palette through Ardo's typed
-  theme options. Marketing utilities reference the same semantic tokens; do not
+- Map the family palette and fonts onto Ardo's typed theme options. Do not
   maintain a parallel palette or restyle Ardo's internal selectors.
-- Keep the logo, Cinzel Hellenic marketing headings, product specimens, and
-  licensed artwork local. Exact values live in the theme and stylesheet.
+- Pin `kerameikos` to a full commit. Load the licensed Elena face by URL from
+  the family's font host; its files never enter this repository.
+- Write new styling in Vanilla Extract against the family's `vars`. Tailwind
+  remains only for existing marketing utilities until those pages are rebuilt.
+- Keep product specimens and licensed artwork local.
 - Keep inscription-style marketing headings, fine rules, and square bronze
   marketing actions. Ardo retains its own document typography, component corners,
   and elevation. Scroll reveals, ornamental meanders, and animated connectors
@@ -25,7 +29,8 @@ Keep a small local marketing layer for product specimens and editorial sections.
 - Use Ardo's full-width shell and public `ArdoContentContainer` for bounded
   marketing content. Guides retain a reading measure; API references use the
   wider page measure. Ardo owns gutters and responsive layout.
-- Use one simple Ferramenta link instead of a family tool menu or sibling list.
+- The site belongs to the Kerameikos family; it carries no Ferramenta link or
+  tool directory.
 - Explain unfamiliar concepts beside their artifacts, including the existing
   "In plain words" asides. Editorial rails remain local one-pixel rules.
 - Share structural and accessibility improvements through Ardo. Never introduce
@@ -114,7 +119,8 @@ inspectable in the asset manifest.
 
 ## Consequences
 
-- Ardo carries shell and document changes; local marketing code carries product-specific presentation.
+- Kerameikos carries frame changes, Ardo carries document changes, and local
+  marketing code carries product-specific presentation.
 - New callouts use `EditorialRail`; the site build guard rejects a return of
   `border-l-4` callouts under `site/app`.
 - Designers and implementers must preserve adjacent scope and provenance for
@@ -128,7 +134,8 @@ inspectable in the asset manifest.
 
 `scripts/verify-site-editorial-rails.mjs` enforces the one-pixel rail contract.
 The site benchmark guard verifies checked numeric presentation. Revisit this
-decision when a local visual addition needs more theme overrides, Ardo exposes
+decision when a local visual addition needs more theme overrides, the family
+frame lacks a slot the documents need (such as search), Ardo exposes
 a useful structural capability, the icon license or selected family changes, or accessibility
 testing shows that a token or type treatment cannot meet the documented
 contrast and reflow requirements.

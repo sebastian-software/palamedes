@@ -53,7 +53,7 @@ try {
   await page.getByRole("banner").getByRole("link", { name: "Docs", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Documentation" }).waitFor();
   await page.waitForLoadState("networkidle");
-  await page.getByRole("banner").getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   const search = page.getByRole("dialog", { name: "Search", exact: true });
   await search.getByRole("combobox", { name: "Search" }).fill("First Working Translation");
   await search.getByRole("option").first().waitFor();

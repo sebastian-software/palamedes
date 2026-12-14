@@ -2,9 +2,9 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-11-02
+**Last updated:** 2026-12-14
 
-Related sites may share optional UI primitives; the OSS site uses Ardo for its complete shell.
+Related sites may share optional UI primitives; the OSS site takes its frame from the Kerameikos family.
 
 ## Decision
 
@@ -24,8 +24,10 @@ site's content tree, or files outside its package directory. Its component CSS
 works when imported directly by a plain Vite application; Tailwind theme and
 utility declarations are an additive integration for Tailwind consumers.
 
-The OSS site uses Ardo directly and does not consume this package. Its local
-marketing primitives own product content composition, not another site shell.
+The OSS site does not consume this package. It takes its header, footer, and
+tokens from the public `kerameikos` package, pinned to a full commit, and its
+document shell from Ardo. Its local marketing primitives own product content
+composition, not another site shell.
 The package remains available to the separate commercial repository through a
 complete commit pin of its package subdirectory. Changes to that public
 contract still require consumer validation; simplifying the OSS site is not a
@@ -42,10 +44,9 @@ Family navigation is optional configuration through `toolSwitcher` and
 and `FamilyLine` are also exported independently for hosts with their own
 chrome. Omitted configuration renders no family surface.
 
-Consumers resolve family data from `ferramenta-family/registry`, the data-only
-entrypoint, and pass it into `site-ui`. The shared UI retains its React-only
-dependency boundary and the product's own brand. The Git dependency is pinned
-to the family package subdirectory; package identity and pins live in manifests.
+Consumers that enable these surfaces supply their family data themselves. The
+OSS site no longer depends on `ferramenta-family`. The shared UI retains its
+React-only dependency boundary and the product's own brand.
 
 ## Context
 

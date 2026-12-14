@@ -1,31 +1,52 @@
 import type { ArdoThemeProps } from "ardo/ui";
+import { palette } from "kerameikos/ui";
 
-/** One palette for the native Ardo shell and local product specimens. */
+/*
+ * Ardo's document layout and the older marketing pages read these tokens, so
+ * they take the Kerameikos family's ground, ink, clay accent, and type roles
+ * without being restyled one by one. The values come from the family's
+ * palette; the few mixed values below are the family's hairline (ink at 14 %)
+ * and its paper and wash tints, written out as solid colours for Ardo.
+ */
+const FONT_INFORMATION = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const FONT_VOICE = '"Elena", "Elena Greek", "Elena Fallback", ui-serif, Georgia, serif';
+const FONT_CODE = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
 export const PALAMEDES_THEME = {
-  color: "amber",
-  accent: "amber",
-  neutral: "blue",
+  color: "orange",
+  accent: "orange",
+  neutral: "amber",
+  chroma: { neutral: 0.3 },
+  fonts: {
+    body: FONT_INFORMATION,
+    heading: FONT_VOICE,
+    mono: FONT_CODE,
+  },
+  tokens: {
+    // The family header stands in the page flow instead of Ardo's fixed bar,
+    // so nothing has to be kept clear above the page or the sticky sidebar.
+    layout: { headerHeight: "0px" },
+  },
   light: {
     color: {
-      brand: "#866026",
-      brandDark: "#6f4f1e",
-      brandSubtle: "#f4ecda",
-      brandInk: "#ffffff",
-      accent: "#866026",
-      ring: "#866026",
-      bg: "#faf9f4",
-      bgSoft: "#f3efe3",
-      bgMute: "#e8edf2",
-      text: "#0e2a4d",
-      textLight: "#3f5471",
-      // Also meets AA on the footer's brand-tinted parchment surface.
-      textLighter: "#526176",
-      border: "#ddd6c6",
-      borderLight: "#e8e2d3",
-      divider: "#ddd6c6",
-      headerBg: "var(--ardo-color-bg)",
-      sidebarBg: "var(--ardo-color-bg)",
-      sidebarRailBg: "var(--ardo-color-bgSoft)",
+      brand: palette.clayDeep,
+      brandDark: "#6f3119",
+      brandSubtle: palette.clayWash,
+      brandInk: "#fff8ef",
+      accent: palette.clay,
+      ring: palette.blue,
+      bg: palette.stone,
+      bgSoft: palette.stoneLight,
+      bgMute: "#e8e1d2",
+      text: palette.ink,
+      textLight: palette.ink2,
+      textLighter: "#56626a",
+      border: "#d4d2ca",
+      borderLight: "#e2ddd1",
+      divider: "#d4d2ca",
+      headerBg: "transparent",
+      sidebarBg: "transparent",
+      sidebarRailBg: palette.stoneLight,
     },
   },
 } satisfies ArdoThemeProps;
