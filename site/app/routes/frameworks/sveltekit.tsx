@@ -10,7 +10,7 @@ const page: FrameworkLanding = {
   metaTitle: "SvelteKit i18n with server rendering | Palamedes",
   metaDescription:
     "Internationalize SvelteKit 3 with macros in Svelte scripts and server modules, one handle hook for request-local rendering, PO catalogs, and active-locale catalogs before hydration.",
-  headline: "SvelteKit i18n with one request, one language.",
+  headline: "The same Svelte messages, from server to browser.",
   lede: "Write messages in Svelte scripts and server modules. One handle hook gives every request its own translation runtime and delivers that locale's catalogs before SvelteKit hydrates.",
   primary: {
     label: "Open the SvelteKit demo",
