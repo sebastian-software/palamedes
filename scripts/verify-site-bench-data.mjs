@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadFrameworkBenchData } from "./framework-bench-data.mjs";
-import { assertPublishable } from "./publish-benchmark-reports.mjs";
+import { assertPublishable, factorRangeProblems } from "./publish-benchmark-reports.mjs";
 import { describeMachine } from "../benchmarks/e2e-workflow/src/environment.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -291,7 +291,7 @@ function parseBenchWarm(name) {
 function parseFbteeDossierClaim() {
   const text = fbteeDossier.replace(/\s+/gu, " ");
   const match = text.match(
-    /seven-run cold median was ([\d,.]+) ms for fbtee and ([\d,.]+) ms for Palamedes, a ([\d.]+)x result/u,
+    /seven-run cold median was ([\d,.]+) ms for fbtee and ([\d,.]+) ms for Palamedes/u,
   );
   if (!match) {
     fail(`could not parse the realistic benchmark claim from ${fbteeDossierPath}`);
@@ -299,8 +299,21 @@ function parseFbteeDossierClaim() {
   return {
     fbteeMedianMs: Number(match[1].replaceAll(",", "")),
     palamedesMedianMs: Number(match[2].replaceAll(",", "")),
-    speedup: match[3],
   };
+}
+
+/* The hand-written rounded ranges that titles, headlines and prose quote. */
+function parseFactorRanges() {
+  const body = extractAssignedObjectBody(benchTs, "export const BENCH_FACTOR_RANGES =");
+  if (!body) fail(`could not find BENCH_FACTOR_RANGES in ${benchTsPath}`);
+  const ranges = {};
+  for (const match of body.matchAll(/(\w+): \{ low: (\d+), high: (\d+) \}/gu)) {
+    ranges[match[1]] = { low: Number(match[2]), high: Number(match[3]) };
+  }
+  if (!sameValues(Object.keys(ranges), Object.values(ratioFields))) {
+    fail(`BENCH_FACTOR_RANGES in ${benchTsPath} must state one range per compared tool`);
+  }
+  return ranges;
 }
 
 function expect(label, condition) {
@@ -359,9 +372,36 @@ for (const [label, reported, quoted] of [
 ]) {
   expect(`${label}: report says ${reported}, dossier says ${quoted}`, reported === quoted);
 }
+
+/*
+ * Factors in prose are rounded ranges, not this run's exact values: an exact
+ * factor depends on the machine. The check accepts any report whose realistic
+ * factors the stated ranges cover, and fails when one falls outside.
+ */
+const factorRanges = parseFactorRanges();
+for (const problem of factorRangeProblems(
+  Object.fromEntries(
+    Object.entries(ratioFields).map(([tool, field]) => [field, Number(realistic.speedups[tool])]),
+  ),
+  factorRanges,
+)) {
+  fail(
+    `stated factor range no longer covers the report: ${problem}. Widen BENCH_FACTOR_RANGES in ${benchTsPath} and reread the copy that quotes it.`,
+  );
+}
+// ADR-011: an extraction-only lane stays out of a range that spans workflows.
+const sameScopeRanges = Object.entries(ratioFields)
+  .filter(([tool]) => !benchRealistic.scopes[tool].startsWith("extraction only"))
+  .map(([, field]) => factorRanges[field]);
+expect("four catalog-update workflows carry a stated range", sameScopeRanges.length === 4);
+const lows = sameScopeRanges.map((range) => range.low);
+const highs = sameScopeRanges.map((range) => range.high);
+const overallRange = `${Math.min(...lows)}× to ${Math.max(...highs)}×`;
 expect(
-  `fbtee dossier speedup: report says ${realistic.speedups.fbtee}x, dossier says ${fbteeDossierClaim.speedup}x`,
-  realistic.speedups.fbtee === fbteeDossierClaim.speedup,
+  `performance topic title must quote the stated range of the catalog-update workflows (${overallRange})`,
+  readFileSync(join(repoRoot, "site/app/data/topics.ts"), "utf8").includes(
+    `i18n extraction performance — ${overallRange} faster on a checked benchmark`,
+  ),
 );
 
 for (const [label, reported, hardcoded] of checks) {
