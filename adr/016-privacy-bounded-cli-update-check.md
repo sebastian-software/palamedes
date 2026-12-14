@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-15
 
 Palamedes v2 uses the shared Rust `app-tracking` client and service. Version
 checks remain independent of optional usage reporting. The native `pmds`
@@ -111,6 +111,19 @@ own exact controls, wire values, and delivery evidence.
 
 ## Change history
 
+- 2026-12-15: Delegate stream choice, cached project-hash discovery, and
+  counting storage to `app-tracking` `0.12.0` (#1587). Durable authority
+  (`state.json`: consent, identity, credentials, batches, `generation`,
+  `queue_epoch`) stays on the synced atomic write path; open invocation counts
+  live in a separate unsynced `queue.json` bound to `generation` and
+  `queue_epoch`, avoiding per-run disk cache flushes and periodic fold pauses
+  while keeping deletion credentials untouched on the hot path and preventing
+  double counting across recovery. Project identity hashes are cached per
+  profile in a private `stat`-validated `project-cache.json` keyed by salted
+  path hashes (never raw URLs or paths), falling back to a single `git config`
+  call on cache misses on all platforms. `pmds` reuses the observed status from
+  invocation recording for update checks and reminders instead of reopening
+  state files.
 - 2026-12-08: Enable update checks in CI by default using a silent background
   worker. Preserve runner cleanup and the existing update opt-outs.
 - 2026-12-08: Offer the SDK's ordinary unified reporting reminder after selected

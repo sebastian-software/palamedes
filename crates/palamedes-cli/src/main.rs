@@ -47,15 +47,14 @@ fn main() -> ExitCode {
         }
     };
     let category = cli.telemetry_category();
-    // Persist the parsed invocation and deliver advisories before entering a
+    // Record the parsed invocation and deliver advisories before entering a
     // long-running command. Watch rebuilds and signal termination never repeat
     // this entry point, and the command does not wait for telemetry networking.
-    if let Some(category) = category {
-        telemetry::record(category, cli.offline(), cli.telemetry_context());
-    }
+    let observed = category
+        .and_then(|category| telemetry::record(category, cli.offline(), cli.telemetry_project()));
     if let Some(notice) = category
         .filter(|_| cli.update_check_allowed())
-        .and_then(|_| update_check::check(cli.telemetry_project()))
+        .and_then(|_| update_check::check(cli.telemetry_project(), observed.as_ref()))
     {
         // Advisory output must not turn a successful command into a broken-pipe
         // panic when stderr is closed by its caller.
@@ -65,7 +64,7 @@ fn main() -> ExitCode {
     let exit_code = match cli.execute() {
         Ok(code) => {
             if code == 0 && cli.allows_usage_reminder() {
-                usage_settings::offer_reminder(cli.offline());
+                usage_settings::offer_reminder(cli.offline(), observed.as_ref());
             }
             code
         }

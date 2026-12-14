@@ -23,12 +23,15 @@ pub fn worker_entry() -> Option<u8> {
         return Some(1);
     }
     if super::telemetry::ci() && updates_allowed() {
-        let _ = check_release(true, repository.as_ref().map(|path| path.as_deref()));
+        let _ = check_release(true, repository.as_ref().map(|path| path.as_deref()), None);
     }
     Some(0)
 }
 
-pub fn check(repository: Option<Option<&Path>>) -> Option<String> {
+pub fn check(
+    repository: Option<Option<&Path>>,
+    observed: Option<&super::telemetry::InvocationObservation>,
+) -> Option<String> {
     if !updates_allowed() {
         return None;
     }
@@ -42,7 +45,7 @@ pub fn check(repository: Option<Option<&Path>>) -> Option<String> {
     {
         return None;
     }
-    let update = check_release(false, repository)?;
+    let update = check_release(false, repository, observed)?;
     Some(tr!(
         "pmds: Palamedes {latest} is available (installed {installed}). Update with your original package manager; for npm, run: npm install @palamedes/cli@latest",
         latest = update.latest_version,
@@ -57,7 +60,11 @@ fn updates_allowed() -> bool {
         && super::telemetry::env("PALAMEDES_OFFLINE").as_deref() != Some("1")
 }
 
-fn check_release(ci: bool, repository: Option<Option<&Path>>) -> Option<Update> {
+fn check_release(
+    ci: bool,
+    repository: Option<Option<&Path>>,
+    observed: Option<&super::telemetry::InvocationObservation>,
+) -> Option<Update> {
     let root = super::telemetry::cache_root()?;
     // A silent CI check must not consume the notice stored for local users.
     let directory = if ci {
@@ -66,13 +73,21 @@ fn check_release(ci: bool, repository: Option<Option<&Path>>) -> Option<Update> 
         "app-tracking-updates"
     };
     let tool = Tool::new("palamedes", env!("CARGO_PKG_VERSION"), "github", "stable").ok()?;
-    let service_metrics = super::usage_settings::service_statistics_allowed();
+    let service_metrics = observed
+        .map_or_else(super::usage_settings::service_statistics_allowed, |o| {
+            o.service_statistics.service_statistics_allowed()
+        });
+    let allow_repo_device =
+        observed.map(|o| o.service_statistics.repository_device_statistics_allowed());
     UpdateClient::new(SERVICE_ORIGIN, root.join(directory), tool)
         .ok()?
         .with_service_metrics(service_metrics)
         .check_with_repository_origin(Mode::Enabled, || {
             repository
-                .filter(|_| super::usage_settings::repository_device_statistics_allowed())
+                .filter(|_| {
+                    allow_repo_device
+                        .unwrap_or_else(super::usage_settings::repository_device_statistics_allowed)
+                })
                 .map_or(
                     Origin::Unavailable,
                     super::telemetry::version_request_origin,

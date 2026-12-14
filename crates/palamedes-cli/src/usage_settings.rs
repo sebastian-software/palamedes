@@ -134,7 +134,7 @@ fn shared_root() -> Option<PathBuf> {
     root.is_absolute()
         .then(|| root.join("sebastian-software/app-tracking"))
 }
-fn configured(offline: bool) -> Result<Client, CliError> {
+pub(crate) fn configured(offline: bool) -> Result<Client, CliError> {
     let policy = telemetry::policy(offline);
     let root = telemetry::state_root(policy.ci).ok_or_else(|| {
         error("A private absolute state directory is required; CI needs isolated state.")
@@ -225,7 +225,7 @@ pub(crate) fn set_reporting_disabled(offline: bool, disabled: bool) -> Result<()
     Ok(())
 }
 /// The shared client owns the answer, cooldown, and concurrent prompt claims.
-pub(crate) fn offer_reminder(offline: bool) {
+pub(crate) fn offer_reminder(offline: bool, observed: Option<&telemetry::InvocationObservation>) {
     let policy = telemetry::policy(offline);
     if policy.offline
         || policy.ci
@@ -241,20 +241,27 @@ pub(crate) fn offer_reminder(offline: bool) {
     {
         return;
     }
-    let Some(root) = telemetry::state_root(false) else {
-        return;
-    };
-    let Ok(legacy) = app_tracking::telemetry::Client::new(SERVICE_ORIGIN, root, "palamedes") else {
-        return;
-    };
-    let Ok(status) = legacy.status(&policy) else {
-        return;
-    };
-    if status.decision != Decision::Undecided
-        || status.deletion != DeletionStatus::None
-        || status.effective.collect
-    {
-        return;
+    if let Some(observation) = observed {
+        if !observation.reporting_undecided || observation.legacy_blocks_reminder {
+            return;
+        }
+    } else {
+        let Some(root) = telemetry::state_root(false) else {
+            return;
+        };
+        let Ok(legacy) = app_tracking::telemetry::Client::new(SERVICE_ORIGIN, root, "palamedes")
+        else {
+            return;
+        };
+        let Ok(status) = legacy.status(&policy) else {
+            return;
+        };
+        if status.decision != Decision::Undecided
+            || status.deletion != DeletionStatus::None
+            || status.effective.collect
+        {
+            return;
+        }
     }
     if let Ok(client) = configured(offline) {
         let _ = client.request_opt_in_reminder(REMINDER_NOTICE);
@@ -439,40 +446,9 @@ pub fn stop(offline: bool, delete: bool) -> Result<(), CliError> {
     }
     Ok(())
 }
-pub(crate) fn reporting_status(offline: bool) -> Option<app_tracking::client::Status> {
-    configured(offline)
-        .ok()
-        .and_then(|client| client.status().ok())
-}
-pub fn record(
-    category: &'static str,
-    offline: bool,
-    context: impl FnOnce() -> app_tracking::project::RepositoryContext + Send + 'static,
-) {
-    let Ok(client) = configured(offline) else {
-        return;
-    };
-    let client = client.with_project_context(context);
-    let _ = client.record("cli.invocation", || {
-        [("command".into(), category.into())].into()
-    });
-    let _ = client.flush_in_background();
-}
 pub fn worker_entry() -> Option<u8> {
-    let mut args = std::env::args_os().skip(1);
-    if args.next().as_deref()
-        != Some(std::ffi::OsStr::new(
-            app_tracking::client::BACKGROUND_WORKER_ARGUMENT,
-        ))
-    {
-        return None;
-    }
-    let success = args
-        .next()
-        .and_then(|v| v.into_string().ok())
-        .filter(|_| args.next().is_none())
-        .is_some_and(|nonce| {
-            configured(false).is_ok_and(|client| client.run_background_worker(&nonce).is_ok())
-        });
-    Some(u8::from(!success))
+    app_tracking::cli::handle_worker(std::env::args_os().skip(1), || {
+        configured(false).map_err(|_| app_tracking::client::Error::Configuration)
+    })
+    .map(|result| u8::from(result.is_err()))
 }
