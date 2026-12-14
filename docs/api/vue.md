@@ -96,12 +96,12 @@ navigates to a new document.
 
 The four hosted demos select the locale from a cookie, a path prefix, a
 subdomain, and a top-level domain with one such blocking script. Its source is
-[`proof/shared-demo/vite.mjs`](../../proof/shared-demo/vite.mjs). See
+[`packages/example-ui/vite.mjs`](../../packages/example-ui/vite.mjs). See
 [locale strategies](../locale-strategies.md) for the policies themselves.
 
 ## What is verified
 
-The [demo application](../../proof/vue-vite/README.md) runs the shared booking
+The [demo application](../../examples/vue/README.md) runs the shared booking
 demo in English, German, French, and Spanish. Its browser suite covers
 development and production: reactive plurals and currency totals, lazy
 component catalogs and their reuse, document navigation on a language switch,

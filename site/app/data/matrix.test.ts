@@ -15,10 +15,10 @@ const PUBLIC_FRAMEWORKS = [
   "sveltekit",
 ];
 const COMPONENT_SOURCES: Partial<Record<string, string>> = {
-  vue: "proof/vue-vite",
-  nuxt: "proof/nuxt-ssr",
-  svelte: "proof/svelte-vite",
-  sveltekit: "proof/sveltekit-ssr",
+  vue: "examples/vue",
+  nuxt: "examples/nuxt",
+  svelte: "examples/svelte",
+  sveltekit: "examples/sveltekit",
 };
 const TLD_LINKS = [
   ["en", "com"],

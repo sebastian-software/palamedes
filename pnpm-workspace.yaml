@@ -1,6 +1,12 @@
 packages:
   - "packages/*"
   - "examples/*"
+  # These four demos are pnpm workspaces of their own: vue-tsc and svelte-check
+  # need TypeScript 6, while the main workspace compiles with TypeScript 7.
+  - "!examples/nuxt"
+  - "!examples/svelte"
+  - "!examples/sveltekit"
+  - "!examples/vue"
   - "benchmarks/*"
   - "site"
 

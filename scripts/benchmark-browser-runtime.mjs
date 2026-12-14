@@ -203,10 +203,10 @@ if (process.argv.includes("--verify-report")) {
   assert.deepEqual(catalogOnly.exports, ["defineCompiledCatalog"]);
   assert.deepEqual(catalogOnly.retainedIntl, [], "Catalog branding must not retain Intl helpers");
 
-  const catalogPath = "proof/sveltekit-ssr/locales/en.po";
+  const catalogPath = "examples/sveltekit/locales/en.po";
   const artifact = compileCatalogArtifact(
     {
-      rootDir: path.join(root, "proof/sveltekit-ssr"),
+      rootDir: path.join(root, "examples/sveltekit"),
       locales: ["en", "de", "fr", "es"],
       sourceLocale: "en",
       catalogs: [{ path: "locales/{locale}", format: "po" }],
