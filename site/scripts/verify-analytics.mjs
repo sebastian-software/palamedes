@@ -20,7 +20,6 @@ const browser = await chromium.launch({
   ...(executablePath ? { executablePath } : {}),
 });
 const origin = "https://palamedes.dev";
-const playerSelector = 'iframe[src^="https://player.mediadelivery.net/embed/"]';
 
 // A transport fixture; the installed SDK is also checked during activation.
 const sdkFixture = `
@@ -34,21 +33,6 @@ window.rybbit = {
   pageview: () => record('pageview', {page: location.pathname}),
 };
 `;
-const playerFixture = `<!doctype html><html><body><p>Player protocol fixture</p><script>
-const subscriptions = new Map();
-window.emit = (event, value) => {
-  const listener = subscriptions.get(event);
-  if (listener) parent.postMessage(JSON.stringify({context:'player.js', event, value, listener}), '${origin}');
-};
-addEventListener('message', ({data}) => {
-  const message = JSON.parse(data);
-  if (message.method === 'addEventListener') subscriptions.set(message.value, message.listener);
-  if (message.method === 'removeEventListener') subscriptions.delete(message.value);
-  if (message.method === 'getPaused') parent.postMessage(JSON.stringify({context:'player.js', event:'getPaused', value:false, listener:message.listener}), '${origin}');
-});
-parent.postMessage(JSON.stringify({context:'player.js', event:'ready'}), '${origin}');
-</script></body></html>`;
-
 async function context({ disabled = false, blocked = false, local = false } = {}) {
   const instance = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   let sdkRequests = 0;
@@ -69,9 +53,6 @@ async function context({ disabled = false, blocked = false, local = false } = {}
         maxRetries: 2,
       });
       return route.fulfill({ response });
-    }
-    if (url.hostname === "player.mediadelivery.net") {
-      return route.fulfill({ contentType: "text/html", body: playerFixture });
     }
     if (url.hostname === "127.0.0.1") return route.continue();
     return route.abort();
@@ -129,44 +110,18 @@ try {
     window.dispatchEvent(new PopStateEvent("popstate"));
   });
 
-  await page.getByRole("button", { name: "One seat more" }).click();
-  assert.equal(
-    (await events(page, "button_click")).at(-1).properties.control,
-    "rendered-card-seats-increase",
+  // The visitor's card at stop VI: the seat count is a plain button, the language a demo event.
+  await page.locator('[data-analytics-id="visitor-seats-1"]').click();
+  assert.equal((await events(page, "button_click")).at(-1).properties.control, "visitor-seats-1");
+  await page.locator('[data-analytics-id="visitor-locale-fr"]').click();
+  assert.deepEqual(
+    (await events(page, "demo_locale")).map(({ properties }) => properties.value),
+    ["fr"],
   );
-  await page.locator('[data-analytics-id="rendered-card-locale-de"]').click();
-  assert.equal((await events(page, "demo_locale")).length, 1);
-  await page
-    .getByRole("button", { name: /^Copy command:/ })
-    .first()
-    .click();
-  assert.equal((await events(page, "code_copy")).length, 1);
   assert.equal(
     (await events(page, "button_click")).length,
     1,
     "A custom action must not also send a generic button event",
-  );
-
-  await page.getByRole("link", { name: /Watch the film/ }).click();
-  const frame = page.frameLocator(playerSelector);
-  await frame.getByText("Player protocol fixture").waitFor();
-  const player = page.frames().find((candidate) => candidate.url().includes("mediadelivery.net"));
-  await player.waitForFunction(() => typeof window.emit === "function");
-  await player.evaluate(() => window.emit("timeupdate", { seconds: 0, duration: 100 }));
-  await page.waitForTimeout(20);
-  await player.evaluate(() => window.emit("timeupdate", { seconds: 0.05, duration: 100 }));
-  await page.waitForFunction(() =>
-    (window.__events ?? []).some(({ name }) => name === "video_start"),
-  );
-  assert.equal((await events(page, "video_start")).length, 1);
-  // The hero player stays in place; more playback in the same visit is not a second start.
-  await player.evaluate(() => window.emit("timeupdate", { seconds: 0.1, duration: 100 }));
-  await page.waitForTimeout(20);
-  await player.evaluate(() => window.emit("timeupdate", { seconds: 0.15, duration: 100 }));
-  assert.equal(
-    (await events(page, "video_start")).length,
-    1,
-    "Continued playback must preserve per-visit deduplication",
   );
 
   // Leave the home page through the header and come back: the restored page is a new visit.
@@ -182,10 +137,10 @@ try {
     const views = (window.__events ?? []).filter(({ name }) => name === "pageview");
     return views.length >= 3 && views.at(-1).properties.page === "/";
   });
-  await page.getByRole("button", { name: "One seat more" }).click();
+  await page.locator('[data-analytics-id="visitor-seats-1"]').click();
   assert.equal(
     (await events(page, "button_click")).filter(
-      ({ properties }) => properties.control === "rendered-card-seats-increase",
+      ({ properties }) => properties.control === "visitor-seats-1",
     ).length,
     2,
   );
@@ -288,14 +243,12 @@ try {
 
   for (const options of [{ disabled: true }, { local: true }, { blocked: true }]) {
     const fixture = await context(options);
-    await fixture.page.getByRole("button", { name: "One seat more" }).click();
-    await fixture.page.getByRole("link", { name: /Watch the film/ }).click();
-    await fixture.page.frameLocator(playerSelector).getByText("Player protocol fixture").waitFor();
+    await fixture.page.locator('[data-analytics-id="visitor-seats-1"]').click();
     assert.equal(fixture.requests(), options.blocked ? 1 : 0);
     await closeContext(fixture.instance);
   }
   console.log(
-    "Site analytics: static visits, BFCache restoration, semantic events, iframe events, video deduplication, opt-out, local exclusion, and blocked SDK verified with an isolated sink.",
+    "Site analytics: static visits, BFCache restoration, semantic events, iframe events, opt-out, local exclusion, and blocked SDK verified with an isolated sink.",
   );
 } finally {
   for (const instance of browser.contexts()) await closeContext(instance);

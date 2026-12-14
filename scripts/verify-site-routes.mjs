@@ -14,7 +14,6 @@ import { fileURLToPath } from "node:url";
 
 import { chromium } from "@playwright/test";
 import { startSiteStaticServer } from "./site-static-server.mjs";
-import { verifyFrameworkBenchmarks } from "../site/scripts/verify-framework-benchmarks.mjs";
 import { verifyDocOutlines } from "../site/scripts/verify-doc-outlines.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -79,16 +78,39 @@ if (packageScripts["bench:e2e"] !== "pnpm benchmark:e2e-workflow") {
 }
 
 /*
- * The factor the home page states for Lingui is read out of bench.ts rather
- * than repeated here, so this assertion cannot drift from the guarded data.
- * Copy quotes the rounded range of BENCH_FACTOR_RANGES, not one run's factor.
+ * The home page's figures are read from the guarded data, not repeated here: the
+ * race at stop II from bench.ts (itself checked against the report on every
+ * build), the runtime size from the retained browser-runtime report.
  */
-const linguiFactorRange = (() => {
+const realisticMedians = (() => {
+  const benchTs = readFileSync(join(repoRoot, "site/app/data/bench.ts"), "utf8");
+  const realistic = benchTs.slice(benchTs.indexOf("export const BENCH_REALISTIC"));
+  const section = realistic.slice(0, realistic.indexOf("ratios:"));
+  const rows = [...section.matchAll(/tool: "([^"]+)",\s*medianMs: ([\d.]+)/gu)].map((match) => ({
+    tool: match[1],
+    medianMs: Number(match[2]),
+  }));
+  if (!rows.some((row) => row.tool === "Palamedes")) {
+    throw new Error("verify-site-routes: cannot read the BENCH_REALISTIC medians");
+  }
+  return rows;
+})();
+
+/*
+ * Prose on the home page states how much longer the other catalog-update tools take as the
+ * rounded range in bench.ts (ADR-011), never one run's factor.
+ */
+const catalogFactorRange = (() => {
   const benchTs = readFileSync(join(repoRoot, "site/app/data/bench.ts"), "utf8");
   const ranges = benchTs.slice(benchTs.indexOf("export const BENCH_FACTOR_RANGES"));
-  const match = ranges.match(/lingui: \{ low: (\d+), high: (\d+) \}/u);
-  if (!match) throw new Error("verify-site-routes: cannot read the stated Lingui factor range");
-  return match[1] === match[2] ? `about ${match[1]}×` : `${match[1]}× to ${match[2]}×`;
+  const bounds = ["fbtee", "lingui", "i18nextCli", "gt"].map((key) => {
+    const match = ranges.match(new RegExp(`${key}: \\{ low: (\\d+), high: (\\d+) \\}`, "u"));
+    if (!match) throw new Error(`verify-site-routes: cannot read the stated ${key} factor range`);
+    return [Number(match[1]), Number(match[2])];
+  });
+  const low = Math.min(...bounds.map(([value]) => value));
+  const high = Math.max(...bounds.map(([, value]) => value));
+  return low === high ? `about ${low}×` : `${low}× to ${high}×`;
 })();
 
 const ROUTE_EXPECTATIONS = [
@@ -415,170 +437,7 @@ async function checkRoutes(context, label, { expectHydration }) {
   if (expectHydration) {
     currentPath = "/";
     await gotoAndSettle(page, "/", { settleMs: 1500 });
-    // Homepage completion blocks: real routing destinations, a reproducible
-    // benchmark command, and the seven FAQ entries must remain present together.
-    const integrationSection = page.getByRole("region", { name: "First-party integrations" });
-    const integrationGroups = integrationSection.getByRole("list", {
-      name: "Integration groups",
-      exact: true,
-    });
-    const groupEntries = integrationGroups.locator(":scope > li");
-    const groupNames = await groupEntries.getByRole("heading", { level: 3 }).allTextContents();
-    const expectedGroups = {
-      Frameworks: 7,
-      "UI Libraries": 4,
-      "Build Tools": 2,
-      Backends: 2,
-      CLI: 1,
-      MDX: 1,
-      Rust: 1,
-    };
-    if (groupNames.join("|") !== Object.keys(expectedGroups).join("|")) {
-      fail(`home integration groups: expected seven peer groups, got ${groupNames.join(", ")}`);
-    }
-    for (const [name, expectedCount] of Object.entries(expectedGroups)) {
-      const group = integrationSection.getByRole("list", { name, exact: true });
-      if (
-        !(await group.isVisible()) ||
-        (await group.getByRole("listitem").count()) !== expectedCount
-      ) {
-        fail(`home integration groups: ${name} needs ${expectedCount} visible entries`);
-      }
-    }
-    if ((await integrationSection.locator("details").count()) !== 0) {
-      fail("home integration groups: the complete stripe must be visible without disclosures");
-    }
-    const frameworks = integrationSection.getByRole("list", { name: "Frameworks", exact: true });
-    for (const [name, href] of [
-      ["Next.js", "/frameworks/nextjs"],
-      ["Nuxt", "/frameworks/nuxt"],
-      ["SvelteKit", "/frameworks/sveltekit"],
-      ["TanStack Start", "/frameworks/tanstack-start"],
-      ["React Router", "/frameworks/react-router"],
-      ["Waku", "/frameworks/waku"],
-      ["Remix", "/frameworks/remix-v3"],
-    ]) {
-      const link = frameworks.getByRole("link", { name, exact: true });
-      if (
-        !(await link.isVisible()) ||
-        normalizeRouteHref(await link.getAttribute("href")) !== href
-      ) {
-        fail(`home framework support: ${name} needs a visible link to its own guide`);
-      }
-    }
-    const libraries = integrationSection.getByRole("list", { name: "UI Libraries", exact: true });
-    if (
-      normalizeRouteHref(
-        await libraries.getByRole("link", { name: "Svelte", exact: true }).getAttribute("href"),
-      ) !== "/frameworks/svelte"
-    ) {
-      fail(
-        "home integration groups: Svelte must keep its UI-library guide separate from SvelteKit",
-      );
-    }
-    for (const [selector, href] of [
-      ["#cli-applications", "/docs/backend-servers#one-setup-for-every-build"],
-      ["#mdx-applications", "/docs/mdx"],
-      ["#rust-applications", "/docs/rust-applications"],
-    ]) {
-      const group = integrationSection.locator(selector);
-      if (
-        (await group.getByRole("link").count()) !== 2 ||
-        (await group.locator(routeLinkSelector(href)).count()) !== 1
-      ) {
-        fail(`home integration groups: ${selector} needs a guide and working example`);
-      }
-    }
-    const mdxDemo = integrationSection.getByRole("link", { name: "MDX live demo", exact: true });
-    if ((await mdxDemo.getAttribute("href")) !== "https://vite-mdx.examples.palamedes.dev") {
-      fail("home integration groups: MDX must link to its live handbook demo");
-    }
-    const heroStart = page
-      .locator(".pmds-hero")
-      .getByRole("link", { name: "Find your starting point" });
-    await heroStart.click();
-    if (
-      (await heroStart.getAttribute("href")) !== "#applications" ||
-      (await integrationSection.getAttribute("id")) !== "applications"
-    ) {
-      fail("home integration groups: the hero must lead to the common stripe");
-    }
-    await frameworks.getByRole("link", { name: "Next.js", exact: true }).focus();
-    await page.keyboard.press("Tab");
-    if (
-      !(await frameworks
-        .getByRole("link", { name: "Nuxt", exact: true })
-        .evaluate((link) => link === document.activeElement))
-    ) {
-      fail("home framework support: keyboard navigation must follow the visible integration order");
-    }
-    for (const logo of await integrationSection.locator("li img").all()) {
-      await logo.scrollIntoViewIfNeeded();
-      await logo.evaluate((image) => image.decode());
-    }
-    const mdxLogo = integrationSection.locator('img[src="/framework-logos/mdx.svg"]');
-    if (
-      (await mdxLogo.count()) !== 1 ||
-      !(await mdxLogo.evaluate((image) => image.naturalWidth > 0))
-    ) {
-      fail("home integration groups: the original MDX mark must load beside its visible name");
-    }
-    const decisionPaths = page.getByRole("list", { name: "Decision paths" });
-    const questionRoutes = await decisionPaths.locator(":scope > li").count();
-    if (questionRoutes !== 4) {
-      fail(`home question routing: expected four first-level decisions, got ${questionRoutes}`);
-    }
-    const contextualRoutes = [
-      "/frameworks#frontend-frameworks",
-      "/frameworks#backend-integrations",
-      "/docs/rust-applications",
-      "/react-server-components-i18n",
-      "/locale-routing",
-      "/i18n-performance",
-      "/icu-messageformat",
-      "/architecture",
-      "/proof",
-      "/compare",
-      "/get-started",
-      "/docs/agent-skill",
-      "/guides",
-      "/docs/migrate-from-lingui",
-      "/docs",
-    ];
-    const missingContextualRoutes = [];
-    for (const href of contextualRoutes) {
-      if ((await decisionPaths.locator(routeLinkSelector(href)).count()) === 0) {
-        missingContextualRoutes.push(href);
-      }
-    }
-    if (missingContextualRoutes.length > 0) {
-      fail(
-        `home question routing: missing contextual routes ${missingContextualRoutes.join(", ")}`,
-      );
-    }
-    const hierarchy = await page.evaluate(() => {
-      const paths = document.querySelector('[aria-label="Decision paths"]');
-      const integration = document.querySelector('section[aria-label="First-party integrations"]');
-      const hero = document.querySelector(".pmds-hero");
-      const explainers = ["#journey", "#why-rust", "#frameworks"].map((selector) =>
-        document.querySelector(selector),
-      );
-      const follows = (earlier, later) =>
-        Boolean(
-          earlier &&
-          later &&
-          earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-      return {
-        heroFirst:
-          follows(hero, integration) && explainers.every((section) => follows(hero, section)),
-        pathsAfterExplainers:
-          follows(integration, paths) && explainers.every((section) => follows(section, paths)),
-      };
-    });
-    if (!hierarchy.heroFirst || !hierarchy.pathsAfterExplainers) {
-      fail("home hierarchy: explain the product and its evidence before deeper evaluation paths");
-    }
+    await checkHomeStory(page, label, { expectHydration: true });
     // Comparison pages distinguish measured workflows from dated research.
     // The rival template leads with a verdict; the native-toolchain argument
     // belongs on the hub, not repeated on every rival page.
@@ -658,84 +517,6 @@ async function checkRoutes(context, label, { expectHydration }) {
       fail("rival template: repeated shift or obsolete section remains");
     }
     await comparePage.close();
-    const benchmarkCommand = await page
-      .getByText("pnpm benchmark:e2e-workflow", { exact: true })
-      .isVisible();
-    if (!benchmarkCommand) {
-      fail("home benchmark: reproducible command missing");
-    }
-    const warmLaneCopy = await page
-      .locator("#why-rust [data-benchmark-race]")
-      .getByText(/cached re-run after 5 changed source files/u)
-      .first()
-      .isVisible();
-    if (!warmLaneCopy) {
-      fail("home benchmark: changed-source-files copy collapsed or missing");
-    }
-    const homeCopy = await page.locator("main").textContent();
-    if (/\b(?:beta|preview|experimental)\b/iu.test(homeCopy)) {
-      fail(
-        "home integration presentation: release-tier labels must stay in the integration references",
-      );
-    }
-    const runtimeSection = page.locator("#browser-runtime");
-    const runtimeRows = runtimeSection.locator("tbody tr");
-    if ((await runtimeRows.count()) !== browserRuntimeReport.treeShakenProfiles.length) {
-      fail("home browser footprint: every measured runtime profile must be present");
-    }
-    for (const [index, profile] of browserRuntimeReport.treeShakenProfiles.entries()) {
-      const cells = await runtimeRows.nth(index).locator("td").allTextContents();
-      const expected = [profile.bytes.gzip, profile.bytes.brotli].map(
-        (bytes) => `${(bytes / 1000).toFixed(1)} kB`,
-      );
-      if (JSON.stringify(cells) !== JSON.stringify(expected)) {
-        fail(`home browser footprint: ${profile.id} must match the retained byte report`);
-      }
-    }
-    const runtimeScope = (await runtimeSection.textContent()).replaceAll(/\s+/gu, " ");
-    const catalog = browserRuntimeReport.catalog;
-    const catalogReceipt = `${catalog.messages} messages: ${(catalog.bytes.gzip / 1000).toFixed(1)} kB gzip, ${(catalog.bytes.brotli / 1000).toFixed(1)} kB Brotli`;
-    if (!runtimeScope.includes(catalogReceipt)) {
-      fail(
-        "home browser footprint: catalog message count and bytes must match the retained report",
-      );
-    }
-    if (
-      !runtimeScope.includes("generated client bootstrap, and catalogs are excluded") ||
-      !runtimeScope.includes("Client imports after tree-shaking") ||
-      !runtimeScope.includes("actual application increase")
-    ) {
-      fail(
-        "home browser footprint: exclusions and application-delta limits must accompany the numbers",
-      );
-    }
-    const faqEntries = await page.locator("[data-faq-list] details").count();
-    if (faqEntries !== 7) {
-      fail(`home FAQ: expected 7 entries, got ${faqEntries}`);
-    }
-    const faqSchemaCount = await page.locator('script[type="application/ld+json"]').evaluateAll(
-      (scripts) =>
-        scripts
-          .map((script) => JSON.parse(script.textContent ?? "{}"))
-          .filter((entry) => entry["@type"] === "FAQPage")
-          .flatMap((entry) => entry.mainEntity ?? []).length,
-    );
-    if (faqSchemaCount !== 7) {
-      fail(`home FAQ schema: expected 7 answers, got ${faqSchemaCount}`);
-    }
-    // The tour's rendered card switches language, and its seat stepper selects
-    // the plural form for that locale.
-    await page.getByRole("button", { name: "DE (German)", exact: true }).click();
-    const germanCard = page.locator('article[lang="de"]');
-    if (!(await germanCard.getByText("Deine Reise beginnt morgen.").isVisible())) {
-      fail("tour card: German did not switch the rendered card");
-    }
-    const fewerSeats = page.getByRole("button", { name: "One seat fewer" });
-    await fewerSeats.click();
-    await fewerSeats.click();
-    if ((await germanCard.getByText("1 Platz frei").count()) !== 1) {
-      fail("tour card: the seat stepper did not select the German singular form");
-    }
     // The verified framework matrix on /frameworks renders all 40 cells.
     currentPath = "/frameworks";
     await gotoAndSettle(page, "/frameworks", { settleMs: 1000 });
@@ -845,57 +626,10 @@ async function checkRoutes(context, label, { expectHydration }) {
       fail("header search: expected a result for First Working Translation");
     }
   } else {
-    // The highlighted catalogs, proof strip, and ledger must be static HTML.
+    // The story, its figures, the weave of demos, and the questions are static HTML.
     currentPath = "/";
     await gotoAndSettle(page, "/", { settleMs: 100 });
-    const poBlocks = page.locator('#journey [data-lang="po"] pre code');
-    const highlighted = await poBlocks.evaluateAll((examples) =>
-      examples.map((example) => {
-        const colors = Array.from(
-          example.querySelectorAll("span[style]"),
-          (token) => getComputedStyle(token).color,
-        );
-        return new Set(colors).size > 1;
-      }),
-    );
-    if (highlighted.length !== 2 || highlighted.includes(false)) {
-      fail("no-JS: expected two syntax-highlighted PO catalog examples");
-    }
-    const statText = await page
-      .getByText("example applications, built and smoke-checked in the production image")
-      .isVisible();
-    const stat = await page.getByText(linguiFactorRange, { exact: false }).first().isVisible();
-    if (!statText || !stat) {
-      fail("no-JS: proof figures and benchmark factors missing from prerendered HTML");
-    }
-    const ledger = await page
-      .getByRole("table", { name: /Extract and catalog update/u })
-      .isVisible();
-    if (!ledger) {
-      fail("no-JS: the benchmark table is inaccessible");
-    }
-    const integrationBand = await page
-      .getByRole("region", { name: "First-party integrations" })
-      .isVisible();
-    const groupNames = await page
-      .getByRole("list", { name: "Integration groups", exact: true })
-      .getByRole("heading", { level: 3 })
-      .allTextContents();
-    if (groupNames.join("|") !== "Frameworks|UI Libraries|Build Tools|Backends|CLI|MDX|Rust") {
-      fail("no-JS: all seven integration groups must be present in prerendered HTML");
-    }
-    const frameworks = page.getByRole("list", { name: "Frameworks", exact: true });
-    if (
-      !(await frameworks.getByRole("link", { name: "Next.js", exact: true }).isVisible()) ||
-      (await page.locator("#applications details").count()) !== 0
-    ) {
-      fail("no-JS: the technology stripe and framework names must be visible without disclosures");
-    }
-    const questionRouting = await page.getByText("Starting a new project?").isVisible();
-    const faq = await page.getByText("Is Palamedes ready for production use?").isVisible();
-    if (!integrationBand || !questionRouting || !faq) {
-      fail("no-JS: homepage completion blocks missing from prerendered HTML");
-    }
+    await checkHomeStory(page, label, { expectHydration: false });
     const firstLevelNavigation = await page
       .getByRole("banner")
       .getByRole("navigation")
@@ -930,6 +664,165 @@ async function checkRoutes(context, label, { expectHydration }) {
     fail(`${label}: console errors: ${consoleErrors.slice(0, 3).join(" | ")}`);
   }
   await page.close();
+}
+
+/*
+ * The home page follows one sentence from the component to the reader. These
+ * are the parts it must keep, with and without JavaScript: the two ways in,
+ * the stops in order, figures that match the guarded data, a live demo for
+ * every framework and strategy, the comparison cards, and the questions.
+ */
+async function checkHomeStory(page, label, { expectHydration }) {
+  const where = `home ${label}`;
+  const story = await page.evaluate(() => {
+    const text = (element) => element?.textContent.replaceAll(/\s+/gu, " ").trim() ?? null;
+    const order = [
+      "written",
+      "collected",
+      "translated",
+      "compiled",
+      "shipped",
+      "weight",
+      "read",
+      "woven",
+      "demos",
+      "elsewhere",
+      "later",
+      "machine",
+      "others",
+      "agent",
+      "questions",
+    ];
+    const stops = order.map((id) => document.getElementById(id));
+    return {
+      h1: text(document.querySelector("h1")),
+      ways: [...document.querySelectorAll(".opening a")].map((link) => [
+        text(link),
+        link.getAttribute("href"),
+      ]),
+      stopsInOrder:
+        stops.every(Boolean) &&
+        stops.every(
+          (stop, index) =>
+            index === 0 ||
+            stops[index - 1].compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      missingStops: order.filter((id, index) => !stops[index]),
+      race: [...document.querySelectorAll(".race li")].map((row) => [
+        text(row.querySelector(".race-tool")),
+        text(row.querySelector(".race-val")),
+      ]),
+      claim: text(document.querySelector(".measure-claim")),
+      runtime: text(document.querySelector("#weight .size-also")),
+      weave: [...document.querySelectorAll("table.weave tbody tr")].map((row) => ({
+        guide: row.querySelector("th a")?.getAttribute("href"),
+        name: text(row.querySelector("th")),
+        demos: [...row.querySelectorAll("td")].map(
+          (cell) => cell.querySelector('a[href^="https://"]')?.getAttribute("href") ?? null,
+        ),
+      })),
+      cards: [...document.querySelectorAll(".cards .card__name a")].map((link) =>
+        link.getAttribute("href"),
+      ),
+      questions: document.querySelectorAll("button.askq").length,
+      answers: document.querySelectorAll(".bubble--faq[popover]").length,
+    };
+  });
+
+  if (story.h1 !== "Just write the sentence.")
+    fail(`${where}: opening heading drifted (${story.h1})`);
+  const ways = Object.fromEntries(story.ways);
+  if (
+    normalizeRouteHref(ways["Find your starting point"]) !== "/frameworks" ||
+    ways["Follow the sentence ↓"] !== "#written"
+  ) {
+    fail(`${where}: the opening must lead to /frameworks and into the story`);
+  }
+  if (!story.stopsInOrder) {
+    fail(`${where}: stops missing or out of order (${story.missingStops.join(", ")})`);
+  }
+
+  const expectedRace = [...realisticMedians]
+    .sort((a, b) => a.medianMs - b.medianMs)
+    .map((row) => {
+      const ms = Math.round(row.medianMs);
+      return ms < 1000
+        ? `${ms.toLocaleString("en-US")} ms`
+        : `${(row.medianMs / 1000).toFixed(1)} s`;
+    });
+  if (JSON.stringify(story.race.map(([, value]) => value)) !== JSON.stringify(expectedRace)) {
+    fail(`${where}: the race must show the guarded medians (${JSON.stringify(story.race)})`);
+  }
+  if (story.race[0]?.[0] !== "Palamedes") fail(`${where}: Palamedes must lead the race`);
+  if (!story.claim?.includes(`took ${catalogFactorRange} as long`)) {
+    fail(`${where}: the race copy must state the rounded factor range (${story.claim})`);
+  }
+
+  const core = browserRuntimeReport.treeShakenProfiles.find((profile) => profile.id === "core");
+  const coreSize = core && `${(core.bytes.gzip / 1000).toFixed(1)} kB`;
+  if (!coreSize || !story.runtime?.includes(`The core is ${coreSize} gzipped`)) {
+    fail(`${where}: the runtime size must match the retained report (${story.runtime})`);
+  }
+
+  if (story.weave.length !== 10) fail(`${where}: expected ten frameworks in the weave`);
+  for (const row of story.weave) {
+    if (!row.guide?.startsWith("/frameworks/")) fail(`${where}: ${row.name} needs its guide`);
+    if (row.demos.length !== 4 || row.demos.some((href) => !href)) {
+      fail(`${where}: ${row.name} needs a live demo for each of the four strategies`);
+    }
+  }
+  if (story.weave.find((row) => row.name === "Remix")?.guide !== "/frameworks/remix-v3") {
+    fail(`${where}: Remix must lead to its guide`);
+  }
+
+  const rivals = [
+    "lingui",
+    "i18next",
+    "next-intl",
+    "react-intl",
+    "fbtee",
+    "paraglide",
+    "tolgee",
+    "intlayer",
+  ].map((slug) => `/compare/${slug}`);
+  if (JSON.stringify(story.cards.map(normalizeRouteHref)) !== JSON.stringify(rivals)) {
+    fail(`${where}: comparison cards drifted (${story.cards.join(", ")})`);
+  }
+  if (story.questions !== 12 || story.answers !== 12) {
+    fail(`${where}: expected twelve short questions with their answers`);
+  }
+
+  // A question opens its answer: a native popover without JavaScript, beside
+  // the question with it. Escape closes it and returns focus to the question.
+  const question = page.getByRole("button", { name: "Is it ready for production use?" });
+  await question.scrollIntoViewIfNeeded();
+  await question.click();
+  const answer = page.locator("#faq-1");
+  if (!(await answer.evaluate((element) => element.matches(":popover-open")))) {
+    fail(`${where}: the first question did not open its answer`);
+  }
+  if (expectHydration) {
+    const [questionBox, answerBox] = await Promise.all([
+      question.boundingBox(),
+      answer.boundingBox(),
+    ]);
+    if (
+      page.viewportSize().width >= 1024 &&
+      (!questionBox || !answerBox || answerBox.x < questionBox.x + questionBox.width)
+    ) {
+      fail(`${where}: the answer must open beside its question`);
+    }
+  }
+  await page.keyboard.press("Escape");
+  if (await answer.evaluate((element) => element.matches(":popover-open"))) {
+    fail(`${where}: Escape did not close the answer`);
+  }
+  if (
+    expectHydration &&
+    !(await question.evaluate((element) => element === document.activeElement))
+  ) {
+    fail(`${where}: closing the answer must return focus to its question`);
+  }
 }
 
 async function checkProofStructure(page, label) {
@@ -1199,34 +1092,25 @@ async function checkHomepageSetupViewport(browser, width) {
     fail(`home ${width}px: expected HTTP 200, got ${response?.status() ?? "no response"}`);
   } else {
     const metrics = await page.evaluate(() => {
-      const setup = document.querySelector('.pmds-hero a[href="#applications"]');
-      const guides = [...document.querySelectorAll('[aria-label="Integration groups"] > li')].map(
-        (entry) => entry.querySelector("a"),
+      const start = [...document.querySelectorAll(".opening a")].find(
+        (link) => link.textContent.trim() === "Find your starting point",
       );
-
       return {
-        pageHeight: document.documentElement.scrollHeight,
+        contentWidth: document.documentElement.scrollWidth,
+        viewportWidth: document.documentElement.clientWidth,
         viewportHeight: window.innerHeight,
-        setupBottom: setup ? Math.round(setup.getBoundingClientRect().bottom) : null,
-        guideBottoms: guides.map((guide) =>
-          guide ? Math.round(guide.getBoundingClientRect().bottom + window.scrollY) : null,
-        ),
+        startBottom: start ? Math.round(start.getBoundingClientRect().bottom) : null,
       };
     });
-    if (metrics.setupBottom === null || metrics.setupBottom > metrics.viewportHeight) {
-      fail(`home ${width}px: the primary integration action is outside the first viewport`);
+    if (metrics.startBottom === null || metrics.startBottom > metrics.viewportHeight) {
+      fail(`home ${width}px: "Find your starting point" is outside the first viewport`);
     }
-    if (
-      metrics.guideBottoms.length !== 7 ||
-      metrics.guideBottoms.some((bottom) => bottom === null || bottom >= metrics.pageHeight * 0.2)
-    ) {
+    if (metrics.contentWidth > metrics.viewportWidth + 1) {
       fail(
-        `home ${width}px: all seven integration groups must be within the first fifth of the page`,
+        `home ${width}px: horizontal overflow ${metrics.contentWidth}px > ${metrics.viewportWidth}px`,
       );
     }
-    console.log(
-      `  homepage ${width}px: integration action visible at ${metrics.setupBottom}px; all guides by ${Math.max(...metrics.guideBottoms)}px`,
-    );
+    console.log(`  homepage ${width}px: starting point visible at ${metrics.startBottom}px`);
   }
   await context.close();
 }
@@ -1318,7 +1202,6 @@ async function checkDecisionRedirects() {
 }
 
 await checkDecisionRedirects();
-await verifyFrameworkBenchmarks(browser, baseUrl, repoRoot);
 await checkRoutes(await browser.newContext(), "default", {
   expectHydration: true,
 });

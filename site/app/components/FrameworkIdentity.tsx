@@ -37,6 +37,11 @@ const MARKS: Partial<Record<string, FrameworkMark>> = {
   nodejs: { asset: "nodejs.svg", width: 25, height: 28 },
 };
 
+/** The file of a framework's mark under /framework-logos/, if the site has one. */
+export function frameworkMarkAsset(slug: string): string | undefined {
+  return MARKS[slug]?.asset;
+}
+
 /** The visible name identifies the integration; its unmodified mark is decorative. */
 export function FrameworkIdentity({ slug, name }: { slug: string; name: string }) {
   const mark = MARKS[slug];

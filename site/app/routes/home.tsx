@@ -1,84 +1,54 @@
-import { StructuredData } from "~/components/StructuredData";
-import { Page } from "~/components/marketing/primitives";
-import { BeforeAfter } from "~/components/home/BeforeAfter";
-import { BrowserRuntime } from "~/components/home/BrowserRuntime";
-import { Chooser } from "~/components/home/Chooser";
-import { CtaBand } from "~/components/home/CtaBand";
-import { FrameworkWiring } from "~/components/home/FrameworkWiring";
-import { HomeFaq, HOME_FAQ } from "~/components/home/HomeFaq";
-import { HomeHero } from "~/components/home/HomeHero";
-import { IntegrationBand } from "~/components/home/IntegrationBand";
-import { Journey } from "~/components/home/Journey";
-import { OriginStory } from "~/components/home/OriginStory";
-import { ProofSection } from "~/components/home/ProofSection";
-import { QuestionRoutes } from "~/components/home/QuestionRoutes";
-import { RustRace } from "~/components/home/RustRace";
-import { Band, BandHeader } from "~/components/marketing/Band";
-import { REPO } from "~/data/links";
-import { faqStructuredData, pageMeta } from "~/lib/meta";
+import { useEffect } from "ardo/react";
+
+import { Arrival } from "~/components/storyline/Arrival";
+import { Close } from "~/components/storyline/Close";
+import { FirstHalf } from "~/components/storyline/FirstHalf";
+import { Glossary } from "~/components/storyline/Glossary";
+import { startMotion } from "~/components/storyline/motion";
+import { Opening } from "~/components/storyline/Opening";
+import { SecondHalf } from "~/components/storyline/SecondHalf";
+import { root } from "~/components/storyline/storyline.css";
+import { startThread } from "~/components/storyline/thread";
+import { Why } from "~/components/storyline/Why";
+import { pageMeta } from "~/lib/meta";
 
 export const handle = { layout: "bare" };
 
 export function meta() {
   const title = "Palamedes — just write the sentence";
   const description =
-    "Open-source i18n for frontends, backends, command-line tools, MDX documentation, and Rust applications. Keep translations in Git and compile catalogs with one local toolchain.";
+    "Open-source i18n for frontends, backends, command-line tools, MDX documentation, and Rust applications. Follow one sentence from your editor to a visitor who reads it in German.";
 
   return pageMeta({ title, description, path: "/" });
 }
 
 /*
- * A guided tour for someone choosing an i18n library: the promise in four
- * words, what changes, how one sentence travels through the toolchain (with
- * every term explained), why the core is native, why framework wiring is the
- * real work, the honest comparison, the receipts, and the people behind it.
- * PRODUCT.md owns the narrative; this file only arranges it.
+ * One sentence, followed: from the component where it is written, through the
+ * toolchain, to a visitor who reads it in German, and on through the questions a
+ * team asks before adopting it. The page reads completely without script; the
+ * motion and the drawn thread are layered on top.
  */
 export default function Home() {
+  useEffect(() => {
+    const stopMotion = startMotion();
+    const stopThread = startThread();
+    return () => {
+      stopThread();
+      stopMotion();
+    };
+  }, []);
+
   return (
-    <Page className="pmds-home">
-      <StructuredData data={faqStructuredData(HOME_FAQ)} />
-      <HomeHero />
-      <IntegrationBand />
-      <BeforeAfter />
-      <Journey />
-      <RustRace />
-      <FrameworkWiring />
-      <BrowserRuntime />
-      <Chooser />
-      <ProofSection />
-      <OriginStory />
-
-      <Band labelledBy="paths-title">
-        <BandHeader
-          id="paths-title"
-          kicker="Your next step"
-          title="Where are you starting from?"
-          lede="Every team arrives with a different question. Pick yours — each path leads to the material that answers it."
-        />
-        <div className="mt-14">
-          <QuestionRoutes />
-        </div>
-      </Band>
-
-      <Band tone="parchment" labelledBy="faq-title">
-        <BandHeader
-          id="faq-title"
-          kicker="Before you adopt it"
-          title="Questions teams ask first."
-          lede="Stability, ownership, and how Palamedes fits the way your translators already work."
-        />
-        <div className="mt-12">
-          <HomeFaq />
-        </div>
-      </Band>
-
-      <CtaBand
-        headline="Write one sentence. Watch it speak German."
-        lede="Choose the guide and working example for your frontend, backend, command-line tool, MDX documentation, or Rust application."
-        primary={{ label: "Find your starting point", href: "#applications" }}
-        secondary={{ label: "Browse the source", href: REPO }}
-      />
-    </Page>
+    <div className={root}>
+      <div className="story">
+        <Opening />
+        <FirstHalf />
+        <Arrival />
+        <SecondHalf />
+        <Glossary />
+        <Close />
+      </div>
+      <Why />
+    </div>
   );
 }
