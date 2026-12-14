@@ -1,0 +1,163 @@
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"X-Generator: palamedes\n"
+
+#: examples/svelte/src/ProofPanel.svelte
+#: examples/svelte/src/TicketPanel.svelte#currency
+msgid "{amount, number, ::currency/EUR}"
+msgstr "{amount, number, ::currency/EUR}"
+
+#: examples/svelte/src/ProofPanel.svelte
+#: examples/svelte/src/TicketPanel.svelte
+msgid "{count, number}"
+msgstr "{count, number}"
+
+#: examples/svelte/src/TicketPanel.svelte#addToCart
+msgid ""
+"{count, plural, one {Added # ticket to your cart.} other {Added # tickets to "
+"your cart.}}"
+msgstr ""
+"{count, plural, one {# billet ajouté à votre panier.} other {# billets "
+"ajoutés à votre panier.}}"
+
+#: examples/svelte/src/TicketPanel.svelte#ticketLabel
+msgid "{quantity, plural, one {# ticket} other {# tickets}}"
+msgstr "{quantity, plural, one {# billet} other {# billets}}"
+
+#: examples/svelte/src/ProofPanel.svelte
+#: examples/svelte/src/TicketPanel.svelte
+msgid "{seats, plural, one {# seat left} other {# seats left}}"
+msgstr "{seats, plural, one {# place restante} other {# places restantes}}"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "{when, date, full}"
+msgstr "{when, date, full}"
+
+#: examples/svelte/src/ProofPanel.svelte
+msgid "{when, date, medium}"
+msgstr "{when, date, medium}"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "{when, time, short}"
+msgstr "{when, time, short}"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Add to cart"
+msgstr "Ajouter au panier"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Attendees"
+msgstr "Participants"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Availability"
+msgstr "Disponibilité"
+
+#: examples/svelte/src/ProofPanel.svelte
+msgid "Behind the scenes"
+msgstr "Dans les coulisses"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Berlin, Germany"
+msgstr "Berlin, Allemagne"
+
+#: examples/svelte/src/App.svelte
+msgid "Book your seat at Frontend Stage 2026"
+msgstr "Réservez votre place à Frontend Stage 2026"
+
+#: examples/svelte/src/ProofPanel.svelte
+msgid "Client"
+msgstr "Client"
+
+#: examples/svelte/src/App.svelte
+msgid "client locale"
+msgstr "langue du client"
+
+#: examples/svelte/src/ProofPanel.svelte#clientProofMessage
+msgid "Client runtime confirmed locale."
+msgstr "Le runtime client a confirmé la langue."
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Conference pass"
+msgstr "Pass conférence"
+
+#: examples/svelte/src/ProofPanel.svelte
+msgid "Currency"
+msgstr "Devise"
+
+#: examples/svelte/src/ProofPanel.svelte
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Date"
+msgstr "Date"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "each"
+msgstr "l'unité"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Fewer tickets"
+msgstr "Moins de billets"
+
+#: examples/svelte/src/LazyCatalogDetails.svelte
+msgid "Lazy catalog detail loaded."
+msgstr "Le détail du catalogue a été chargé à la demande."
+
+#: examples/svelte/src/App.svelte
+msgid "Locale"
+msgstr "Langue"
+
+#: examples/svelte/src/App.svelte
+msgid "Localized for this document with Palamedes"
+msgstr "Localisé pour ce document avec Palamedes"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "More tickets"
+msgstr "Plus de billets"
+
+#: examples/svelte/src/ProofPanel.svelte
+msgid "Number"
+msgstr "Nombre"
+
+#: examples/svelte/src/ProofPanel.svelte
+msgid "one switch, every format"
+msgstr "un seul commutateur, tous les formats"
+
+#: examples/svelte/src/ProofPanel.svelte
+msgid "Plural"
+msgstr "Pluriel"
+
+#: examples/svelte/src/ProofPanel.svelte
+msgid "Refresh client result"
+msgstr "Actualiser le résultat client"
+
+#: examples/svelte/src/App.svelte
+msgid "Rendered with Svelte"
+msgstr "Rendu avec Svelte"
+
+#: examples/svelte/src/App.svelte
+msgid "Show lazy catalog details"
+msgstr "Afficher les détails du catalogue à la demande"
+
+#: examples/svelte/src/App.svelte
+msgid ""
+"Three days of talks on the craft of building for the web. Choose your tickets "
+"below."
+msgstr ""
+"Trois jours de conférences sur l'art de créer pour le web. Choisissez vos "
+"billets ci-dessous."
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Total"
+msgstr "Total"
+
+#: examples/svelte/src/TicketPanel.svelte
+msgid "Venue"
+msgstr "Lieu"
+
+#: examples/svelte/src/App.svelte
+msgid "Welcome back, {attendeeName}."
+msgstr "Bon retour, {attendeeName}."

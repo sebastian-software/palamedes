@@ -1,16 +1,10 @@
 {
-  "sourceCommit": "b7174b327bb6ae0d17cc9be84944398383d28788",
-  "roots": [
-    "examples",
-    "proof/vue-vite",
-    "proof/nuxt-ssr",
-    "proof/svelte-vite",
-    "proof/sveltekit-ssr"
-  ],
+  "sourceCommit": "b06d33e17689d572dad72bb253f4cc48904b714c",
+  "roots": ["examples"],
   "summary": {
     "catalogs": 119,
-    "messages": 4174,
-    "functions": 1744,
+    "messages": 4198,
+    "functions": 1745,
     "duplicates": 0
   },
   "catalogs": [
@@ -40,26 +34,26 @@
     },
     {
       "file": "examples/nextjs-route/src/locales/de.po",
-      "messages": 34,
+      "messages": 40,
       "functions": 13,
       "duplicates": 0
     },
     {
       "file": "examples/nextjs-route/src/locales/en.po",
-      "messages": 34,
+      "messages": 40,
       "functions": 13,
       "duplicates": 0
     },
     {
       "file": "examples/nextjs-route/src/locales/es.po",
-      "messages": 34,
+      "messages": 40,
       "functions": 13,
       "duplicates": 0
     },
     {
       "file": "examples/nextjs-route/src/locales/fr.po",
-      "messages": 34,
-      "functions": 15,
+      "messages": 40,
+      "functions": 16,
       "duplicates": 0
     },
     {
@@ -132,6 +126,30 @@
       "file": "examples/node-backend/src/locales/fr.po",
       "messages": 8,
       "functions": 7,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/nuxt/locales/de.po",
+      "messages": 38,
+      "functions": 16,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/nuxt/locales/en.po",
+      "messages": 38,
+      "functions": 16,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/nuxt/locales/es.po",
+      "messages": 38,
+      "functions": 16,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/nuxt/locales/fr.po",
+      "messages": 38,
+      "functions": 18,
       "duplicates": 0
     },
     {
@@ -423,6 +441,54 @@
       "duplicates": 0
     },
     {
+      "file": "examples/svelte/src/locales/de.po",
+      "messages": 36,
+      "functions": 15,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/svelte/src/locales/en.po",
+      "messages": 36,
+      "functions": 15,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/svelte/src/locales/es.po",
+      "messages": 36,
+      "functions": 15,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/svelte/src/locales/fr.po",
+      "messages": 36,
+      "functions": 17,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/sveltekit/locales/de.po",
+      "messages": 38,
+      "functions": 16,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/sveltekit/locales/en.po",
+      "messages": 38,
+      "functions": 16,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/sveltekit/locales/es.po",
+      "messages": 38,
+      "functions": 16,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/sveltekit/locales/fr.po",
+      "messages": 38,
+      "functions": 18,
+      "duplicates": 0
+    },
+    {
       "file": "examples/tanstack-cookie/src/locales/de.po",
       "messages": 40,
       "functions": 13,
@@ -537,6 +603,30 @@
       "duplicates": 0
     },
     {
+      "file": "examples/vue/src/locales/de.po",
+      "messages": 36,
+      "functions": 15,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/vue/src/locales/en.po",
+      "messages": 36,
+      "functions": 15,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/vue/src/locales/es.po",
+      "messages": 36,
+      "functions": 15,
+      "duplicates": 0
+    },
+    {
+      "file": "examples/vue/src/locales/fr.po",
+      "messages": 36,
+      "functions": 17,
+      "duplicates": 0
+    },
+    {
       "file": "examples/waku-cookie/src/locales/de.po",
       "messages": 38,
       "functions": 13,
@@ -630,102 +720,6 @@
       "file": "examples/waku-tld/src/locales/fr.po",
       "messages": 34,
       "functions": 15,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/nuxt-ssr/locales/de.po",
-      "messages": 38,
-      "functions": 16,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/nuxt-ssr/locales/en.po",
-      "messages": 38,
-      "functions": 16,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/nuxt-ssr/locales/es.po",
-      "messages": 38,
-      "functions": 16,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/nuxt-ssr/locales/fr.po",
-      "messages": 38,
-      "functions": 18,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/svelte-vite/src/locales/de.po",
-      "messages": 36,
-      "functions": 15,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/svelte-vite/src/locales/en.po",
-      "messages": 36,
-      "functions": 15,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/svelte-vite/src/locales/es.po",
-      "messages": 36,
-      "functions": 15,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/svelte-vite/src/locales/fr.po",
-      "messages": 36,
-      "functions": 17,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/sveltekit-ssr/locales/de.po",
-      "messages": 38,
-      "functions": 16,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/sveltekit-ssr/locales/en.po",
-      "messages": 38,
-      "functions": 16,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/sveltekit-ssr/locales/es.po",
-      "messages": 38,
-      "functions": 16,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/sveltekit-ssr/locales/fr.po",
-      "messages": 38,
-      "functions": 18,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/vue-vite/src/locales/de.po",
-      "messages": 36,
-      "functions": 15,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/vue-vite/src/locales/en.po",
-      "messages": 36,
-      "functions": 15,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/vue-vite/src/locales/es.po",
-      "messages": 36,
-      "functions": 15,
-      "duplicates": 0
-    },
-    {
-      "file": "proof/vue-vite/src/locales/fr.po",
-      "messages": 36,
-      "functions": 17,
       "duplicates": 0
     }
   ]

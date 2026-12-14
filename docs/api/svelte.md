@@ -99,12 +99,12 @@ document; it does not switch the locale.
 
 The four hosted demos select the locale from a cookie, a path prefix, a
 subdomain, and a top-level domain with one such blocking script. Its source is
-[`proof/shared-demo/vite.mjs`](../../proof/shared-demo/vite.mjs). See
+[`packages/example-ui/vite.mjs`](../../packages/example-ui/vite.mjs). See
 [locale strategies](../locale-strategies.md) for the policies themselves.
 
 ## What is verified
 
-The [demo application](../../proof/svelte-vite/README.md) runs the shared
+The [demo application](../../examples/svelte/README.md) runs the shared
 booking demo in English, German, French, and Spanish. Its browser suite covers
 development and production: reactive plurals and currency totals, module and
 instance scripts in one component, lazy component catalogs and their reuse,

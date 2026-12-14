@@ -125,7 +125,7 @@ The instance stays the same across awaits inside `work`. Import
 
 ## What is verified
 
-The [demo application](../../proof/nuxt-ssr/README.md) runs the shared booking
+The [demo application](../../examples/nuxt/README.md) runs the shared booking
 demo in English, German, French, and Spanish. Its browser suite covers
 development and production: translated HTML without JavaScript, matching
 hydration, lazy components and pages, Nitro API handlers, 24 overlapping page
