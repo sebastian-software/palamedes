@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-14
 
 Palamedes keeps its identity in local content and brand choices while delegating
 site structure and component styling to Ardo.
@@ -52,6 +52,10 @@ restoring the brand does not require a second site shell.
   that machine beside them. Earlier reports stay in Git history; a regression
   check measures the previous release again next to the current one instead of
   consulting stored series.
+- Quote exact medians and factors only in tables that name the machine. One
+  run's factor depends on the machine, so titles, headlines, share images,
+  descriptions, and prose state a rounded range that holds on every machine
+  measured. The site build checks that the current report falls inside it.
 - Describe measured extract-and-catalog-update results as workflow comparisons.
   Exclude narrower extraction-only runs from same-scope headline ranges and
   keep their qualification beside each result. Keep warm-cache measurements

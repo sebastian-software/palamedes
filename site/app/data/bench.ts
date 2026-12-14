@@ -31,10 +31,9 @@ export interface BenchCorpus {
   corpus: string;
   rows: BenchRow[];
   /*
-   * Speedup ratios. The public ledger derives deliberately rounded factors
-   * from the exact medians. These exact ratios are asserted against the
-   * checked-in report by scripts/verify-site-bench-data.mjs, so numbers quoted
-   * in prose can't silently drift.
+   * Speedup ratios of this run, asserted against the checked-in report by
+   * scripts/verify-site-bench-data.mjs. They are table data: prose quotes the
+   * rounded BENCH_FACTOR_RANGES below instead.
    */
   ratios: { lingui: string; formatjs: string; fbtee: string; i18nextCli: string; gt: string };
 }
@@ -312,4 +311,56 @@ export function displayBenchmarkTime(ms: number): string {
 
 export function displayBenchmarkFactor(row: BenchRow, baselineMs: number): string {
   return row.accent ? "1×" : `${Math.floor(row.medianMs / baselineMs)}×`;
+}
+
+/*
+ * Rounded factors for titles, headlines, descriptions and prose. A single
+ * factor depends on the machine: Lingui was 30× slower than Palamedes on a
+ * 20-core Mac and 93× slower on the four-CPU hosted runner, with the same tool
+ * versions. So copy outside the table states a range that holds on both.
+ *
+ * Each range covers the realistic-corpus factor of the Mac report from
+ * sebastian-software/palamedes#1588 and of the four hosted runs behind
+ * sebastian-software/palamedes#1593:
+ *
+ *   Lingui               30.4× on the Mac, 92.9× to 103.9× hosted
+ *   React Intl            2.8× on the Mac,  3.4× to   4.1× hosted
+ *   fbtee                 4.1× on the Mac,  3.8× to   4.3× hosted
+ *   i18next-cli          79.7× on the Mac, 88.9× to  97.7× hosted
+ *   General Translation  50.0× on the Mac, 66.9× to  78.3× hosted
+ *
+ * The ranges are hand-written. scripts/verify-site-bench-data.mjs fails the
+ * build when the checked report's factor, rounded the same way, falls outside
+ * its range; widen the range here then, and reread the copy that quotes it.
+ */
+export const BENCH_FACTOR_RANGES = {
+  lingui: { low: 30, high: 100 },
+  formatjs: { low: 3, high: 4 },
+  fbtee: { low: 4, high: 4 },
+  i18nextCli: { low: 80, high: 100 },
+  gt: { low: 50, high: 80 },
+} as const;
+
+export type BenchFactorKey = keyof typeof BENCH_FACTOR_RANGES;
+
+/*
+ * The catalog-update workflows, which do the same work as Palamedes: fbtee
+ * ships a native executable, the other three run as JavaScript. React Intl's
+ * lane only extracts, so it stays out of ranges that span these workflows.
+ */
+export const JAVASCRIPT_CLI_KEYS = [
+  "lingui",
+  "i18nextCli",
+  "gt",
+] as const satisfies readonly BenchFactorKey[];
+export const CATALOG_UPDATE_KEYS = [
+  "fbtee",
+  ...JAVASCRIPT_CLI_KEYS,
+] as const satisfies readonly BenchFactorKey[];
+
+/** "about 4×" for one rounded value, "30× to 100×" for a range across the given tools. */
+export function displayFactorRange(...keys: BenchFactorKey[]): string {
+  const low = Math.min(...keys.map((key) => BENCH_FACTOR_RANGES[key].low));
+  const high = Math.max(...keys.map((key) => BENCH_FACTOR_RANGES[key].high));
+  return low === high ? `about ${low}×` : `${low}× to ${high}×`;
 }

@@ -242,6 +242,13 @@ the report lists the spread next to each median. `pnpm benchmark:e2e-workflow`
 runs the same harness locally for development and is not a source for the
 published numbers.
 
+The medians and exact factors belong to the machine the report names. With the
+same tool versions, Lingui was 30 times slower than Palamedes on a 20-core Mac
+and 93 times slower on the four-CPU runner. Pages therefore show exact values
+only in tables beside the machine's name; titles and prose quote rounded ranges
+that held on both machines, and the site build checks the current report
+against them.
+
 The repository keeps no benchmark history. To check for a regression, the same
 workflow measures the previous Palamedes release next to the current revision
 on one runner in one run; see
