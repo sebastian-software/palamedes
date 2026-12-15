@@ -1,6 +1,6 @@
 // Prepares the home page's photographs and surface textures for the web.
 //
-//   node site/scripts/storyline-images.mjs <originals> <draft-assets>
+//   node site/scripts/storyline-images.mjs <originals> <draft-assets> [name …]
 //
 // <originals> holds the full-size photographs (ablage.jpg, siegeln.jpg, tex-ton.jpg, ...);
 // <draft-assets> holds the draft's prepared copies of pictures that have no original here
@@ -15,7 +15,7 @@ import { join, resolve } from "node:path";
 const ardo = createRequire(import.meta.url).resolve("ardo/package.json");
 const sharp = createRequire(ardo)("sharp");
 
-const [originals, draftAssets] = process.argv.slice(2);
+const [originals, draftAssets, ...only] = process.argv.slice(2);
 if (!originals || !draftAssets) {
   console.error("usage: storyline-images.mjs <originals> <draft-assets>");
   process.exit(1);
@@ -44,6 +44,16 @@ const PHOTOS = [
   { name: "traeger", src: "traeger.jpg", widths: [1100, 2000] },
   { name: "ueberfahrt", src: "ueberfahrt.jpg", widths: [1100, 2000] },
   { name: "uebergabe", src: "uebergabe.jpg", widths: [1100] },
+  // The framework and comparison pages (Nano Banana 3, December 2026).
+  { name: "faden", src: "faden.jpg", widths: [1100] },
+  {
+    name: "pruefung",
+    src: "pruefung.jpg",
+    widths: [1100],
+    crop: { left: 136, top: 0, width: 2448, height: 1530 },
+  },
+  { name: "waage", src: "waage.jpg", widths: [1100, 2000] },
+  { name: "zwei-spindeln", src: "zwei-spindeln.jpg", widths: [1100] },
 ];
 /** Seamless tiles under a color overlay; one size each, as in the draft. */
 const TEXTURES = [
@@ -80,6 +90,19 @@ async function write(pipeline, base) {
     .jpeg({ quality: 82, progressive: true, mozjpeg: true })
     .toFile(`${base}.jpg`);
   await pipeline.clone().avif({ quality: 52, effort: 6 }).toFile(`${base}.avif`);
+}
+
+/* Names given after the two folders write only those photographs, from <originals>. */
+if (only.length > 0) {
+  for (const photo of PHOTOS.filter(({ name }) => only.includes(name))) {
+    for (const width of photo.widths) {
+      let image = sharp(join(originals, photo.src)).rotate();
+      if (photo.crop) image = image.extract(photo.crop);
+      await write(image.resize({ width }), join(out, `${photo.name}-${width}`));
+    }
+  }
+  console.log(`${only.join(", ")} written to ${out}`);
+  process.exit(0);
 }
 
 for (const photo of PHOTOS) {

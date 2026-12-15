@@ -234,12 +234,12 @@ function StopShow({
     <div className={css.visitorShow}>
       <figure className={css.photo} data-covers-image="" data-arrive="side">
         <StoryImage
-          src="/storyline/uebergabe-1100.jpg"
+          src="/storyline/faden-1100.jpg"
           width="1100"
           height="733"
           loading="lazy"
           decoding="async"
-          alt=""
+          alt="At a warp-weighted loom on the terrace, the scribe runs his fingers down the one terracotta-red thread among the undyed warps, a closed wax tablet under his other arm."
         />
       </figure>
       <div className={css.visitorCard}>
@@ -422,12 +422,12 @@ function Checked({ page, number }: { page: FrameworkLanding; number: number }) {
       <div className={kit.stationShow}>
         <figure className={css.sealed} data-covers-image="" data-arrive="side">
           <StoryImage
-            src="/storyline/siegeln-haende-1100.jpg"
+            src="/storyline/pruefung-1100.jpg"
             width="1100"
-            height="690"
+            height="688"
             loading="lazy"
             decoding="async"
-            alt=""
+            alt="A weaver holds a woven olive-green band with a red thread up against the light; the scribe beside her looks along it."
           />
         </figure>
         <aside className={css.limit} data-covers="" data-arrive="" aria-labelledby="limit-title">
