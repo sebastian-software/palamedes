@@ -1,6 +1,6 @@
 {
   "name": "@palamedes/waku",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Waku request-scoped i18n interceptor for Palamedes",
   "keywords": [
     "i18n",

@@ -117,6 +117,33 @@ history and use the migration guide for 2.0 behavior.
   bounded lazy parser and existing fallback behavior. Native and TypeScript
   entry points share one Ferrocat-backed code generator.
 
+## [2.5.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.4.0...palamedes-v2.5.0) (2026-12-15)
+
+
+### Features
+
+* **benchmarks:** measure on a GitHub-hosted runner and keep one current report ([#1593](https://github.com/sebastian-software/palamedes/issues/1593)) ([ee8dc14](https://github.com/sebastian-software/palamedes/commit/ee8dc148b1c61540c98fcfefd7546fdcae503dfb))
+* ship installable packages for Vue, Svelte, Nuxt, and SvelteKit ([#1590](https://github.com/sebastian-software/palamedes/issues/1590)) ([b06d33e](https://github.com/sebastian-software/palamedes/commit/b06d33e17689d572dad72bb253f4cc48904b714c))
+* **site:** put every page in the Kerameikos family frame ([#1595](https://github.com/sebastian-software/palamedes/issues/1595)) ([d6e61bc](https://github.com/sebastian-software/palamedes/commit/d6e61bcf29ad53ba33c284082eccaa4cb23b6320))
+* **site:** quote rounded factor ranges instead of one run's factor ([#1594](https://github.com/sebastian-software/palamedes/issues/1594)) ([4921bc7](https://github.com/sebastian-software/palamedes/commit/4921bc730b19bec75132c3393abc30654e621180))
+* **site:** rebuild the home page as the storyline ([#1596](https://github.com/sebastian-software/palamedes/issues/1596)) ([67cc487](https://github.com/sebastian-software/palamedes/commit/67cc487d0c05b89075f89624da6a8af6d89ebf1a))
+
+
+### Bug Fixes
+
+* **cli:** update app-tracking to 0.12.1 to isolate git origin env ([#1606](https://github.com/sebastian-software/palamedes/issues/1606)) ([344b6c8](https://github.com/sebastian-software/palamedes/commit/344b6c8676401916da46962a755c98c5b4260ff2))
+* **deps:** raise the SvelteKit and Nuxt peer floors past known advisories ([#1601](https://github.com/sebastian-software/palamedes/issues/1601)) ([f52823f](https://github.com/sebastian-software/palamedes/commit/f52823f637cb6ba40f240f918c18cb570c362f37)), closes [#1578](https://github.com/sebastian-software/palamedes/issues/1578)
+* **deps:** replace yanked serde 1.0.229 with 1.0.230 ([#1589](https://github.com/sebastian-software/palamedes/issues/1589)) ([4d70894](https://github.com/sebastian-software/palamedes/commit/4d708949bda7c363f3292f1e339bed6f6ae47471))
+* **next:** recognize inlined Turbopack route runtimes ([#1575](https://github.com/sebastian-software/palamedes/issues/1575)) ([83cf690](https://github.com/sebastian-software/palamedes/commit/83cf6903a619feabc359ab03667128e671ff3aef))
+* **next:** recognize Next 16.6 shared runtime bundles and hoisted fragments ([#1603](https://github.com/sebastian-software/palamedes/issues/1603)) ([dfd70fb](https://github.com/sebastian-software/palamedes/commit/dfd70fb16ea889c0a1e38c37ccdba9a7f3f3e571)), closes [#1586](https://github.com/sebastian-software/palamedes/issues/1586)
+* **react-router:** require React Router 8.5.1 or newer ([#1602](https://github.com/sebastian-software/palamedes/issues/1602)) ([b1a1c0d](https://github.com/sebastian-software/palamedes/commit/b1a1c0db6c82b37014c76a8106fcd3e389d97c8e)), closes [#1578](https://github.com/sebastian-software/palamedes/issues/1578)
+* **site:** restore the SvelteKit page headline the route check pins ([#1597](https://github.com/sebastian-software/palamedes/issues/1597)) ([285a265](https://github.com/sebastian-software/palamedes/commit/285a265565aa68a98d811de0a76ca6e763a9f800))
+
+
+### Performance Improvements
+
+* **cli:** adopt app-tracking 0.12.0 split queue, cached project hashes, and shared invocation policy ([#1598](https://github.com/sebastian-software/palamedes/issues/1598)) ([7b2baa7](https://github.com/sebastian-software/palamedes/commit/7b2baa7f2a646f01c8b4341710f456d468cf5d57))
+
 ## [2.4.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.3.0...palamedes-v2.4.0) (2026-12-08)
 
 
