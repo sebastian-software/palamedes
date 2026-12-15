@@ -3,6 +3,7 @@
   "include-component-in-tag": true,
   "tag-separator": "-",
   "separate-pull-requests": false,
+  "always-update": true,
   "changelog-sections": [
     {
       "type": "feat",
