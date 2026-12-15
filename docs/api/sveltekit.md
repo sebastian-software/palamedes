@@ -11,9 +11,9 @@ pnpm add @palamedes/core @palamedes/runtime
 pnpm add -D @palamedes/sveltekit @palamedes/cli
 ```
 
-The adapter supports `@sveltejs/kit@^3.1.0` on Node.js 24.3.0 or newer. The
-demo application verifies SvelteKit 3.1.0 with Svelte 5.57.2, Vite 8.2, and
-`@sveltejs/adapter-node` 6.0.0. The package is ESM-only.
+The adapter supports `@sveltejs/kit@^3.1.1` on Node.js 24.3.0 or newer. The
+demo application verifies SvelteKit 3.1.1 with Svelte 5.57.2, Vite 8.2, and
+`@sveltejs/adapter-node` 6.0.1. The package is ESM-only.
 
 ## Setup
 

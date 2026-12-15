@@ -1,8 +1,8 @@
 # SvelteKit 3 demo
 
 This application runs the Frontend Stage 2026 booking demo with
-[`@palamedes/sveltekit`](../../packages/sveltekit/README.md), SvelteKit 3.1.0,
-Svelte 5.57.2, Vite 8.2.2, and `@sveltejs/adapter-node` 6.0.0. It shares
+[`@palamedes/sveltekit`](../../packages/sveltekit/README.md), SvelteKit 3.1.1,
+Svelte 5.57.2, Vite 8.2.4, and `@sveltejs/adapter-node` 6.0.1. It shares
 `EVENT` and the stylesheet from `@palamedes/example-ui` with the other
 framework examples. English, German, French, and Spanish messages live in
 `.svelte` scripts and a server endpoint.

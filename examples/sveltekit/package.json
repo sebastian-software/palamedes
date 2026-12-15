@@ -22,12 +22,12 @@
     "@palamedes/cli": "link:../../packages/cli",
     "@palamedes/sveltekit": "link:../../packages/sveltekit",
     "@playwright/test": "1.62.1",
-    "@sveltejs/adapter-node": "6.0.0",
-    "@sveltejs/kit": "3.1.0",
+    "@sveltejs/adapter-node": "6.0.1",
+    "@sveltejs/kit": "3.1.1",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@types/node": "24.13.3",
     "svelte-check": "4.7.7",
     "typescript": "6.0.3",
-    "vite": "8.2.2"
+    "vite": "8.2.4"
   }
 }
