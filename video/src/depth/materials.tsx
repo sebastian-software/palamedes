@@ -1,13 +1,13 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo } from "react";
-import { AbsoluteFill, continueRender, delayRender, Img, staticFile } from "remotion";
+import { continueRender, delayRender, Img, staticFile } from "remotion";
 
 import forest from "../../../site/public/storyline/gruen.jpg";
 import stone from "../../../site/public/storyline/kalkstein.jpg";
 import papyrus from "../../../site/public/storyline/papyrus.jpg";
 import clay from "../../../site/public/storyline/ton.jpg";
 import wax from "../../../site/public/storyline/wachs.jpg";
-import { C, CAPS, FONT } from "../space/brand";
+import { C, CAPS, FONT } from "./brand";
 
 const TILES = [forest, stone, papyrus, clay, wax];
 
@@ -33,37 +33,6 @@ export const GROUND = {
   forest: `${veil("rgba(44, 58, 37, 0.74)")}, url(${forest}) 0 0 / 520px`,
   wax: `${veil("rgba(47, 38, 32, 0.3)")}, url(${wax}) 0 0 / 1300px`,
 };
-
-export const Ground = ({ of, style }: { of: keyof typeof GROUND; style?: CSSProperties }) => (
-  <AbsoluteFill style={{ background: GROUND[of], ...style }} />
-);
-
-export const Place = ({
-  x,
-  y,
-  r = 0,
-  children,
-  style,
-}: {
-  x: number;
-  y: number;
-  r?: number;
-  children: ReactNode;
-  style?: CSSProperties;
-}) => (
-  <div
-    style={{
-      position: "absolute",
-      left: x,
-      top: y,
-      transform: `translate(-50%, -50%) rotate(${r}deg)`,
-      width: "max-content",
-      ...style,
-    }}
-  >
-    {children}
-  </div>
-);
 
 export function Tablet({
   children,

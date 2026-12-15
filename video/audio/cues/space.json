@@ -1,5 +1,5 @@
 {
-  "composition": "PalamedesSpace",
+  "composition": "PalamedesDepth",
   "output": "palamedes-space",
   "bpm": 120,
   "total": 70,
@@ -67,9 +67,9 @@
       "text": "And when the agent gets something wrong, it hears about it right away, not from your users."
     },
     {
-      "take": "eleven-chris/l6c-fast",
+      "take": "eleven-chris/l6d-fast",
       "at": 42.4,
-      "text": "1,500 files take under a tenth of a second. Tools doing the same job need seconds."
+      "text": "1,500 files take under a tenth of a second. Most tools doing the same job need seconds."
     },
     {
       "take": "eleven-chris/l8-end",

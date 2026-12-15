@@ -36,7 +36,3 @@ export const FONT = {
 
 /** Letter-spacing of capitals, as in the family's `caps` tokens. */
 export const CAPS = { inscription: "0.045em", wordmark: "0.16em" };
-
-/** A warm shadow in the page's tone; `y` and `blur` in pixels. */
-export const shadow = (y: number, blur: number, alpha = 0.16) =>
-  `0 ${y}px ${blur}px rgba(60, 40, 20, ${alpha})`;

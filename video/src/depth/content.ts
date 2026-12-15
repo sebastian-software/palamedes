@@ -1,10 +1,3 @@
-import { ROWS } from "../scenes/Wiring";
-
-/** The libraries the voice names, then the frameworks around them. */
-export const FRAMEWORKS = [...(ROWS[0]?.[0]?.marks ?? []), ...(ROWS[1]?.[0]?.marks ?? [])].map(
-  ({ asset, name, w, h }) => ({ asset, name, w, h }),
-);
-
 /** The kind of code a key-based setup asks an agent for. A dramatization, like the film's. */
 export const GLUE = [
   {

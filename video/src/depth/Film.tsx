@@ -22,11 +22,11 @@ import crossing from "../../../site/public/storyline/ueberfahrt-2000.jpg";
 import { scramble } from "../flight/motion";
 import { snap, typedAt } from "../launch/parts";
 import { ROWS } from "../scenes/Wiring";
-import { C, CAPS, FONT } from "../space/brand";
+import { C, CAPS, FONT } from "./brand";
 import { At as Placed, type Shot, type Vec, World } from "../space/camera";
-import { StoneGround } from "../space/surfaces";
+import { StoneGround } from "./surfaces";
 import { at, SCENES, SPACE_DURATION, WORDS } from "../space/timeline";
-import { GLUE, LOCALES } from "../style/content";
+import { GLUE, LOCALES } from "./content";
 import {
   Code,
   GROUND,
@@ -37,7 +37,7 @@ import {
   Tablet,
   Tag,
   useTextures,
-} from "../style/materials";
+} from "./materials";
 import { RELEASE, useBrandFonts } from "../ui";
 import { type Cord, Cords } from "./cord";
 
@@ -187,16 +187,16 @@ const LIB_X = [-660, -220, 220, 660];
 const HOST_X = [-1260, -840, -420, 0, 420, 840, 1260];
 function wiredCord(frame: number): Cord {
   const z = Z.wired;
-  const at = (id: string) => (LIB[id] ?? HOSTS) - 4;
+  const cue = (id: string) => (LIB[id] ?? HOSTS) - 4;
   return {
     width: 5,
     alpha: presence("wired", frame),
     knots: [
       { p: [-1150, 160, z + 60], f: arrive("wired") - 6 },
-      { p: [LIB_X[0] ?? 0, 130, z - 5], f: at("react") },
-      { p: [LIB_X[1] ?? 0, 130, z - 5], f: at("vue") },
-      { p: [LIB_X[2] ?? 0, 130, z - 5], f: at("svelte") },
-      { p: [LIB_X[3] ?? 0, 130, z - 5], f: at("solid"), until: HOSTS - 10 },
+      { p: [LIB_X[0] ?? 0, 130, z - 5], f: cue("react") },
+      { p: [LIB_X[1] ?? 0, 130, z - 5], f: cue("vue") },
+      { p: [LIB_X[2] ?? 0, 130, z - 5], f: cue("svelte") },
+      { p: [LIB_X[3] ?? 0, 130, z - 5], f: cue("solid"), until: HOSTS - 10 },
       { p: [1100, 20, z - 300], f: HOSTS - 2 },
       { p: [1260, -330, z - 705], f: HOSTS + 2 },
       { p: [-1260, -330, z - 705], f: HOSTS + 28 },
@@ -322,18 +322,17 @@ function Digits({ text, size, color = C.ink }: { text: string; size: number; col
         color,
       }}
     >
-      {[...text].map((char, i) => (
-        // The digits hold fixed places; a position is its identity.
-        // oxlint-disable-next-line react/no-array-index-key
+      {/* The digits hold fixed places, so a place is a digit's identity. */}
+      {Array.from(text, (char, place) => ({ char, place: `place-${place}` })).map((cell) => (
         <span
-          key={i}
+          key={cell.place}
           style={{
             display: "inline-block",
-            width: char === "." ? "0.26em" : "0.58em",
+            width: cell.char === "." ? "0.26em" : "0.58em",
             textAlign: "center",
           }}
         >
-          {char}
+          {cell.char}
         </span>
       ))}
     </span>
