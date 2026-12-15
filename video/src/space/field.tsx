@@ -1,4 +1,4 @@
-import { C } from "../brand";
+import { C } from "./brand";
 import { At, type Vec } from "./camera";
 
 /*
@@ -35,7 +35,7 @@ export function motes(count: number, box: { min: Vec; max: Vec }, seed = 7): Mot
         box.min[2] + r() * (box.max[2] - box.min[2]),
       ] as const,
       size: 5 + r() * 12,
-      tone: roll < 0.18 ? C.bronze : roll < 0.6 ? C.ink : C.slate,
+      tone: roll < 0.25 ? C.clay : roll < 0.6 ? C.wood : C.inkSoft,
       square: roll > 0.45,
     };
   });
@@ -69,7 +69,7 @@ export function Bokeh({ points }: { points: readonly Mote[] }) {
     <>
       {points.map((mote) => {
         const size = mote.size * 9;
-        const tint = mote.tone === C.bronze ? "188, 138, 69" : "79, 96, 116";
+        const tint = mote.tone === C.clay ? "181, 82, 46" : "138, 106, 71";
         return (
           <At key={mote.id} p={mote.p} cull={size} opacity={0.5} edge={false}>
             <div

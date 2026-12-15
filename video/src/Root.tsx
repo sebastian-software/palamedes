@@ -30,6 +30,7 @@ export const VideoRoot = () => (
     <Composition
       id="PalamedesSpace"
       component={PalamedesSpace}
+      defaultProps={{ look: "plain" as const }}
       durationInFrames={SPACE_DURATION}
       fps={FPS}
       width={1920}

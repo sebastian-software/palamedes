@@ -1,14 +1,48 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Img, staticFile } from "remotion";
 
-import { C, FONT } from "../brand";
+import { Caret as BaseCaret, Mono as BaseMono } from "../launch/parts";
 import type { IntegrationMark } from "../scenes/Wiring";
+import { VersionBadge as BaseVersionBadge } from "../ui";
+import { C, CAPS, FONT, shadow } from "./brand";
 
 /*
  * The objects that live in the launch film's space. They carry as little
  * text as the story allows: a file is a name and a few lines of grey, a
  * translation is the word itself, a framework is its mark.
  */
+export const Mono = (props: ComponentProps<typeof BaseMono>) => (
+  <BaseMono color={C.ink} {...props} />
+);
+
+export const Caret = (props: ComponentProps<typeof BaseCaret>) => (
+  <BaseCaret color={C.clay} {...props} />
+);
+
+export const VersionBadge = ({ size }: { size: number }) => (
+  <BaseVersionBadge
+    size={size}
+    style={{ borderColor: C.clayLine, color: C.clay, background: C.slip }}
+  />
+);
+
+export function Wordmark({ size }: { size: number }) {
+  return (
+    <span
+      style={{
+        // The last letter's spacing would push the word off its centre.
+        marginRight: `-${CAPS.wordmark}`,
+        fontFamily: FONT.display,
+        fontSize: size,
+        letterSpacing: CAPS.wordmark,
+        color: C.ink,
+      }}
+    >
+      PALAMEDES
+    </span>
+  );
+}
+
 export function File({
   name,
   width = 520,
@@ -25,17 +59,24 @@ export function File({
   style?: CSSProperties;
 }) {
   return (
-    <div style={{ width, background: C.listing, border: `2px solid ${C.hair}`, ...style }}>
+    <div
+      style={{
+        width,
+        background: C.slip,
+        border: `2px solid ${C.hair}`,
+        boxShadow: shadow(18, 30),
+        ...style,
+      }}
+    >
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           padding: "12px 20px",
           borderBottom: `2px solid ${C.hair}`,
-          background: C.paper,
           fontFamily: FONT.mono,
           fontSize: 22,
-          color: C.slate,
+          color: C.inkSoft,
           whiteSpace: "nowrap",
         }}
       >
@@ -50,7 +91,7 @@ export function File({
               style={{
                 width: `${bar * 100}%`,
                 height: 12,
-                background: index === 1 ? C.gold : C.mistDeep,
+                background: index === 1 ? C.clayLine : C.track,
                 opacity: index === 1 ? 0.7 : 1,
               }}
             />
@@ -61,7 +102,7 @@ export function File({
 }
 
 export const Added = ({ n }: { n: number }) => (
-  <span style={{ color: C.bronze, fontWeight: 700 }}>+{n}</span>
+  <span style={{ color: C.clay, fontWeight: 700 }}>+{n}</span>
 );
 
 /** The product's own button, the one the agent was asked to translate. */
@@ -71,13 +112,13 @@ export function BookButton({ label = "Book", scale = 1 }: { label?: string; scal
       style={{
         padding: `${22 * scale}px ${64 * scale}px`,
         borderRadius: 999,
-        background: C.ink,
-        color: C.paper,
+        background: C.greenDeep,
+        color: C.plate,
         fontFamily: FONT.sans,
         fontWeight: 600,
         fontSize: 56 * scale,
         whiteSpace: "nowrap",
-        boxShadow: `0 ${18 * scale}px ${40 * scale}px rgba(14, 42, 77, 0.18)`,
+        boxShadow: shadow(18 * scale, 40 * scale, 0.2),
       }}
     >
       {label}
@@ -107,14 +148,14 @@ export function Prompt({
         alignItems: "center",
         gap: 30,
         padding: `${size * 0.6}px ${size * 0.7}px`,
-        border: `2.5px solid ${active ? C.bronze : C.hair}`,
+        border: `2.5px solid ${active ? C.clayLine : C.hair}`,
         borderRadius: size * 0.5,
-        background: C.white,
-        boxShadow: "0 30px 70px rgba(14, 42, 77, 0.10)",
+        background: C.plate,
+        boxShadow: shadow(30, 70),
       }}
     >
       <span style={{ fontFamily: FONT.sans, fontSize: size, color: C.ink, whiteSpace: "nowrap" }}>
-        {text || <span style={{ color: C.gray }}>{placeholder}</span>}
+        {text || <span style={{ color: C.inkSoft }}>{placeholder}</span>}
         {caret}
       </span>
       <span
@@ -123,8 +164,8 @@ export function Prompt({
           width: size * 1.3,
           height: size * 1.3,
           borderRadius: 999,
-          background: C.bronze,
-          color: C.white,
+          background: C.clay,
+          color: C.plate,
           display: "grid",
           placeItems: "center",
           fontFamily: FONT.sans,

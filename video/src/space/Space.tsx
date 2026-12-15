@@ -2,27 +2,38 @@ import { Fragment, type ReactNode } from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 
 import {
+  BENCH_META,
   BENCH_REALISTIC,
-  displayBenchmarkFactor,
+  CATALOG_UPDATE_KEYS,
   displayBenchmarkTime,
+  displayFactorRange,
 } from "../../../site/app/data/bench";
-import { SnapCnUIProvider } from "@/lib/snap-cn-ui";
-
-import { C, FONT } from "../brand";
 import { pop, scramble } from "../flight/motion";
 import { steady } from "../kinetic";
-import { Caret, Mono, snap, typedAt } from "../launch/parts";
+import { snap, typedAt } from "../launch/parts";
 import { CORNER } from "../launch/Reveal";
 import { CHANGES } from "../launch/story";
 import { ROWS } from "../scenes/Wiring";
-import { palamedesTheme } from "../snapcn-theme";
 import { FPS } from "../timeline";
-import { useBrandFonts, VersionBadge } from "../ui";
+import { useBrandFonts } from "../ui";
+import { C, CAPS, FONT, shadow } from "./brand";
 import { At, Line, type Shot, type Vec, World } from "./camera";
 import { DrawnLogo } from "./DrawnLogo";
 import { Bokeh, Dust, motes } from "./field";
-import { Added, BookButton, Dot, File, Mark, Prompt } from "./things";
+import { Code, type Look, LookContext, StoneGround, useCodeTone } from "./surfaces";
+import {
+  Added,
+  BookButton,
+  Caret,
+  File,
+  Mark,
+  Mono,
+  Prompt,
+  VersionBadge,
+  Wordmark,
+} from "./things";
 import { at, SCENES, SPACE_DURATION, WORDS } from "./timeline";
+import { type Knot, Yarn } from "./yarn";
 
 /*
  * The launch film as one calm journey through one space. The agent's work
@@ -169,17 +180,24 @@ function shots(end: Vec): Shot[] {
   ];
 }
 
-export function PalamedesSpace() {
+export function PalamedesSpace({ look }: { look: Look }) {
   useBrandFonts();
   const frame = useCurrentFrame();
   const out = interpolate(frame, [SPACE_DURATION - 18, SPACE_DURATION], [0, 1], clamp);
   const end = endPoint();
+  const flight = shots(end);
   return (
-    <SnapCnUIProvider theme={palamedesTheme}>
-      <AbsoluteFill style={{ background: C.paper, ...steady }}>
-        <World shots={shots(end)} frame={frame} ground={C.paper}>
-          <Dust points={DUST} />
-          <Bokeh points={BOKEH} />
+    <LookContext.Provider value={look}>
+      <AbsoluteFill style={steady}>
+        <StoneGround />
+        {look === "woven" ? <Yarn shots={flight} frame={frame} strand={strand(end)} /> : null}
+        <World shots={flight} frame={frame} ground="transparent">
+          {look === "woven" ? null : (
+            <>
+              <Dust points={DUST} />
+              <Bokeh points={BOKEH} />
+            </>
+          )}
           <Hook frame={frame} />
           <Work frame={frame} />
           <Sentence frame={frame} />
@@ -191,10 +209,56 @@ export function PalamedesSpace() {
           <Makers frame={frame} end={end} />
         </World>
         <CornerMark frame={frame} />
-        <AbsoluteFill style={{ background: C.paper, opacity: out }} />
+        <AbsoluteFill style={{ opacity: out }}>
+          <StoneGround />
+        </AbsoluteFill>
       </AbsoluteFill>
-    </SnapCnUIProvider>
+    </LookContext.Provider>
   );
+}
+
+/* ---- the yarn of the woven look ----------------------------------------------- */
+/** World points and the frame the yarn's front reaches each; it ends under the claim. */
+function strand(end: Vec): Knot[] {
+  return [
+    { p: [-2600, 900, 700], f: -60 },
+    { p: [-1100, 420, 0], f: 0 },
+    { p: [0, 0, -70], f: 40 },
+    { p: [1000, -300, -1000], f: SEND + 8 },
+    { p: [760, -200, -2300], f: SEND + 26 },
+    { p: [0, 40, -3080], f: SEND + 44 },
+    // out on the left, clear of the change count under the page
+    { p: [-460, 190, -3110], f: COPIES + 4 },
+    { p: [-760, 700, -3200], f: WRITES - 4 },
+    { p: [-700, 1250, -3400], f: WRITES + 14 },
+    { p: [0, 1540, -3480], f: LOADERS + 12 },
+    { p: [900, 1700, -3900], f: LOT },
+    { p: [1100, 700, -5000], f: ROLL.from },
+    { p: [0, 20, -6080], f: ROLL.to, tail: LAND + 14 },
+    { p: [-1000, -300, -6700], f: SCENES.reveal.to - 20, tail: LAND + 30 },
+    { p: [-1150, -2250, -8100], f: LAND, tail: (LIB_CUES.react ?? 0) - 24 },
+    // drawn into the mark, which hands it on to the frameworks
+    { p: [0, -2600, -8680], f: LAND + 20, tail: (LIB_CUES.react ?? 0) - 6 },
+    // and out behind it, toward the check
+    { p: [-60, -2560, -9900], f: SCENES.ring.to - 24 },
+    { p: [-700, -2300, -11_500], f: SCENES.ring.to + 4 },
+    { p: [0, -2590, -12_700], f: SCENES.check.from + 24 },
+    { p: [1500, -2300, -12_900], f: SCENES.check.to - 30 },
+    // under the stopwatch and its numbers
+    { p: [3000, -2130, -13_060], f: SCENES.fast.from + 20 },
+    { p: [4300, -2110, -13_060], f: SCENES.fast.from + 90 },
+    { p: [4700, -1500, -13_900], f: SCENES.fast.to - 30 },
+    { p: [3400, -500, -15_200], f: SCENES.fast.to },
+    { p: [1800, -170, -15_680], f: COMMAND },
+    { p: [900, 40, -15_850], f: ASK },
+    { p: [1800, 170, -16_000], f: ASK_SEND },
+    // through the send button's wake to the claim, which it underlines
+    { p: add(end, [-1500, 520, 900]), f: SCENES.skill.to - 8 },
+    { p: add(end, [-1050, 220, 160]), f: END_IN + 10 },
+    { p: add(end, [-600, 122, 0]), f: END_IN + 22 },
+    { p: add(end, [0, 110, 0]), f: END_IN + 40 },
+    { p: add(end, [585, 114, 0]), f: END_IN + 58 },
+  ];
 }
 
 /* ---- hook: the prompt ------------------------------------------------------- */
@@ -248,11 +312,11 @@ function BookingPage({ frame }: { frame: number }) {
         style={{
           fontFamily: FONT.mono,
           fontSize: 20,
-          color: C.bronze,
-          border: `2px solid ${C.gold}`,
+          color: C.clay,
+          border: `2px solid ${C.clayLine}`,
           borderRadius: 999,
           padding: "4px 12px",
-          background: C.paper,
+          background: C.slip,
           whiteSpace: "nowrap",
           opacity: pin(index),
           transform: `translateX(${(1 - pin(index)) * 30}px)`,
@@ -262,24 +326,24 @@ function BookingPage({ frame }: { frame: number }) {
       </span>
     </div>
   );
-  const label = { fontFamily: FONT.sans, fontSize: 28, color: C.slate } as const;
+  const label = { fontFamily: FONT.sans, fontSize: 28, color: C.inkSoft } as const;
   const value = { fontFamily: FONT.sans, fontSize: 28, color: C.ink, fontWeight: 600 } as const;
   return (
     <div
       style={{
         width: 640,
-        background: C.white,
+        background: C.plate,
         border: `2px solid ${C.hair}`,
         borderRadius: 18,
-        boxShadow: "0 30px 70px rgba(14, 42, 77, 0.12)",
+        boxShadow: shadow(30, 70),
         overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", gap: 8, padding: "14px 18px", background: C.listing }}>
+      <div style={{ display: "flex", gap: 8, padding: "14px 18px", background: C.slip }}>
         {[0, 1, 2].map((dot) => (
           <span
             key={dot}
-            style={{ width: 12, height: 12, borderRadius: 999, background: C.mistDeep }}
+            style={{ width: 12, height: 12, borderRadius: 999, background: C.track }}
           />
         ))}
       </div>
@@ -340,7 +404,7 @@ function Work({ frame }: { frame: number }) {
         opacity={snap(frame, COPIES) * fade}
         scale={1 + 0.35 * heavy}
       >
-        <Mono size={34} color={heavy > 0.5 ? C.bronze : C.slate}>
+        <Mono size={34} color={heavy > 0.5 ? C.clay : C.inkSoft}>
           {shown} {shown === 1 ? "file" : "files"} changed · <Added n={added} /> −{STRINGS.length}
         </Mono>
       </At>
@@ -359,7 +423,7 @@ function Work({ frame }: { frame: number }) {
                   size={24}
                   style={{ opacity: snap(frame, STRING_AT + index * STEP_KEY, 6) }}
                 >
-                  t("<span style={{ color: C.bronze }}>{string.key}</span>")
+                  t("<span style={{ color: C.clay }}>{string.key}</span>")
                 </Mono>
               ))}
             </div>
@@ -381,7 +445,7 @@ function Work({ frame }: { frame: number }) {
               <div style={{ display: "grid", gap: 2 }}>
                 {STRINGS.map((string) => (
                   <Mono key={string.key} size={20}>
-                    <span style={{ color: C.bronze }}>"{string.key}"</span>: "{string[lang]}"
+                    <span style={{ color: C.clay }}>"{string.key}"</span>: "{string[lang]}"
                   </Mono>
                 ))}
               </div>
@@ -396,10 +460,10 @@ function Work({ frame }: { frame: number }) {
           edge={false}
         >
           <div style={{ display: "flex", alignItems: "baseline", gap: 22 }}>
-            <Mono size={96} color={C.bronze} style={{ lineHeight: 1 }}>
+            <Mono size={96} color={C.clay} style={{ lineHeight: 1 }}>
               {glueShown.reduce((sum, change) => sum + change.added, 0)}
             </Mono>
-            <Mono size={34} color={C.slate}>
+            <Mono size={34} color={C.inkSoft}>
               lines of glue code
             </Mono>
           </div>
@@ -436,6 +500,7 @@ const NEW_LINES = STRINGS.map(
 );
 
 function Sentence({ frame }: { frame: number }) {
+  const tone = useCodeTone();
   if (frame < ROLL.from || frame >= SCENES.ring.from + 30) return null;
   const settled = snap(frame, SETTLE, 6);
   const lines = STRINGS.map((string, index) => {
@@ -460,36 +525,37 @@ function Sentence({ frame }: { frame: number }) {
             {WORK_FILES} files changed · <Added n={WORK_ADDED} /> −{STRINGS.length}
           </Mono>
           <Mono size={40} style={{ position: "absolute", left: 0, top: 0, opacity: settled }}>
-            1 file changed · <Added n={STRINGS.length} /> −{STRINGS.length}
+            1 source file changed · <Added n={STRINGS.length} /> −{STRINGS.length}
           </Mono>
         </span>
       </At>
       <At p={CODE} edge={false}>
-        <div
-          style={{
-            width: 1180,
-            padding: "40px 52px",
-            border: `2.5px solid ${settled > 0.5 ? C.bronze : C.hair}`,
-            background: C.listing,
-            display: "grid",
-            gap: 6,
-          }}
+        <Code
+          width={1180}
+          padding="40px 52px"
+          marked={settled > 0.5}
+          style={{ display: "grid", gap: 6 }}
         >
           {lines.map((line, index) => (
-            <Mono key={STRINGS[index]?.key} size={46} style={{ display: "block", minHeight: 62 }}>
-              {colourTrans(line)}
+            <Mono
+              key={STRINGS[index]?.key}
+              size={46}
+              color="inherit"
+              style={{ display: "block", minHeight: 62 }}
+            >
+              {colourTrans(line, tone.accent)}
             </Mono>
           ))}
-        </div>
+        </Code>
       </At>
     </>
   );
 }
 
-function colourTrans(text: string): ReactNode {
+function colourTrans(text: string, accent: string): ReactNode {
   return text.split(/(<\/?Trans>?)/u).map((part, index) =>
     part.startsWith("<Trans") || part.startsWith("</Trans") ? (
-      <span key={`${part}-${index.toString()}`} style={{ color: C.bronze }}>
+      <span key={`${part}-${index.toString()}`} style={{ color: accent }}>
         {part}
       </span>
     ) : (
@@ -530,18 +596,8 @@ function Ring({ frame }: { frame: number }) {
         <DrawnLogo t={interpolate(frame, [LAND - 2, LAND + 40], [0, 1], clamp)} size={240} />
       </At>
       <At p={add(RING, [0, 230, 0])} edge={false} opacity={name}>
-        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-          <span
-            style={{
-              paddingLeft: "0.28em",
-              fontFamily: FONT.display,
-              fontSize: 72,
-              letterSpacing: "0.28em",
-              color: C.ink,
-            }}
-          >
-            PALAMEDES
-          </span>
+        <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
+          <Wordmark size={78} />
           <VersionBadge size={28} />
         </div>
       </At>
@@ -565,7 +621,7 @@ function Ring({ frame }: { frame: number }) {
           <Fragment key={mark.id}>
             <Line
               {...spoke(p, 150)}
-              color={C.bronze}
+              color={C.clay}
               width={3}
               progress={snap(frame, cue, 8)}
               opacity={0.6}
@@ -585,7 +641,7 @@ function Ring({ frame }: { frame: number }) {
           <Fragment key={mark.id}>
             <Line
               {...spoke(p, 95)}
-              color={C.slate}
+              color={C.wood}
               width={2}
               progress={snap(frame, cue, 10)}
               opacity={0.3}
@@ -605,6 +661,7 @@ const WRONG = "<p><Trans>{total}</Trans></p>";
 const RIGHT = "<p><Trans>Total: {total}</Trans></p>";
 
 function Check({ frame }: { frame: number }) {
+  const tone = useCodeTone();
   if (frame < SCENES.ring.to - 20 || frame >= SCENES.fast.from + 30) return null;
   const fixed = snap(frame, FIX, 12);
   const scan = interpolate(frame, [SCAN, SCAN + 18], [0, 1], clamp);
@@ -614,19 +671,12 @@ function Check({ frame }: { frame: number }) {
     fixed > 0 ? scramble(WRONG, RIGHT, fixed, frame, 3) : typedAt(WRONG, frame, WRONG_AT, 18);
   return (
     <>
-      <At p={CHECK} edge={false}>
-        <div
-          style={{
-            position: "relative",
-            width: 1400,
-            padding: "70px 64px",
-            background: C.listing,
-            border: `2.5px solid ${flag > 0.5 ? C.bronze : C.hair}`,
-          }}
-        >
-          <Mono size={56}>
+      {/* It lies straight behind the mark: hold it back until the flight through begins. */}
+      <At p={CHECK} edge={false} opacity={snap(frame, SCENES.ring.to - 2, 16)}>
+        <Code width={1400} padding="70px 64px" marked={flag > 0.5}>
+          <Mono size={56} color="inherit">
             {typed}
-            {frame < WRONG_AT + 22 ? <Caret frame={frame} /> : null}
+            {frame < WRONG_AT + 22 ? <Caret frame={frame} color={tone.mark} /> : null}
           </Mono>
           {/* The lint pass sweeping the line. */}
           {scan > 0 && scan < 1 ? (
@@ -637,9 +687,9 @@ function Check({ frame }: { frame: number }) {
                 bottom: 0,
                 left: `${scan * 98}%`,
                 width: 10,
-                background: C.bronze,
+                background: tone.mark,
                 opacity: 0.6,
-                boxShadow: `0 0 40px 10px rgba(188, 138, 69, 0.35)`,
+                boxShadow: "0 0 40px 10px rgba(181, 82, 46, 0.35)",
               }}
             />
           ) : null}
@@ -651,13 +701,13 @@ function Check({ frame }: { frame: number }) {
               top: 70 - 6,
               width: 7 * 56 * 0.602 + 32,
               height: 56 * 1.35 + 12,
-              border: `5px solid ${C.bronze}`,
+              border: `5px solid ${tone.mark}`,
               borderRadius: 999,
               opacity: flag,
               transform: `scale(${1.3 - 0.3 * flag})`,
             }}
           />
-        </div>
+        </Code>
       </At>
       <At p={add(CHECK, [0, -250, 60])} edge={false} opacity={flag}>
         <Tag tone={FAIL} mark="✗">
@@ -674,8 +724,8 @@ function Check({ frame }: { frame: number }) {
 }
 
 /* A finding and a pass, in muted tones that sit with the brand palette. */
-const FAIL = "#a3402f";
-const PASS = "#2f7a4f";
+const FAIL = C.clay;
+const PASS = C.green;
 
 function Tag({ children, tone, mark }: { children: ReactNode; tone: string; mark: string }) {
   return (
@@ -686,13 +736,13 @@ function Tag({ children, tone, mark }: { children: ReactNode; tone: string; mark
         gap: 18,
         padding: "14px 30px 14px 14px",
         borderRadius: 999,
-        background: C.white,
+        background: C.plate,
         border: `3px solid ${tone}`,
         fontFamily: FONT.mono,
         fontSize: 34,
         color: C.ink,
         whiteSpace: "nowrap",
-        boxShadow: "0 20px 50px rgba(14, 42, 77, 0.12)",
+        boxShadow: shadow(20, 50),
       }}
     >
       <span
@@ -701,7 +751,7 @@ function Tag({ children, tone, mark }: { children: ReactNode; tone: string; mark
           height: 52,
           borderRadius: 999,
           background: tone,
-          color: C.white,
+          color: C.plate,
           display: "grid",
           placeItems: "center",
           fontFamily: FONT.sans,
@@ -726,17 +776,51 @@ function Tag({ children, tone, mark }: { children: ReactNode; tone: string; mark
 const SAME_JOB = BENCH_REALISTIC.rows
   .filter((row) => row.accent || row.sameScope)
   .sort((left, right) => left.medianMs - right.medianMs);
-const [OURS, NEXT] = SAME_JOB;
+const OURS = SAME_JOB.find((row) => row.accent);
 const OTHERS = SAME_JOB.filter((row) => !row.accent);
 const SLOWEST = Math.max(...OTHERS.map((row) => row.medianMs));
-const FASTEST_OTHER = Math.min(...OTHERS.map((row) => row.medianMs));
+
+const MEASURED = new Date(`${BENCH_META.generated}T00:00:00Z`).toLocaleDateString("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** A measured value, set like the large numbers on the home page. */
+const numeral = (size: number, color: string) =>
+  ({
+    fontFamily: FONT.display,
+    fontSize: size,
+    lineHeight: 1,
+    letterSpacing: "0.01em",
+    fontVariantNumeric: "tabular-nums lining-nums",
+    color,
+    whiteSpace: "nowrap",
+  }) as const;
+
+/** Units stand in the sans: the inscription face has no lowercase. */
+const Unit = ({ size, children }: { size: number; children: ReactNode }) => (
+  <span style={{ marginLeft: size * 0.25, fontFamily: FONT.sans, fontSize: size }}>{children}</span>
+);
+
+function Clock({ ms }: { ms: number }) {
+  const [value, unit] = displayBenchmarkTime(ms).split(" ");
+  return (
+    <span style={numeral(150, C.ink)}>
+      {value}
+      <Unit size={56}>{unit}</Unit>
+    </span>
+  );
+}
+
+const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
 
 function Dial({ elapsed }: { elapsed: number }) {
   const size = 760;
   const c = size / 2;
   const rings = [
-    ...OTHERS.map((row, index) => ({ row, r: 230 + index * 42, stroke: 16, color: C.slate })),
-    ...(OURS ? [{ row: OURS, r: 150, stroke: 24, color: C.bronze }] : []),
+    ...OTHERS.map((row, index) => ({ row, r: 230 + index * 42, stroke: 16, color: C.green })),
+    ...(OURS ? [{ row: OURS, r: 150, stroke: 24, color: C.clay }] : []),
   ];
   return (
     <svg width={size} height={size} style={{ display: "block" }}>
@@ -745,7 +829,7 @@ function Dial({ elapsed }: { elapsed: number }) {
         const around = 2 * Math.PI * r;
         return (
           <g key={row.tool}>
-            <circle cx={c} cy={c} r={r} fill="none" stroke={C.mistDeep} strokeWidth={stroke} />
+            <circle cx={c} cy={c} r={r} fill="none" stroke={C.track} strokeWidth={stroke} />
             <circle
               cx={c}
               cy={c}
@@ -767,7 +851,7 @@ function Dial({ elapsed }: { elapsed: number }) {
 }
 
 function Race({ frame }: { frame: number }) {
-  if (!OURS || !NEXT || frame < SCENES.check.to - 30 || frame >= SCENES.skill.from + 20) {
+  if (!OURS || frame < SCENES.check.to - 30 || frame >= SCENES.skill.from + 20) {
     return null;
   }
   const elapsed = Math.max(0, ((frame - RACE) / FPS) * 1000);
@@ -778,46 +862,33 @@ function Race({ frame }: { frame: number }) {
       </At>
       <At p={add(DIAL_AT, [0, 0, 2])} edge={false}>
         <div style={{ display: "grid", justifyItems: "center", gap: 4 }}>
-          <Mono size={58} color={C.bronze} style={{ fontWeight: 700 }}>
-            {displayBenchmarkTime(Math.min(elapsed, OURS.medianMs))}
-          </Mono>
-          <span style={{ fontFamily: FONT.sans, fontSize: 26, fontWeight: 600, color: C.bronze }}>
+          <span style={numeral(104, C.clay)}>
+            {Math.round(Math.min(elapsed, OURS.medianMs))}
+            <Unit size={40}>ms</Unit>
+          </span>
+          <span style={{ fontFamily: FONT.sans, fontSize: 26, fontWeight: 600, color: C.ink }}>
             Palamedes
           </span>
         </div>
       </At>
       <At p={add(DIAL, [440, -130, 0])} edge={false} opacity={snap(frame, RACE + 10, 8)}>
-        <div style={{ display: "grid", gap: 10, width: 640 }}>
-          <Mono size={110} color={C.ink} style={{ lineHeight: 1 }}>
-            {displayBenchmarkTime(Math.min(elapsed, SLOWEST))}
-          </Mono>
-          <Mono size={28} color={C.slate}>
-            other tools, same job: {displayBenchmarkTime(FASTEST_OTHER)} to{" "}
-            {displayBenchmarkTime(SLOWEST)}
-          </Mono>
+        <div style={{ display: "grid", gap: 14, width: 640 }}>
+          <Clock ms={Math.min(elapsed, SLOWEST)} />
+          <span style={{ fontFamily: FONT.sans, fontSize: 32, color: C.inkSoft }}>
+            {COUNT[OTHERS.length] ?? OTHERS.length} other tools, same job, in real time
+          </span>
         </div>
       </At>
-      <At
-        p={add(DIAL, [440, 150, 0])}
-        edge={false}
-        opacity={snap(frame, FACTOR, 5)}
-        scale={1.25 - 0.25 * pop(frame, FACTOR)}
-      >
-        <div style={{ display: "flex", alignItems: "baseline", gap: 24, width: 640 }}>
-          <span
-            style={{
-              fontFamily: FONT.sans,
-              fontWeight: 800,
-              fontSize: 170,
-              color: C.bronze,
-              lineHeight: 1,
-              letterSpacing: "-0.02em",
-            }}
-          >
-            {displayBenchmarkFactor(NEXT, OURS.medianMs)}
+      {/* The spread over every machine measured, never one run's factor (ADR-011). */}
+      <At p={add(DIAL, [440, 130, 0])} edge={false} opacity={snap(frame, FACTOR, 8)}>
+        <div style={{ display: "grid", gap: 12, width: 640, whiteSpace: "nowrap" }}>
+          <span style={{ fontFamily: FONT.sans, fontSize: 44, fontWeight: 600, color: C.ink }}>
+            They take {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
           </span>
-          <span style={{ fontFamily: FONT.sans, fontWeight: 700, fontSize: 64, color: C.ink }}>
-            faster
+          <span style={{ fontFamily: FONT.sans, fontSize: 24, lineHeight: 1.5, color: C.inkSoft }}>
+            1,500 files, cold extract and catalog update.
+            <br />
+            Median of {BENCH_META.runs} runs, GitHub-hosted runner, {MEASURED}.
           </span>
         </div>
       </At>
@@ -829,19 +900,18 @@ function Race({ frame }: { frame: number }) {
 const INSTALL = "$ npx skills add sebastian-software/palamedes --skill palamedes";
 
 function Skill({ frame }: { frame: number }) {
+  const tone = useCodeTone();
   if (frame < SCENES.fast.to - 20 || frame >= SCENES.end.from + 10) return null;
   const sent = frame >= ASK_SEND;
   return (
     <>
       <At p={add(SKILL, [0, -170, 0])} edge={false}>
-        <div
-          style={{ padding: "30px 40px", background: C.listing, border: `2.5px solid ${C.hair}` }}
-        >
-          <Mono size={30}>
+        <Code width={1240} padding="30px 40px">
+          <Mono size={30} color="inherit">
             {typedAt(INSTALL, frame, COMMAND, 24)}
-            {frame < ASK ? <Caret frame={frame} /> : null}
+            {frame < ASK ? <Caret frame={frame} color={tone.mark} /> : null}
           </Mono>
-        </div>
+        </Code>
       </At>
       <At p={ASK_AT} edge={false} opacity={snap(frame, ASK - 6, 6)}>
         <Prompt
@@ -878,23 +948,19 @@ function Finale({ frame, end }: { frame: number; end: Vec }) {
         <DrawnLogo t={interpolate(frame, [END_IN + 4, END_IN + 44], [0, 1], clamp)} size={190} />
       </At>
       <At edge={false} p={name.p} opacity={name.opacity}>
-        <span
-          style={{
-            paddingLeft: "0.28em",
-            fontFamily: FONT.display,
-            fontSize: 48,
-            letterSpacing: "0.28em",
-            color: C.ink,
-          }}
-        >
-          PALAMEDES
-        </span>
+        <Wordmark size={46} />
       </At>
       <At edge={false} p={claim.p} opacity={claim.opacity}>
         <span
-          style={{ fontFamily: FONT.display, fontSize: 76, color: C.ink, whiteSpace: "nowrap" }}
+          style={{
+            fontFamily: FONT.display,
+            fontSize: 76,
+            letterSpacing: CAPS.inscription,
+            color: C.ink,
+            whiteSpace: "nowrap",
+          }}
         >
-          Just write <span style={{ color: C.bronze }}>the sentence.</span>
+          JUST WRITE <span style={{ color: C.clay }}>THE SENTENCE.</span>
         </span>
       </At>
       <At edge={false} p={domain.p} opacity={domain.opacity}>
@@ -908,7 +974,7 @@ function Finale({ frame, end }: { frame: number; end: Vec }) {
             gap: 16,
             fontFamily: FONT.sans,
             fontSize: 24,
-            color: C.slate,
+            color: C.inkSoft,
             whiteSpace: "nowrap",
           }}
         >
@@ -931,7 +997,7 @@ function Makers({ frame, end }: { frame: number; end: Vec }) {
     margin: 0,
     fontFamily: FONT.sans,
     fontSize: 24,
-    color: C.slate,
+    color: C.inkSoft,
     whiteSpace: "nowrap",
   } as const;
   const card = {
@@ -940,10 +1006,10 @@ function Makers({ frame, end }: { frame: number; end: Vec }) {
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",
-    background: C.white,
+    background: C.plate,
     border: `2px solid ${C.hair}`,
     padding: "44px 48px 40px",
-    boxShadow: "0 30px 70px rgba(14, 42, 77, 0.10)",
+    boxShadow: shadow(30, 70, 0.12),
   } as const;
   const left = arriving(frame, COMPANY + 8, add(makers, [-415, 0, 0]));
   const right = arriving(frame, COMPANY + 16, add(makers, [280, 0, 0]));
@@ -982,7 +1048,7 @@ function CornerMark({ frame }: { frame: number }) {
   if (frame < SCENES.check.from || frame >= SCENES.skill.to) return null;
   return (
     <Img
-      src={staticFile("logo.svg")}
+      src={staticFile("palamedes-mark-small.svg")}
       style={{
         position: "absolute",
         right: CORNER.right,

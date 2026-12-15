@@ -72,8 +72,14 @@ already built, lint feedback, and speed against tools that do the same job.
 `src/space/camera.tsx` holds the camera, which interpolates the eye's position
 so fly-throughs never brake at a portal; `src/space/Space.tsx` places every
 scene in the world; and `src/space/timeline.ts` holds the 35-bar plan and the
-word cues. `PalamedesLaunch` in `src/launch/` is the earlier slide-based cut
-that the space film replaced; it is kept for comparison.
+word cues. Its colors, type, stone ground, and emblem are those of the home page
+and live in `src/space/brand.ts` and `src/space/surfaces.tsx`, so the older films
+keep their own `src/brand.ts`. The `look` prop chooses between `plain` (the
+drifting dust, code on paper) and `woven` (the home page's yarn, code on wax
+tablets). The speed scene reads the site's benchmark data and states the rounded
+range, the machine, and the date, per ADR-011. `PalamedesLaunch` in `src/launch/`
+is the earlier slide-based cut that the space film replaced; it is kept for
+comparison.
 
 Both films use Chris, an ElevenLabs premade voice, and an original piano
 deep-house score at 120 BPM, one bar to 2 s. `audio/deep.py` writes and renders
@@ -84,6 +90,15 @@ voice, score, mix, picture, and MP4 from `audio/cues/space.json` or
 `SUPERSAMPLE=2` for a master: it renders at 3840 × 2160 and scales down with
 Lanczos, so type that drifts by fractions of a pixel does not shimmer. The build
 also writes SRT and word-timed WebVTT captions next to the MP4.
+
+The home page's still is frame 80, cropped a little closer:
+
+```sh
+pnpm exec remotion still src/index.ts PalamedesSpace audio/.work/out/space-poster.png \
+  --frame=80 --scale=2 --props='{"look":"woven"}'
+magick audio/.work/out/space-poster.png -gravity center -crop 3000x1688+0+20 +repage \
+  -resize '1600x900!' -quality 84 ../site/public/media/palamedes-film-poster.webp
+```
 
 The launch film is a second video, not a new cut of the homepage film. Publish
 it with `scripts/publish-bunny.mjs` without `--site`, and pass its own
