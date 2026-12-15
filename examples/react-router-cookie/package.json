@@ -16,16 +16,16 @@
     "@palamedes/react-router": "workspace:^",
     "@palamedes/runtime": "workspace:^",
     "@palamedes/vite-plugin": "workspace:^",
-    "@react-router/node": "8.5.0",
-    "@react-router/serve": "8.5.0",
+    "@react-router/node": "8.5.4",
+    "@react-router/serve": "8.5.4",
     "react": "~19.2.9",
     "react-dom": "~19.2.9",
-    "react-router": "8.5.0"
+    "react-router": "8.5.4"
   },
   "devDependencies": {
     "@palamedes/cli": "workspace:^",
     "@palamedes/config": "workspace:^",
-    "@react-router/dev": "8.5.0",
+    "@react-router/dev": "8.5.4",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",

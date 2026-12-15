@@ -57,6 +57,9 @@ overrides:
   "source-map-js": "1.2.2"
   "tinypool": "2.1.2"
   "gt>smol-toml": "1.9.0"
+  # i18next-cli 1.98 pins minimatch 11.0.9 exactly; 11.0.13 is a patch on the same line.
+  # Remove it once i18next-cli resolves a minimatch at or above 11.0.10.
+  "minimatch@11.0.9": "11.0.13"
   "waku>vite": "^8.2.0"
   "waku>@vitejs/plugin-react": "^6.0.5"
 

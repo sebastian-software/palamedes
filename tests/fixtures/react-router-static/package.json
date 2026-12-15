@@ -7,11 +7,11 @@
     "@palamedes/react-router": "workspace:^",
     "@palamedes/runtime": "workspace:^",
     "@palamedes/vite-plugin": "workspace:^",
-    "@react-router/dev": "8.5.0",
-    "@react-router/node": "8.5.0",
+    "@react-router/dev": "8.5.4",
+    "@react-router/node": "8.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-router": "8.5.0",
+    "react-router": "8.5.4",
     "vite": "8.2.4"
   }
 }

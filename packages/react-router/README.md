@@ -9,7 +9,7 @@ Framework Mode.
 pnpm add @palamedes/core @palamedes/react @palamedes/react-router @palamedes/runtime @palamedes/vite-plugin
 ```
 
-The adapter needs React Router `^8.5.0`, `@react-router/node`, React 19, and
+The adapter needs React Router `^8.5.1`, `@react-router/node`, React 19, and
 Node.js `>=24.3.0`. It is ESM-only; CommonJS `require("@palamedes/react-router")`
 is not supported. React Router's experimental RSC mode is not supported.
 
