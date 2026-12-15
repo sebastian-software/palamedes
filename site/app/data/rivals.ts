@@ -1120,7 +1120,7 @@ function buyLabel(seats) {
 const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   lingui: {
     audience:
-      "Teams already committed to source-derived messages and PO catalogs, but now feeling the drag of their extraction and catalog workflow.",
+      "teams already committed to source-derived messages and PO catalogs, but now feeling the drag of their extraction and catalog workflow.",
     outcomeProof: { label: "Inspect the checked extract-and-update result", href: "/proof" },
     evaluation: {
       title: "Migrate one catalog boundary first",
@@ -1142,7 +1142,7 @@ const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   },
   i18next: {
     audience:
-      "Teams for whom key naming, JSON namespace maintenance, or raw-key fallbacks have become recurring workflow cost.",
+      "teams for whom key naming, JSON namespace maintenance, or raw-key fallbacks have become recurring workflow cost.",
     outcomeProof: { label: "Inspect source-to-catalog and ICU proof", href: "/proof" },
     evaluation: {
       title: "Test the source-string boundary before planning migration",
@@ -1178,7 +1178,7 @@ const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   },
   paraglide: {
     audience:
-      "Teams for whom PO catalog ownership, catalog diagnostics, and a shared server/client contract matter more than eliminating every runtime byte.",
+      "teams for whom PO catalog ownership, catalog diagnostics, and a shared server/client contract matter more than eliminating every runtime byte.",
     outcomeProof: { label: "Inspect PO ownership and workflow evidence", href: "/proof" },
     evaluation: {
       title: "Keep the bundle-size decision explicit",
@@ -1189,7 +1189,7 @@ const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   },
   tolgee: {
     audience:
-      "Teams choosing between an explicit-key runtime client and a repository-owned source-to-catalog workflow.",
+      "teams choosing between an explicit-key runtime client and a repository-owned source-to-catalog workflow.",
     outcomeProof: { label: "Inspect the checked catalog and ICU proof", href: "/proof" },
     evaluation: {
       title: "Evaluate the local workflow, not the connected platform",
@@ -1200,7 +1200,7 @@ const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   },
   intlayer: {
     audience:
-      "Teams deciding whether hand-authored, co-located dictionaries are worth the repeated key and declaration work for each new message.",
+      "teams deciding whether hand-authored, co-located dictionaries are worth the repeated key and declaration work for each new message.",
     outcomeProof: { label: "Inspect the catalog and ICU proof", href: "/proof" },
     evaluation: {
       title: "Test one-edit authoring on a representative feature",

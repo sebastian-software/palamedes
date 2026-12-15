@@ -376,13 +376,13 @@ function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
         </div>
         <figure className={css.photo} data-covers-image="">
           <StoryImage
-            src="/storyline/anderswo-2000.jpg"
-            srcSet="/storyline/anderswo-1100.jpg 1100w, /storyline/anderswo-2000.jpg 2000w"
+            src="/storyline/waage-2000.jpg"
+            srcSet="/storyline/waage-1100.jpg 1100w, /storyline/waage-2000.jpg 2000w"
             sizes="(min-width: 960px) 50vw, 100vw"
             width="2000"
-            height="857"
+            height="1125"
             decoding="async"
-            alt="At a ferry landing a trader in a rust-brown tunic leans over a rough market table with scales and writes in a wax tablet; a boat is moored behind him."
+            alt="At the ferry landing the trader in the rust-brown tunic holds a bronze balance on the market table: a skein of undyed linen yarn in one pan, a skein of terracotta-red wool in the other."
           />
         </figure>
         <Run className={css.outLinen} yarn="linen" start />
@@ -465,12 +465,12 @@ function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
             </Signs>
             <figure className={css.still} data-covers-image="" data-arrive="side">
               <StoryImage
-                src="/storyline/tools-1100.jpg"
+                src="/storyline/zwei-spindeln-1100.jpg"
                 width="1100"
                 height="733"
                 loading="lazy"
                 decoding="async"
-                alt=""
+                alt="Two people on a stone bench by the water spin with drop spindles side by side, one undyed linen, one terracotta-red wool."
               />
             </figure>
           </div>
