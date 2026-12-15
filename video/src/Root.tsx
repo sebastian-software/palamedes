@@ -8,6 +8,8 @@ import { Poster } from "./Poster";
 import { PalamedesSpace } from "./space/Space";
 import { SPACE_DURATION } from "./space/timeline";
 import { FPS } from "./timeline";
+import * as Chapters from "./style/Chapters";
+import * as Threads from "./style/Thread";
 
 export const VideoRoot = () => (
   <>
@@ -36,6 +38,11 @@ export const VideoRoot = () => (
       width={1920}
       height={1080}
     />
+    {Object.entries({ ...Threads, ...Chapters })
+      .filter(([id]) => id !== "Beam")
+      .map(([id, component]) => (
+        <Still key={id} id={id} component={component as React.FC} width={1920} height={1080} />
+      ))}
     <Still id="PalamedesPoster" component={Poster} width={1920} height={1080} />
   </>
 );
