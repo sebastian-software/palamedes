@@ -88,8 +88,15 @@ try {
       runtimeErrors.length = 0;
       await page.goto(`${baseUrl}${path}`, { waitUntil: "networkidle" });
       if (path === "/") {
-        await page.getByRole("radio", { name: "Svelte", exact: true }).focus();
-        await page.keyboard.press("Space");
+        // Check the visitor's card in another language and an open answer too.
+        await page.locator('[data-analytics-id="visitor-locale-fr"]').click();
+        // The card cross-fades; measure the French lines once they are fully shown.
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('#visitor [lang="fr"].is-on')].every(
+            (line) => getComputedStyle(line).opacity === "1",
+          ),
+        );
+        await page.getByRole("button", { name: "Is it ready for production use?" }).click();
       }
       if (path === "/proof") {
         for (const summary of await page.locator("#framework-benchmarks details > summary").all())
