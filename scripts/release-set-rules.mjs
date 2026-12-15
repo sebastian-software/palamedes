@@ -195,3 +195,64 @@ export function exactPinProblems({ rootCargo, buildCargo, version, extraFiles })
 
   return problems;
 }
+
+export const FUZZ_LOCK_PATH = "fuzz/Cargo.lock";
+
+// Path crates carry no `source` line in a lockfile. The fuzz package itself is
+// one of them, but it stays at 0.0.0 and never follows a release.
+export function fuzzLockPathCrates(fuzzLock, fuzzPackageName) {
+  return fuzzLock
+    .split(/(?=^\[\[package\]\]$)/mu)
+    .filter((block) => block.startsWith("[[package]]") && !/^source = /mu.test(block))
+    .map((block) => ({
+      name: /^name = "([^"]+)"$/mu.exec(block)?.[1],
+      version: /^version = "([^"]+)"$/mu.exec(block)?.[1],
+    }))
+    .filter(({ name }) => name && name !== fuzzPackageName)
+    .sort((left, right) => (left.name < right.name ? -1 : 1));
+}
+
+// release-please's toml updater evaluates the JSONPath against a parse in which
+// every scalar is wrapped as { value, start, end }, hence `@.name.value`.
+export function fuzzLockJsonPath(names) {
+  return `$.package[?([${names.map((name) => `'${name}'`).join(",")}].includes(@.name.value))].version`;
+}
+
+// `fuzz/` is its own Cargo workspace with its own lockfile, so the rust
+// strategy, which bumps the root Cargo.lock, never sees it. A release bump
+// that leaves it behind fails every `--locked` use of the fuzz graph on the
+// release pull request. A toml extra-file bumps the path crates recorded there
+// in the same release commit; their dependency lists do not change in a
+// release, so the version lines are all Cargo itself would rewrite.
+export function fuzzLockProblems({ fuzzLock, fuzzPackageName, version, extraFiles }) {
+  const problems = [];
+  const crates = fuzzLockPathCrates(fuzzLock, fuzzPackageName);
+  if (crates.length === 0) {
+    problems.push(`${FUZZ_LOCK_PATH} records no path crates besides ${fuzzPackageName}`);
+    return problems;
+  }
+
+  const tomlEntries = (extraFiles ?? []).filter((file) => file?.type === "toml");
+  const expectedJsonPath = fuzzLockJsonPath(crates.map(({ name }) => name));
+  if (
+    tomlEntries.length !== 1 ||
+    tomlEntries[0].path !== FUZZ_LOCK_PATH ||
+    tomlEntries[0].glob !== undefined
+  ) {
+    problems.push(
+      `root release extra-files must contain exactly one toml entry, for ${FUZZ_LOCK_PATH}, so the release PR bumps the path crates in the fuzz lockfile; the rust strategy already updates Cargo.toml and Cargo.lock`,
+    );
+  } else if (tomlEntries[0].jsonpath !== expectedJsonPath) {
+    problems.push(
+      `the ${FUZZ_LOCK_PATH} extra-file must use jsonpath ${expectedJsonPath} so it covers every path crate in that lockfile`,
+    );
+  }
+
+  for (const { name, version: locked } of crates) {
+    if (locked !== version) {
+      problems.push(`${FUZZ_LOCK_PATH} ${name} has version ${locked}, expected ${version}`);
+    }
+  }
+
+  return problems;
+}

@@ -4,6 +4,7 @@ import { publicWorkspacePackages } from "./release-packages.mjs";
 import { readReleasePolicy } from "./release-policy.mjs";
 import {
   exactPinProblems,
+  fuzzLockProblems,
   hasReleaseOverrides,
   lookupReleaseState,
   releaseOverrideProblems,
@@ -207,8 +208,13 @@ for (const problem of exactPinProblems({
   fail(problem);
 }
 
-if (rootReleaseExtraFiles.some((file) => file?.type === "toml")) {
-  fail("root release extra-files must not update Cargo.toml or Cargo.lock");
+for (const problem of fuzzLockProblems({
+  fuzzLock: readText("fuzz/Cargo.lock"),
+  fuzzPackageName: readText("fuzz/Cargo.toml").match(/^name = "([^"]+)"/m)?.[1],
+  version: expectedVersion,
+  extraFiles: rootReleaseExtraFiles,
+})) {
+  fail(problem);
 }
 
 const versionFileEntries = rootReleaseExtraFiles.filter((file) => file?.type === "json");

@@ -68,6 +68,11 @@
           "path": "Cargo.toml"
         },
         {
+          "type": "toml",
+          "path": "fuzz/Cargo.lock",
+          "jsonpath": "$.package[?(['palamedes','palamedes-i18n','palamedes-plugin'].includes(@.name.value))].version"
+        },
+        {
           "type": "json",
           "path": "{apps,packages}/*/package.json",
           "glob": true,
