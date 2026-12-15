@@ -18,14 +18,12 @@ import {
 import scribe from "../../../site/public/storyline/action-2000.jpg";
 import review from "../../../site/public/storyline/austausch-1100.jpg";
 import apprentice from "../../../site/public/storyline/lehrling-1100.jpg";
-import sealing from "../../../site/public/storyline/siegeln-haende-1660.jpg";
 import crossing from "../../../site/public/storyline/ueberfahrt-2000.jpg";
 import { scramble } from "../flight/motion";
 import { snap, typedAt } from "../launch/parts";
 import { ROWS } from "../scenes/Wiring";
 import { C, CAPS, FONT } from "../space/brand";
 import { At as Placed, type Shot, type Vec, World } from "../space/camera";
-import { DrawnLogo } from "../space/DrawnLogo";
 import { StoneGround } from "../space/surfaces";
 import { at, SCENES, SPACE_DURATION, WORDS } from "../space/timeline";
 import { GLUE, LOCALES } from "../style/content";
@@ -41,7 +39,7 @@ import {
   useTextures,
 } from "../style/materials";
 import { RELEASE, useBrandFonts } from "../ui";
-import { Cords, type Knot } from "./cord";
+import { type Cord, Cords } from "./cord";
 
 /*
  * The launch film as a calm walk into the depth of the home page's stone. Each scene
@@ -139,32 +137,86 @@ const SHOTS: readonly Shot[] = SCENE.flatMap((scene) => [
   { f: leave(scene), at: plane(scene), dist: 1400 },
 ]);
 
-/* ---- the cord: across each scene, left to right and back, as on the page ------- */
-const CORD: readonly Knot[] = [
-  { p: [-1400, 560, 600], f: -30 },
-  { p: [-760, 430, 80], f: 0 },
-  { p: [-420, 380, 10], f: 22 },
-  { p: [320, 470, 0], f: 48 },
-  { p: [1180, 440, -220], f: 66, until: LEAVE.hook },
-  { p: plane("pages", 1120, 480, 300), f: arrive("pages") - 14 },
-  { p: plane("pages", 0, 488, 0), f: arrive("pages") + 8 },
-  { p: plane("pages", -1180, 460, -220), f: arrive("pages") + 26, until: LEAVE.pages },
-  { p: plane("reveal", -1120, 470, 300), f: arrive("reveal") - 14 },
-  { p: plane("reveal", -380, 300, -20), f: arrive("reveal") + 2 },
-  { p: plane("reveal", 1180, 470, -220), f: arrive("reveal") + 24, until: LEAVE.reveal },
-  { p: plane("wired", 1120, 480, 300), f: arrive("wired") - 14 },
-  { p: plane("wired", -1180, 470, -220), f: arrive("wired") + 14, until: LEAVE.wired },
-  { p: plane("check", -1120, 480, 300), f: arrive("check") - 14 },
-  { p: plane("check", 1180, 470, -220), f: arrive("check") + 14, until: LEAVE.check },
-  { p: plane("fast", 1120, 490, 300), f: arrive("fast") - 14 },
-  { p: plane("fast", -1180, 480, -220), f: arrive("fast") + 14, until: LEAVE.fast },
-  { p: plane("skill", -1120, 480, 300), f: arrive("skill") - 14 },
-  { p: plane("skill", 380, 320, -10), f: ASK + 8, until: ASK_SEND + 2 },
-  { p: plane("skill", 1180, 470, -220), f: ASK_SEND + 24, until: LEAVE.skill },
-  { p: plane("end", 1180, 420, 300), f: arrive("end") - 14 },
-  { p: plane("end", 860, 352, 0), f: arrive("end") + 6 },
-  { p: plane("end", -860, 350, 0), f: arrive("end") + 36 },
-];
+/* ---- the cord, only where it tells the story ---------------------------------------- */
+/** The task travels from the agent's slip into the depth, to the page it names. */
+function taskCord(frame: number): Cord {
+  const z = Z.pages;
+  return {
+    width: 5,
+    alpha:
+      frame < arrive("pages") ? 1 : presence("pages", frame) * (1 - fade(frame, SHOULDERS - 4, 10)),
+    knots: [
+      { p: [-120, 300, -5], f: SEND - 4 },
+      { p: [520, 430, -500], f: SEND + 8 },
+      { p: [260, 300, z + 900], f: arrive("pages") - 14 },
+      { p: [-460, 110, z - 10], f: arrive("pages") + 4 },
+    ],
+  };
+}
+
+/** Each file the agent writes is wired back to the page; the wires go with the files. */
+function wireCords(frame: number): Cord[] {
+  const z = Z.pages;
+  const gone = 1 - fade(frame, SHOULDERS - 4, 10);
+  const from: Vec = [-150, 110, z - 5];
+  const wire = (appear: number, end: Vec): Cord => ({
+    width: 3,
+    alpha: presence("pages", frame) * gone,
+    knots: [
+      { p: from, f: appear - 8 },
+      { p: [(from[0] + end[0]) / 2, (from[1] + end[1]) / 2 + 60, z - 5], f: appear - 2 },
+      { p: end, f: appear + 6 },
+    ],
+  });
+  return [
+    ...LOCALES.map((_, i) => {
+      const appear = COPIES + i * 8;
+      const dx = slide(frame, appear, undefined, 1).dx;
+      return wire(appear, [300 + i * 24 + dx + 20, -270 + i * 26, z - 5]);
+    }),
+    ...GLUE.map((_, i) => {
+      const appear = LOADERS + i * 9;
+      const dx = slide(frame, appear, undefined, 1).dx;
+      return wire(appear, [270 + i * 22 + dx + 20, 200 + i * 24, z + 15]);
+    }),
+  ];
+}
+
+/** The wiring is already built: one cord threads the libraries, then the frameworks. */
+const LIB_X = [-660, -220, 220, 660];
+const HOST_X = [-1260, -840, -420, 0, 420, 840, 1260];
+function wiredCord(frame: number): Cord {
+  const z = Z.wired;
+  const at = (id: string) => (LIB[id] ?? HOSTS) - 4;
+  return {
+    width: 5,
+    alpha: presence("wired", frame),
+    knots: [
+      { p: [-1150, 160, z + 60], f: arrive("wired") - 6 },
+      { p: [LIB_X[0] ?? 0, 130, z - 5], f: at("react") },
+      { p: [LIB_X[1] ?? 0, 130, z - 5], f: at("vue") },
+      { p: [LIB_X[2] ?? 0, 130, z - 5], f: at("svelte") },
+      { p: [LIB_X[3] ?? 0, 130, z - 5], f: at("solid"), until: HOSTS - 10 },
+      { p: [1100, 20, z - 300], f: HOSTS - 2 },
+      { p: [1260, -330, z - 705], f: HOSTS + 2 },
+      { p: [-1260, -330, z - 705], f: HOSTS + 28 },
+    ],
+  };
+}
+
+/** And at the end it underlines the sentence. */
+function endCord(frame: number): Cord {
+  const z = Z.end;
+  return {
+    width: 5,
+    alpha: presence("end", frame),
+    knots: [
+      { p: [-1250, 480, z + 250], f: arrive("end") - 4 },
+      { p: [-860, 352, z], f: arrive("end") + 8 },
+      { p: [860, 352, z], f: arrive("end") + 34 },
+    ],
+  };
+}
 
 export function PalamedesDepth({ script = false }: { script?: boolean }) {
   useBrandFonts();
@@ -174,7 +226,11 @@ export function PalamedesDepth({ script = false }: { script?: boolean }) {
   return (
     <AbsoluteFill style={{ background: C.stone }}>
       <StoneGround />
-      <Cords shots={SHOTS} frame={frame} cords={[{ width: 5, knots: CORD }]} />
+      <Cords
+        shots={SHOTS}
+        frame={frame}
+        cords={[taskCord(frame), ...wireCords(frame), wiredCord(frame), endCord(frame)]}
+      />
       <World shots={SHOTS} frame={frame} ground="transparent">
         <Show scene="hook" frame={frame}>
           <Hook frame={frame} />
@@ -230,6 +286,58 @@ function slide(frame: number, from: number, wipe?: number, side: 1 | -1 = 1) {
       ? 0
       : interpolate(frame, [wipe, wipe + 16], [0, 1], { ...clamp, easing: (x) => x * x });
   return { dx: (1 - t) * 260 * side - u * 1700 * side, opacity: Math.min(t, 1 - u * 0.6) };
+}
+
+/** Mark and name, always together, in the family's lockup proportions. */
+function Lockup({ height, color = C.ink }: { height: number; color?: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: height * 0.35 }}>
+      <Img src={staticFile("palamedes-mark-small.svg")} style={{ width: height, height }} />
+      <span
+        style={{
+          marginRight: `-${CAPS.wordmark}`,
+          fontFamily: FONT.display,
+          fontSize: height * 0.625,
+          letterSpacing: CAPS.wordmark,
+          lineHeight: 1,
+          color,
+          whiteSpace: "nowrap",
+        }}
+      >
+        PALAMEDES
+      </span>
+    </div>
+  );
+}
+
+/** Numbers that run: every digit in a box of its own width, so nothing shifts. */
+function Digits({ text, size, color = C.ink }: { text: string; size: number; color?: string }) {
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        fontFamily: FONT.display,
+        fontSize: size,
+        lineHeight: 1,
+        color,
+      }}
+    >
+      {[...text].map((char, i) => (
+        // The digits hold fixed places; a position is its identity.
+        // oxlint-disable-next-line react/no-array-index-key
+        <span
+          key={i}
+          style={{
+            display: "inline-block",
+            width: char === "." ? "0.26em" : "0.58em",
+            textAlign: "center",
+          }}
+        >
+          {char}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 const Photo = ({ src, width, shade = true }: { src: string; width: number; shade?: boolean }) => (
@@ -583,15 +691,15 @@ function Reveal({ frame }: { frame: number }) {
       : typedAt(NEW_LINES[i] ?? "", frame, from, 20);
   });
   const settled = snap(frame, SETTLE, 8);
-  const seal = fade(frame, PALAMEDES - 2, 10);
+  const named = fade(frame, PALAMEDES - 4, 16);
   return (
     <>
-      <At p={plane("reveal", 440, -40, -300)} edge={false}>
-        <Photo src={sealing} width={1100} />
+      <At p={plane("reveal", 0, -255)} edge={false} opacity={named} scale={1.06 - 0.06 * named}>
+        <Lockup height={92} />
       </At>
-      <At p={plane("reveal", -380, 40)} rotate={[0, 0, -0.6]} edge={false}>
-        <Tablet padding="38px 46px 42px" frame={22} style={{ width: 860 }}>
-          <Code size={34} style={{ lineHeight: 1.55 }}>
+      <At p={plane("reveal", 0, 30)} rotate={[0, 0, -0.4]} edge={false}>
+        <Tablet padding="40px 52px 44px" frame={22} style={{ width: 1040 }}>
+          <Code size={38} style={{ lineHeight: 1.55 }}>
             {lines.map((line, i) => (
               <span key={OLD_LINES[i]} style={{ display: "block", minHeight: "1.55em" }}>
                 {marked(line)}
@@ -600,29 +708,7 @@ function Reveal({ frame }: { frame: number }) {
           </Code>
         </Tablet>
       </At>
-      {frame >= PALAMEDES - 2 ? (
-        <At
-          p={plane("reveal", -790, -170, 40)}
-          edge={false}
-          opacity={seal}
-          scale={1.2 - 0.2 * seal}
-        >
-          <div style={{ filter: "drop-shadow(0 14px 12px rgba(40, 22, 10, 0.45))" }}>
-            <DrawnLogo
-              t={interpolate(frame, [PALAMEDES - 2, PALAMEDES + 34], [0, 1], clamp)}
-              size={140}
-            />
-          </div>
-        </At>
-      ) : null}
-      {frame >= PALAMEDES ? (
-        <At p={plane("reveal", -470, -205)} edge={false} opacity={fade(frame, PALAMEDES + 4)}>
-          <Inscription size={42} style={{ letterSpacing: CAPS.wordmark }}>
-            PALAMEDES
-          </Inscription>
-        </At>
-      ) : null}
-      <At p={plane("reveal", -380, 320)} edge={false} opacity={fade(frame, arrive("reveal") - 4)}>
+      <At p={plane("reveal", 0, 320)} edge={false} opacity={fade(frame, arrive("reveal") - 4)}>
         <Tag size={34}>
           <span style={{ display: "grid" }}>
             <span style={{ gridArea: "1 / 1", opacity: 1 - settled }}>
@@ -651,11 +737,11 @@ function Wired({ frame }: { frame: number }) {
   return (
     <>
       {HOSTED.map((mark, i) => {
-        const m = rise(HOSTS + i * 4);
+        const m = rise(HOSTS + (HOSTED.length - 1 - i) * 4);
         return (
           <At
             key={mark.id}
-            p={plane("wired", -1260 + i * 420, -330 + m.y, -700)}
+            p={plane("wired", HOST_X[i] ?? 0, -330 + m.y, -700)}
             edge={false}
             opacity={m.opacity}
           >
@@ -669,7 +755,7 @@ function Wired({ frame }: { frame: number }) {
         return (
           <At
             key={mark.id}
-            p={plane("wired", -660 + i * 440, 130 + m.y)}
+            p={plane("wired", LIB_X[i] ?? 0, 130 + m.y)}
             edge={false}
             opacity={m.opacity}
           >
@@ -768,53 +854,65 @@ const MEASURED = new Date(`${BENCH_META.generated}T00:00:00Z`).toLocaleDateStrin
 
 function Fast({ frame }: { frame: number }) {
   const elapsed = Math.max(0, ((frame - RACE) / 30) * 1000);
-  const done = OURS ? snap(frame, RACE + (OURS.medianMs / 1000) * 30, 6) : 0;
+  const ours = OURS ? fade(frame, RACE + (OURS.medianMs / 1000) * 30, 8) : 0;
+  const shown = fade(frame, arrive("fast") - 10);
+  const running = Math.min(elapsed, Math.max(...OTHERS.map((row) => row.medianMs)));
   return (
     <>
-      <At p={plane("fast", 0, -400)} edge={false} opacity={fade(frame, arrive("fast") - 10)}>
+      <At p={plane("fast", 0, -410)} edge={false} opacity={shown}>
         <Label size={30}>1,500 files · extract and update the catalogs · in real time</Label>
       </At>
-      <At p={plane("fast", 0, -180)} edge={false} opacity={fade(frame, arrive("fast") - 10)}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-          <Inscription
-            size={280}
-            style={{ letterSpacing: "0.01em", fontVariantNumeric: "tabular-nums" }}
-          >
-            {(elapsed / 1000).toFixed(1)}
-          </Inscription>
-          <Sans size={80}>s</Sans>
+      <At p={plane("fast", 0, -120)} edge={false} opacity={shown}>
+        <div style={{ width: 2, height: 300, background: C.hair }} />
+      </At>
+      <At p={plane("fast", -470, -130)} edge={false} opacity={ours} scale={1.08 - 0.08 * ours}>
+        <div style={{ display: "grid", justifyItems: "center" }}>
+          <Label size={30}>Palamedes</Label>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
+            <Digits
+              text={OURS ? String(Math.round(OURS.medianMs)) : ""}
+              size={250}
+              color={C.clay}
+            />
+            <Sans size={72} color={C.clay}>
+              ms
+            </Sans>
+          </div>
         </div>
       </At>
-      <At p={plane("fast", 0, 70)} edge={false} opacity={done} scale={1.12 - 0.12 * done}>
-        <Tag size={42} label="Palamedes · done">
-          {OURS ? displayBenchmarkTime(OURS.medianMs) : ""}
-        </Tag>
-      </At>
-      <At p={plane("fast", 0, 205)} edge={false} opacity={fade(frame, RACE + 10)}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 30, whiteSpace: "nowrap" }}>
-          <Sans size={30} color={C.inkSoft}>
-            The other four tools:
-          </Sans>
-          {OTHERS.map((row) => (
-            <span
-              key={row.tool}
-              style={{
-                fontFamily: FONT.mono,
-                fontSize: 36,
-                color: elapsed >= row.medianMs ? C.ink : "rgba(68, 81, 90, 0.4)",
-              }}
-            >
-              {elapsed >= row.medianMs ? displayBenchmarkTime(row.medianMs) : "…"}
-            </span>
-          ))}
+      <At p={plane("fast", 470, -130)} edge={false} opacity={shown}>
+        <div style={{ display: "grid", justifyItems: "center" }}>
+          <Label size={30} color={C.inkSoft}>
+            The other four tools
+          </Label>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
+            <Digits text={(running / 1000).toFixed(1)} size={150} color={C.inkSoft} />
+            <Sans size={50} color={C.inkSoft}>
+              s
+            </Sans>
+          </div>
+          <div style={{ display: "flex", gap: 26, marginTop: 22, whiteSpace: "nowrap" }}>
+            {OTHERS.map((row) => (
+              <span
+                key={row.tool}
+                style={{
+                  fontFamily: FONT.mono,
+                  fontSize: 30,
+                  color: elapsed >= row.medianMs ? C.ink : "rgba(68, 81, 90, 0.35)",
+                }}
+              >
+                {elapsed >= row.medianMs ? displayBenchmarkTime(row.medianMs) : "…"}
+              </span>
+            ))}
+          </div>
         </div>
       </At>
-      <At p={plane("fast", 0, 330)} edge={false} opacity={fade(frame, CLAIM, 10)}>
+      <At p={plane("fast", 0, 250)} edge={false} opacity={fade(frame, CLAIM, 10)}>
         <div style={{ textAlign: "center", whiteSpace: "nowrap" }}>
-          <Sans size={50} weight={600}>
+          <Sans size={52} weight={600}>
             They take {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
           </Sans>
-          <Sans size={30} color={C.inkSoft} style={{ marginTop: 10 }}>
+          <Sans size={30} color={C.inkSoft} style={{ marginTop: 12 }}>
             Median of {BENCH_META.runs} runs, GitHub-hosted runner, {MEASURED}.
           </Sans>
         </div>
@@ -880,17 +978,12 @@ function Claim({ frame }: { frame: number }) {
           JUST WRITE <span style={{ color: C.clay }}>THE SENTENCE.</span>
         </Inscription>
       </At>
-      <At p={plane("end", 0, 425)} edge={false} opacity={fade(frame, at(WORDS.version) - 8)}>
+      <At p={plane("end", 0, 430)} edge={false} opacity={fade(frame, at(WORDS.name) - 8)}>
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <DrawnLogo
-            t={interpolate(frame, [at(WORDS.name) - 6, at(WORDS.name) + 30], [0, 1], clamp)}
-            size={64}
-          />
-          <Inscription size={36} style={{ letterSpacing: CAPS.wordmark }}>
-            PALAMEDES
-          </Inscription>
+          <Lockup height={62} />
           <span
             style={{
+              opacity: fade(frame, at(WORDS.version) - 6),
               padding: "4px 12px",
               border: `2px solid ${C.clayLine}`,
               borderRadius: 999,

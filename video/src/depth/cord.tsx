@@ -18,6 +18,8 @@ export interface Cord {
   knots: readonly Knot[];
   /** Thickness in world pixels. */
   width: number;
+  /** Fades the whole cord, with the scene it belongs to. */
+  alpha?: number;
 }
 
 interface Sample {
@@ -95,6 +97,7 @@ function frontOf(knots: readonly Knot[], at: readonly number[], frame: number): 
 }
 
 function draw(c: CanvasRenderingContext2D, cord: Cord, shots: readonly Shot[], frame: number) {
+  if ((cord.alpha ?? 1) < 0.005) return;
   const pose = poseAt(shots, frame);
   const { samples, at } = sample(cord.knots, 9);
   const front = frontOf(cord.knots, at, frame);
@@ -122,7 +125,13 @@ function draw(c: CanvasRenderingContext2D, cord: Cord, shots: readonly Shot[], f
     }
     // Close to the lens the cord stays fine and fades, instead of swelling into a rope.
     const near = Math.min(1, Math.max(0, (depth - 300) / 700));
-    pts.push({ x, y, w: Math.min(cord.width * k, 9), a: fog(depth, 12_000) * near, s: point.s });
+    pts.push({
+      x,
+      y,
+      w: Math.min(cord.width * k, 9),
+      a: fog(depth, 12_000) * near * (cord.alpha ?? 1),
+      s: point.s,
+    });
   }
   flush();
 }
