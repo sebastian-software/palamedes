@@ -1,3 +1,4 @@
+import { FilmLink } from "./Film";
 import { StoryImage } from "./StoryImage";
 
 export function Opening() {
@@ -27,6 +28,7 @@ export function Opening() {
           <p className="fineprint">
             Palamedes 2.0 is out. MIT or Apache-2.0. No account, no hosted service.
           </p>
+          <FilmLink />
         </div>
         <figure className="opening__photo">
           <StoryImage

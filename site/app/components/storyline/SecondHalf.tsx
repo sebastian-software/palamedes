@@ -1,4 +1,5 @@
 import { Term } from "kerameikos/ui";
+import { FilmStill } from "./Film";
 import { StoryImage } from "./StoryImage";
 import { compareHref, isTimed } from "~/data/home";
 import { popoverTarget } from "./popover";
@@ -737,6 +738,7 @@ export function SecondHalf() {
               </pre>
             </figure>
           </div>
+          <FilmStill />
         </section>
         <div className="bridge bridge--straight" data-to="l">
           <span className="rail" aria-hidden="true">

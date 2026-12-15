@@ -20,6 +20,7 @@ const browser = await chromium.launch({
   ...(executablePath ? { executablePath } : {}),
 });
 const origin = "https://palamedes.dev";
+const playerSelector = 'iframe[src^="https://player.mediadelivery.net/embed/"]';
 
 // A transport fixture; the installed SDK is also checked during activation.
 const sdkFixture = `
@@ -33,6 +34,21 @@ window.rybbit = {
   pageview: () => record('pageview', {page: location.pathname}),
 };
 `;
+const playerFixture = `<!doctype html><html><body><p>Player protocol fixture</p><script>
+const subscriptions = new Map();
+window.emit = (event, value) => {
+  const listener = subscriptions.get(event);
+  if (listener) parent.postMessage(JSON.stringify({context:'player.js', event, value, listener}), '${origin}');
+};
+addEventListener('message', ({data}) => {
+  const message = JSON.parse(data);
+  if (message.method === 'addEventListener') subscriptions.set(message.value, message.listener);
+  if (message.method === 'removeEventListener') subscriptions.delete(message.value);
+  if (message.method === 'getPaused') parent.postMessage(JSON.stringify({context:'player.js', event:'getPaused', value:false, listener:message.listener}), '${origin}');
+});
+parent.postMessage(JSON.stringify({context:'player.js', event:'ready'}), '${origin}');
+</script></body></html>`;
+
 async function context({ disabled = false, blocked = false, local = false } = {}) {
   const instance = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   let sdkRequests = 0;
@@ -53,6 +69,9 @@ async function context({ disabled = false, blocked = false, local = false } = {}
         maxRetries: 2,
       });
       return route.fulfill({ response });
+    }
+    if (url.hostname === "player.mediadelivery.net") {
+      return route.fulfill({ contentType: "text/html", body: playerFixture });
     }
     if (url.hostname === "127.0.0.1") return route.continue();
     return route.abort();
@@ -123,6 +142,32 @@ try {
     1,
     "A custom action must not also send a generic button event",
   );
+
+  // The film: nothing from the video host until it is asked for, and one start per page visit,
+  // whichever of the two links opens it and however often.
+  assert.equal(await page.locator(playerSelector).count(), 0);
+  for (const control of ["homepage-film-open", "homepage-film-open-top"]) {
+    await page.locator(`[data-analytics-id="${control}"]`).click();
+    assert.equal((await events(page, "film_open")).at(-1).properties.control, control);
+    await page.frameLocator(playerSelector).getByText("Player protocol fixture").waitFor();
+    const player = page.frames().find((candidate) => candidate.url().includes("mediadelivery.net"));
+    await player.waitForFunction(() => typeof window.emit === "function");
+    for (const seconds of [0, 0.05, 0.1]) {
+      await player.evaluate(
+        (at) => window.emit("timeupdate", { seconds: at, duration: 100 }),
+        seconds,
+      );
+      await page.waitForTimeout(20);
+    }
+    await page.waitForFunction(() =>
+      (window.__events ?? []).some(({ name }) => name === "video_start"),
+    );
+    await page.keyboard.press("Escape");
+    await page.locator(playerSelector).waitFor({ state: "detached" });
+  }
+  const starts = await events(page, "video_start");
+  assert.equal(starts.length, 1, "Reopening the film must preserve per-visit deduplication");
+  assert.equal(starts[0].properties.placement, "homepage-film");
 
   // Leave the home page through the header and come back: the restored page is a new visit.
   await page.getByRole("banner").getByRole("link", { name: "Docs", exact: true }).click();
@@ -244,11 +289,13 @@ try {
   for (const options of [{ disabled: true }, { local: true }, { blocked: true }]) {
     const fixture = await context(options);
     await fixture.page.locator('[data-analytics-id="visitor-seats-1"]').click();
+    await fixture.page.locator('[data-analytics-id="homepage-film-open"]').click();
+    await fixture.page.frameLocator(playerSelector).getByText("Player protocol fixture").waitFor();
     assert.equal(fixture.requests(), options.blocked ? 1 : 0);
     await closeContext(fixture.instance);
   }
   console.log(
-    "Site analytics: static visits, BFCache restoration, semantic events, iframe events, opt-out, local exclusion, and blocked SDK verified with an isolated sink.",
+    "Site analytics: static visits, BFCache restoration, semantic events, iframe events, video deduplication, opt-out, local exclusion, and blocked SDK verified with an isolated sink.",
   );
 } finally {
   for (const instance of browser.contexts()) await closeContext(instance);
