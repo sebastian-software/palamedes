@@ -3,7 +3,8 @@
 The homepage plays the 70-second Palamedes 2.0 launch film from Bunny Stream
 (`6a66741c-dea6-4742-9319-b203e8ac91aa`). It is also public on
 [YouTube](https://youtu.be/WGFXql0mOb8). Its `PalamedesSpace` composition and
-release package come from commit `b1a5a40b` in PR #1472.
+release package come from commit `b1a5a40b` in PR #1472; `PalamedesDepth` is
+the next cut of it.
 
 This standalone Remotion project also contains the v7 product film for Palamedes
 2.0: 3:06 at 1920 × 1080 and 30 fps. It remains on Bunny Stream as
@@ -24,7 +25,7 @@ pnpm run studio          # preview the film and its poster
 pnpm run render:picture  # muted film → audio/.work/out/picture.mp4
 pnpm run render:poster   # poster → audio/.work/out/poster.png
 pnpm run render:film     # score, chosen voice takes, mix, picture, MP4 + SRT
-pnpm run render:space    # the 70 s launch film, supersampled → audio/.work/out/palamedes-space.mp4
+pnpm run render:space    # the 70 s launch film (PalamedesDepth), supersampled → audio/.work/out/palamedes-space.mp4
 ```
 
 ## Story and timing
@@ -65,21 +66,24 @@ elsewhere.
 
 ## Launch films
 
-`PalamedesSpace` is the 70 s launch film: one camera flight through a 3D
-space instead of a sequence of slides. The agent translates a booking page,
+`PalamedesDepth` is the 70 s launch film. The agent translates a booking page,
 and the film names the strengths in turn: no keys, the framework wiring
-already built, lint feedback, and speed against tools that do the same job.
-`src/space/camera.tsx` holds the camera, which interpolates the eye's position
-so fly-throughs never brake at a portal; `src/space/Space.tsx` places every
-scene in the world; and `src/space/timeline.ts` holds the 35-bar plan and the
-word cues. Its colors, type, stone ground, and emblem are those of the home page
-and live in `src/space/brand.ts` and `src/space/surfaces.tsx`, so the older films
-keep their own `src/brand.ts`. The `look` prop chooses between `plain` (the
-drifting dust, code on paper) and `woven` (the home page's yarn, code on wax
-tablets). The speed scene reads the site's benchmark data and states the rounded
-range, the machine, and the date, per ADR-011. `PalamedesLaunch` in `src/launch/`
-is the earlier slide-based cut that the space film replaced; it is kept for
-comparison.
+already built, lint feedback, speed against tools that do the same job, and
+the skill. Each scene is one composed plate in the home page's materials
+(stone, papyrus slips, wax tablets, clay tags) and, where it fits, one of its
+photographs; the camera glides straight back from one plate to the next,
+which fades in from the depth and away again. A fine cord, `src/depth/cord.tsx`,
+appears only where it tells the story: it carries the task to the page, wires
+the files a key-based setup writes, threads the frameworks, and underlines the
+claim. `src/depth/Film.tsx` places the scenes and holds their cues; palette,
+materials, and ground are in `src/depth/`, so the older films keep their own
+`src/brand.ts`. The speed scene reads the site's benchmark data and states the
+rounded range, the machine, and the date, per ADR-011.
+
+`PalamedesSpace` in `src/space/` is the published launch-v1 cut, one camera
+flight through a 3D space, and `src/space/timeline.ts` holds the 35-bar plan and
+word cues both films share. `PalamedesLaunch` in `src/launch/` is the
+slide-based cut before it. Both are kept for comparison and rebuilds.
 
 Both films use Chris, an ElevenLabs premade voice, and an original piano
 deep-house score at 120 BPM, one bar to 2 s. `audio/deep.py` writes and renders
@@ -91,13 +95,13 @@ voice, score, mix, picture, and MP4 from `audio/cues/space.json` or
 Lanczos, so type that drifts by fractions of a pixel does not shimmer. The build
 also writes SRT and word-timed WebVTT captions next to the MP4.
 
-The home page's still is frame 80, cropped a little closer:
+The home page's still is frame 80:
 
 ```sh
-pnpm exec remotion still src/index.ts PalamedesSpace audio/.work/out/space-poster.png \
-  --frame=80 --scale=2 --props='{"look":"woven"}'
-magick audio/.work/out/space-poster.png -gravity center -crop 3000x1688+0+20 +repage \
-  -resize '1600x900!' -quality 84 ../site/public/media/palamedes-film-poster.webp
+pnpm exec remotion still src/index.ts PalamedesDepth audio/.work/out/space-poster.png \
+  --frame=80 --scale=2
+magick audio/.work/out/space-poster.png -resize 1600x900 -quality 84 \
+  ../site/public/media/palamedes-film-poster.webp
 ```
 
 The launch film is a second video, not a new cut of the homepage film. Publish
