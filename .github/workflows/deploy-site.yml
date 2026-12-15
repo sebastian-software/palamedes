@@ -57,8 +57,17 @@ on:
 permissions:
   contents: read
 
+# One deploy at a time. A group holds a single waiting run, and a newer one
+# replaces it. Publish completes on every push to main, so its no-op runs must
+# stay out of the group: they would replace a waiting push run and then skip,
+# leaving that commit undeployed. Keep the condition in step with `build.if`.
 concurrency:
-  group: deploy-site
+  group: >-
+    ${{ (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.conclusion == 'success' &&
+    github.event.workflow_run.event == 'push' &&
+    startsWith(github.event.workflow_run.head_commit.message, 'chore: release main')))
+    && 'deploy-site' || format('deploy-site-noop-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:

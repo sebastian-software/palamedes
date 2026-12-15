@@ -6029,6 +6029,22 @@ describe("workflow contracts", () => {
     );
   });
 
+  it("keeps no-op Publish runs out of the deploy queue", async () => {
+    const deploySite = await readRepositoryFile(".github/workflows/deploy-site.yml");
+    const squash = (text) => text.replaceAll(/\s+/gu, " ").trim();
+    const condition = /\n {4}if: >-\n((?: {6}.+\n)+)/u.exec(
+      job(deploySite, "build", "deploy"),
+    )?.[1];
+    const group = /\n {2}group: >-\n((?: {4}.+\n)+)/u.exec(deploySite)?.[1];
+
+    expect(condition).toBeTruthy();
+    // A waiting run is replaced by the next one in its group. Runs the build
+    // job would skip get a group of their own, under the very same condition.
+    expect(squash(group)).toBe(
+      `\${{ (${squash(condition)}) && 'deploy-site' || format('deploy-site-noop-{0}', github.run_id) }}`,
+    );
+  });
+
   it("keeps HTML live smoke probes independent of mutable page copy", async () => {
     const deploySite = await readRepositoryFile(".github/workflows/deploy-site.yml");
     const verify = job(deploySite, "verify", "__missing__");
