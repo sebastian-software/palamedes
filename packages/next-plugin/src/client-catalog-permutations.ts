@@ -2093,6 +2093,7 @@ function resolveUniqueTopLevelImportSource(
   scopeSource: string,
   ns: string,
   moduleParam: string | undefined,
+  followAlias = true,
 ): string | undefined {
   type ImportScopeFrame = {
     isFunction: boolean;
@@ -2346,21 +2347,36 @@ function resolveUniqueTopLevelImportSource(
                 ? new RegExp(`^${escapeRegExpLiteral(moduleParam)}\\s*\\.\\s*[ir]\\s*\\(`, "u")
                 : /^require\s*\(/u;
               const callMatch = expectedPrefix.exec(scopeSource.slice(rhsStart));
-              if (!callMatch) return;
-              const callParen = rhsStart + callMatch[0].length - 1;
-              const callEnd = scanBalancedEnd(scopeSource, callParen);
-              if (callEnd === -1 || !endsInitializerAt(scopeSource, callEnd)) return;
-              const arg = scopeSource.slice(callParen + 1, callEnd - 1).trim();
-              if (moduleParam !== undefined) {
-                const normalizedId = normalizeTurbopackModuleId(arg);
-                if (!normalizedId) return;
-                resolvedSource = normalizedId;
+              if (callMatch) {
+                const callParen = rhsStart + callMatch[0].length - 1;
+                const callEnd = scanBalancedEnd(scopeSource, callParen);
+                if (callEnd === -1 || !endsInitializerAt(scopeSource, callEnd)) return;
+                const arg = scopeSource.slice(callParen + 1, callEnd - 1).trim();
+                if (moduleParam !== undefined) {
+                  const normalizedId = normalizeTurbopackModuleId(arg);
+                  if (!normalizedId) return;
+                  resolvedSource = normalizedId;
+                } else {
+                  const spec = parseJsStringLiteral(arg);
+                  if (!spec) return;
+                  resolvedSource = spec;
+                }
+                index = callEnd;
               } else {
-                const spec = parseJsStringLiteral(arg);
-                if (!spec) return;
-                resolvedSource = spec;
+                // Scope-hoisted module fragments share one import through an alias:
+                // `var ns = a.i(1); var ns__1 = ns;`. The import has to precede the
+                // alias, and neither binding may be written anywhere in the module.
+                if (!followAlias) return;
+                const aliased = /^[A-Za-z_$][\w$]*/u.exec(scopeSource.slice(rhsStart))?.[0];
+                if (!aliased || !endsInitializerAt(scopeSource, rhsStart + aliased.length)) return;
+                const [before, anywhere] = [scopeSource.slice(0, wordStart), scopeSource].map(
+                  (source) =>
+                    resolveUniqueTopLevelImportSource(source, aliased, moduleParam, false),
+                );
+                if (before === undefined || before !== anywhere) return;
+                resolvedSource = before;
+                index = rhsStart + aliased.length;
               }
-              index = callEnd;
             } else {
               const isObjectKey =
                 (prevNonWsChar === "{" || prevNonWsChar === ",") && scopeSource[afterWord] === ":";
@@ -2687,10 +2703,20 @@ function unwrapTurbopackCompileTimeBranches(source: string): string {
   return body;
 }
 
+/** The truthy `process.env.TURBOPACK` constant, minified or unminified. */
+const TURBOPACK_BUNDLER_ARGUMENT = `(?:!0|true|\\(\\s*"TURBOPACK compile-time value"\\s*,\\s*(?:!0|true)\\s*\\))`;
+
+/**
+ * Whether a module is Next's external app-page runtime, directly or through
+ * re-exports. Through Next 16.5 that runtime exports the route module itself.
+ * Next 16.6 shares one bundle between bundlers: it exports a factory, and
+ * `module.compiled.js` exports the result of calling it with the bundler.
+ */
 function isNextAppPageExternalModule(
   moduleId: string,
   resolveModule: TurbopackModuleResolver,
   depth = 0,
+  directOnly = false,
 ): boolean {
   if (depth > 4) return false;
   const factory = resolveModule(moduleId);
@@ -2721,6 +2747,23 @@ function isNextAppPageExternalModule(
     const specA = parseJsStringLiteral(externalViaVar[2]!);
     const specB = parseJsStringLiteral(externalViaVar[3] ?? externalViaVar[4] ?? "");
     return specA !== undefined && specA === specB && NEXT_APP_PAGE_EXTERNAL_SPECIFIER.test(specA);
+  }
+
+  if (directOnly) return false;
+
+  // Factory call: `b.exports = a.r(14936)(!0)` or
+  // `module.exports = a.r(14936)(("TURBOPACK compile-time value", true))`.
+  // Only the external runtime itself may be called.
+  const factoryCall = new RegExp(
+    `^[A-Za-z_$][\\w$]*\\.exports\\s*=\\s*${p}\\.r\\(\\s*(\\d+(?:\\.\\d+)?(?:[eE]\\+?\\d+)?|"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')\\s*\\)\\s*\\(\\s*${TURBOPACK_BUNDLER_ARGUMENT}\\s*\\)\\s*;?$`,
+    "u",
+  ).exec(body);
+  if (factoryCall) {
+    const runtimeId = normalizeTurbopackModuleId(factoryCall[1]!);
+    return (
+      runtimeId !== undefined &&
+      isNextAppPageExternalModule(runtimeId, resolveModule, depth + 1, true)
+    );
   }
 
   // Re-export hop: `b.exports = a.r(18622)` or `a.n(a.i(18622))`
