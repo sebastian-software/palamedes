@@ -1,4 +1,4 @@
-import { RivalPage } from "~/components/compare/RivalPage";
+import { ComparePage } from "~/components/compare/ComparePage";
 import { pageMeta } from "~/lib/meta";
 import { rivalBySlug } from "~/data/rivals";
 
@@ -16,5 +16,5 @@ export function meta() {
 }
 
 export default function CompareFbtee() {
-  return <RivalPage rival={rival} />;
+  return <ComparePage rival={rival} />;
 }
