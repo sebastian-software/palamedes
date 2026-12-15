@@ -42,6 +42,9 @@ node scripts/fuzz-native.mjs scheduled
 
 The independent `fuzz/Cargo.lock` pins the fuzz dependency graph. The runner
 fetches it with `--locked`, builds offline, and refuses to run if the lock changes.
+A release bumps the workspace crate versions recorded in it through the `toml`
+extra-file in `.release-please-config.json`; `pnpm check:release-set` verifies
+that the entry names every path crate in the lockfile.
 This nightly is only for sanitizer instrumentation; the normal workspace stable
 and MSRV gates remain in the main CI workflow.
 The separate fuzz dependency graph also passes the repository's cargo-deny
