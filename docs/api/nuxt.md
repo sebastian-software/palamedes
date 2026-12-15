@@ -12,8 +12,8 @@ pnpm add @palamedes/core @palamedes/nuxt @palamedes/runtime
 pnpm add -D @palamedes/cli
 ```
 
-The module supports Nuxt `^4.6.0` on Node.js 24.3.0 or newer. The demo
-application verifies Nuxt 4.6.2 with Vue 3.5.44, Vite 8.3, and Nitro 2.13.5.
+The module supports Nuxt `^4.6.4` on Node.js 24.3.0 or newer. The demo
+application verifies Nuxt 4.6.4 with Vue 3.5.44, Vite 8.3, and Nitro 2.14.0.
 The package is ESM-only.
 
 ## Setup

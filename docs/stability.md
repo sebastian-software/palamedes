@@ -73,8 +73,8 @@ release.
 | `@palamedes/react-router`                             | Stable   | ESM-only React Router Framework Mode root middleware, server entry, and locale resolver contract for `react-router@^8.5.0`; the examples verify React Router `8.5.0`. RSC mode is not supported.                                                         |
 | `@palamedes/remix`                                    | Stable   | Full-stack Remix v3 adapter for `remix@^3.0.0`; the examples verify Remix `3.0.0` with Node `>=24.3.0`, and all four strategies have public HTTPS browser proofs.                                                                                        |
 | `@palamedes/vue` and `@palamedes/svelte`              | Stable   | Vite presets for core macros in Vue 3 single-file components and Svelte 5 components, rendered in the browser. Macros work in script blocks; see the [Vue](#vue-contract) and [Svelte](#svelte-contract) contracts.                                      |
-| `@palamedes/nuxt`                                     | Stable   | ESM-only Nuxt module, request policy contract, and Nitro handler helper for `nuxt@^4.6.0`; the demo verifies Nuxt `4.6.2` on Nitro's Node server preset. See the [Nuxt contract](#nuxt-contract).                                                        |
-| `@palamedes/sveltekit`                                | Stable   | ESM-only SvelteKit `handle` hook, locale resolver contract, and Vite preset for `@sveltejs/kit@^3.1.0`; the demo verifies SvelteKit `3.1.0` with the Node adapter. See the [SvelteKit contract](#sveltekit-contract).                                    |
+| `@palamedes/nuxt`                                     | Stable   | ESM-only Nuxt module, request policy contract, and Nitro handler helper for `nuxt@^4.6.4`; the demo verifies Nuxt `4.6.4` on Nitro's Node server preset. See the [Nuxt contract](#nuxt-contract).                                                        |
+| `@palamedes/sveltekit`                                | Stable   | ESM-only SvelteKit `handle` hook, locale resolver contract, and Vite preset for `@sveltejs/kit@^3.1.1`; the demo verifies SvelteKit `3.1.1` with the Node adapter. See the [SvelteKit contract](#sveltekit-contract).                                    |
 | `@palamedes/config`                                   | Stable   | Config file names, `defineConfig`, and the config schema are public.                                                                                                                                                                                     |
 | `@palamedes/cli`                                      | Stable   | Documented commands and flags are public. New commands may appear in minors.                                                                                                                                                                             |
 | `@palamedes/extractor` and `@palamedes/transform`     | Preview  | Published advanced-tooling APIs; their integration boundaries may evolve before promotion.                                                                                                                                                               |
@@ -128,9 +128,9 @@ rendering is covered by the SvelteKit contract below. See the
 
 ### SvelteKit contract
 
-`@palamedes/sveltekit` is **Stable** for `@sveltejs/kit@^3.1.0`. The
-[demo application](../examples/sveltekit/README.md) verifies SvelteKit 3.1.0
-with Svelte 5.57.2, Vite 8.2.2, and the Node adapter 6.0.0. Development and
+`@palamedes/sveltekit` is **Stable** for `@sveltejs/kit@^3.1.1`. The
+[demo application](../examples/sveltekit/README.md) verifies SvelteKit 3.1.1
+with Svelte 5.57.2, Vite 8.2.4, and the Node adapter 6.0.1. Development and
 production checks cover the shared four-language booking demo, translated HTML
 without JavaScript, matching hydration, lazy components and routes, endpoint
 macros, overlapping request isolation, locale navigation, and production
@@ -146,9 +146,9 @@ nonces for the import map, and catalog HMR are not verified. See the
 
 ### Nuxt contract
 
-`@palamedes/nuxt` is **Stable** for `nuxt@^4.6.0`. The
-[demo application](../examples/nuxt/README.md) verifies Nuxt 4.6.2 with Vue
-3.5.44, Vite 8.3.4, and Nitro 2.13.5 on Node.js. Development and production
+`@palamedes/nuxt` is **Stable** for `nuxt@^4.6.4`. The
+[demo application](../examples/nuxt/README.md) verifies Nuxt 4.6.4 with Vue
+3.5.44, Vite 8.3.4, and Nitro 2.14.0 on Node.js. Development and production
 checks cover four-language SSR HTML without JavaScript, hydration, lazy
 components and pages, Nitro API handlers, parallel request isolation, and
 document locale navigation. Production initial and async-component catalog

@@ -1,8 +1,8 @@
 # Nuxt 4 demo
 
 This application runs the Frontend Stage 2026 booking demo with
-[`@palamedes/nuxt`](../../packages/nuxt/README.md), Nuxt 4.6.2, Vue 3.5.44,
-Vite 8.3.4, and Nitro 2.13.5 on Node.js. It shares `EVENT` and the stylesheet
+[`@palamedes/nuxt`](../../packages/nuxt/README.md), Nuxt 4.6.4, Vue 3.5.44,
+Vite 8.3.4, and Nitro 2.14.0 on Node.js. It shares `EVENT` and the stylesheet
 from `@palamedes/example-ui` with the other framework examples. English,
 German, French, and Spanish messages live in `.vue` scripts and a Nitro API
 handler.

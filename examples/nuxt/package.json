@@ -17,7 +17,7 @@
     "@palamedes/nuxt": "link:../../packages/nuxt",
     "@palamedes/runtime": "link:../../packages/runtime",
     "h3": "1.15.11",
-    "nuxt": "4.6.2",
+    "nuxt": "4.6.4",
     "vue": "3.5.44"
   },
   "devDependencies": {
