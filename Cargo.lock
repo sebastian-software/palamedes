@@ -69,9 +69,9 @@ dependencies = [
 
 [[package]]
 name = "app-tracking"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa58c309510137f42a7513fa5af4a9448629b408027fc87e3f921b8f87c4fa5e"
+checksum = "bddc57d30bbc0f4ffaa2976896d2bcd2f4b2f028ffc8486d4190b0d580c009cb"
 dependencies = [
  "getrandom 0.4.3",
  "rustix",
