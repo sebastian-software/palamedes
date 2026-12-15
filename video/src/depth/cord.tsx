@@ -27,6 +27,8 @@ interface Sample {
 
 const W = 1920;
 const H = 1080;
+/** The sway: world pixels of lift, world pixels per wave, radians per frame. */
+const SWAY = { height: 11, length: 1600, speed: 0.07 };
 
 function curve(p0: Vec, p1: Vec, p2: Vec, p3: Vec, t: number): Vec {
   const gap = (a: Vec, b: Vec) =>
@@ -102,9 +104,11 @@ function draw(c: CanvasRenderingContext2D, cord: Cord, shots: readonly Shot[], f
     if (pts.length > 1) stroke(c, pts, cord.width, front);
     pts.length = 0;
   };
-  for (const sample of samples) {
-    if (sample.s > front) break;
-    const [vx, vy, depth] = viewOf(pose, sample.p);
+  for (const point of samples) {
+    if (point.s > front) break;
+    // A slow wave runs along the whole cord, so it hangs in the air and never jumps.
+    const wave = Math.sin((point.s / SWAY.length) * Math.PI * 2 - frame * SWAY.speed);
+    const [vx, vy, depth] = viewOf(pose, [point.p[0], point.p[1] + wave * SWAY.height, point.p[2]]);
     if (depth < 140) {
       flush();
       continue;
@@ -118,7 +122,7 @@ function draw(c: CanvasRenderingContext2D, cord: Cord, shots: readonly Shot[], f
     }
     // Close to the lens the cord stays fine and fades, instead of swelling into a rope.
     const near = Math.min(1, Math.max(0, (depth - 300) / 700));
-    pts.push({ x, y, w: Math.min(cord.width * k, 9), a: fog(depth, 12_000) * near, s: sample.s });
+    pts.push({ x, y, w: Math.min(cord.width * k, 9), a: fog(depth, 12_000) * near, s: point.s });
   }
   flush();
 }

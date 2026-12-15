@@ -1,4 +1,10 @@
-import type { CSSProperties, ReactNode } from "react";
+import {
+  type ComponentProps,
+  createContext,
+  type CSSProperties,
+  type ReactNode,
+  useContext,
+} from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 
 import cueSheet from "../../audio/cues/space.json";
@@ -10,11 +16,15 @@ import {
   displayFactorRange,
 } from "../../../site/app/data/bench";
 import scribe from "../../../site/public/storyline/action-2000.jpg";
-import { pop, scramble } from "../flight/motion";
+import review from "../../../site/public/storyline/austausch-1100.jpg";
+import apprentice from "../../../site/public/storyline/lehrling-1100.jpg";
+import sealing from "../../../site/public/storyline/siegeln-haende-1660.jpg";
+import crossing from "../../../site/public/storyline/ueberfahrt-2000.jpg";
+import { scramble } from "../flight/motion";
 import { snap, typedAt } from "../launch/parts";
 import { ROWS } from "../scenes/Wiring";
 import { C, CAPS, FONT } from "../space/brand";
-import { At, Line, type Shot, type Vec, World } from "../space/camera";
+import { At as Placed, type Shot, type Vec, World } from "../space/camera";
 import { DrawnLogo } from "../space/DrawnLogo";
 import { StoneGround } from "../space/surfaces";
 import { at, SCENES, SPACE_DURATION, WORDS } from "../space/timeline";
@@ -31,22 +41,17 @@ import {
   useTextures,
 } from "../style/materials";
 import { RELEASE, useBrandFonts } from "../ui";
-import { type Cord, Cords, type Knot } from "./cord";
+import { Cords, type Knot } from "./cord";
 
 /*
- * The launch film as one flight into the depth of the home page's stone: each scene
- * stands a little further back than the last, built in layers like the page's own
- * compositions (photograph, slip, tablet, tag), and one fine cord leads the camera
- * from the first task to the last line. Story, voice cues and bars are those of the
- * space film (src/space/timeline.ts and audio/cues/space.json).
+ * The launch film as a calm walk into the depth of the home page's stone. Each scene
+ * is one composed plate, set a little further back than the last, most of them beside
+ * one of the page's photographs; within a scene, slips slide in and are wiped away to
+ * the side. One fine cord sways from scene to scene. Story, voice cues and bars are
+ * those of the space film (src/space/timeline.ts and audio/cues/space.json).
  */
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const lerp3 = (a: Vec, b: Vec, t: number): Vec => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
 
 /* ---- cues, in film frames ---------------------------------------------------- */
 const SEND = 84;
@@ -65,165 +70,100 @@ const LIB: Record<string, number> = {
   svelte: at(WORDS.svelte),
   solid: at(WORDS.solid),
 };
-const REACT = LIB.react ?? 0;
 const HOSTS = at(WORDS.frameworks);
-const CHECK_IN = SCENES.check.from;
-const WRONG_AT = CHECK_IN + 12;
-const SCAN = at(WORDS.wrong) - 6;
 const FLAG = at(WORDS.hears);
 const FIX = at(WORDS.notUsers) - 6;
 const CLEAN = at(WORDS.notUsers) + 16;
 const RACE = at(WORDS.files) + 6;
 const CLAIM = at(WORDS.seconds) + 8;
-const COMMAND = at(WORDS.skill) - 18;
-const ASK = at(WORDS.ask) - 4;
+const ASK = at(WORDS.ask) - 2;
 const ASK_SEND = at(WORDS.ask) + 46;
 const END = SCENES.end.from;
 const MAKERS = SCENES.makers.from;
 
-/* ---- places, one behind the other -------------------------------------------- */
-const SLIP: Vec = [-420, 300, 0];
-const PHOTO: Vec = [430, -110, -900];
-const PAGE: Vec = [200, 0, -5000];
-const TABLET: Vec = [600, 150, -9000];
-/** The libraries hang on the cord in front, the frameworks on a second one further back. */
-const FRONT = { y: -300, z: -12_500, from: -1850, to: 1850 };
-const BACK = { y: -900, z: -14_800, from: -2700, to: 2700 };
-const CHECK: Vec = [0, 80, -25_500];
-const RACE_AT: Vec = [200, 0, -29_500];
-const TRACK = { from: -1150, to: 1050, top: -360, gap: 150 };
-const SKILL: Vec = [400, 0, -33_500];
-const CLAIM_AT: Vec = [400, 0, -37_500];
-const MAKERS_AT: Vec = [400, 1500, -37_800];
-
-/* The files a key-based setup writes for one page, around the page in depth. */
-const SOURCE_AT: Vec = [-820, -430, -5300];
-const LOCALE_AT: Vec[] = [
-  [1150, -430, -5200],
-  [1380, -60, -5550],
-  [1200, 320, -5100],
-];
-const GLUE_AT: Vec[] = [
-  [820, 760, -4700],
-  [-120, 880, -5650],
-  [-1050, 560, -5900],
-  [-1350, 80, -4800],
-];
-const DETOUR_FROM: Vec = [700, -160, -5100];
-const DETOUR_TO: Vec = [900, 300, -6900];
-const DETOUR: Knot[] = [
-  { p: LOCALE_AT[0] as Vec, f: COPIES + 2 },
-  { p: LOCALE_AT[1] as Vec, f: COPIES + 10 },
-  { p: LOCALE_AT[2] as Vec, f: COPIES + 18, until: LOADERS - 4 },
-  { p: GLUE_AT[0] as Vec, f: LOADERS + 2 },
-  { p: GLUE_AT[1] as Vec, f: LOADERS + 11 },
-  { p: GLUE_AT[2] as Vec, f: LOADERS + 20 },
-  { p: GLUE_AT[3] as Vec, f: LOADERS + 29 },
-  { p: [-900, 1000, -4600], f: LOADERS + 43 },
-  { p: [400, 1100, -5400], f: LOADERS + 60 },
-  { p: [1250, 820, -6000], f: LOADERS + 76 },
-];
-
-/* The frameworks hang along a line that runs back into the depth. */
-const LIBRARIES = ROWS[0]?.flatMap((group) => group.marks) ?? [];
-const HOSTED = ROWS[1]?.flatMap((group) => group.marks) ?? [];
-const LIB_ORDER = ["react", "vue", "svelte", "solid"];
-const LIB_X = [-1050, -350, 350, 1050];
-const HOST_X = [-2100, -1400, -700, 0, 700, 1400, 2100];
-const BACK_CORD: Cord = {
-  width: 5,
-  knots: [
-    { p: [BACK.from, BACK.y, BACK.z], f: HOSTS - 12 },
-    { p: [BACK.to, BACK.y, BACK.z], f: HOSTS + 20 },
-  ],
+/* ---- the scenes, one behind the other, and when the camera moves between them ---- */
+const STEP = 3200;
+const SCENE = [
+  "hook",
+  "pages",
+  "reveal",
+  "wired",
+  "check",
+  "fast",
+  "skill",
+  "end",
+  "makers",
+] as const;
+type Scene = (typeof SCENE)[number];
+const Z = Object.fromEntries(SCENE.map((name, i) => [name, -i * STEP])) as Record<Scene, number>;
+const plane = (scene: Scene, x = 0, y = 0, dz = 0): Vec => [x, y, Z[scene] + dz];
+/** Frames at which the camera leaves a scene, and arrives at the next 36 frames later. */
+const LEAVE: Record<Exclude<Scene, "makers">, number> = {
+  hook: SEND + 8,
+  pages: SHOULDERS + 6,
+  reveal: SETTLE + 76,
+  wired: SCENES.check.from - 12,
+  check: SCENES.fast.from - 12,
+  fast: SCENES.skill.from - 10,
+  skill: SCENES.end.from - 16,
+  end: MAKERS - 8,
 };
+const GLIDE = 36;
+const arrive = (scene: Scene) => {
+  const i = SCENE.indexOf(scene);
+  return i === 0 ? 0 : LEAVE[SCENE[i - 1] as Exclude<Scene, "makers">] + GLIDE;
+};
+const leave = (scene: Scene) => (scene === "makers" ? SPACE_DURATION : LEAVE[scene]);
+/**
+ * A scene fades in from the depth while the camera glides toward it, and fades away as
+ * soon as the camera sets off again, so the camera never flies through a photograph.
+ */
+const Presence = createContext(1);
+const presence = (scene: Scene, frame: number) =>
+  interpolate(frame, [arrive(scene) - GLIDE, arrive(scene) - 6], [0, 1], clamp) *
+  (1 - interpolate(frame, [leave(scene), leave(scene) + 14], [0, 1], clamp));
 
-function mainCord(frame: number): Knot[] {
-  const taut = interpolate(frame, [SHOULDERS + 4, SHOULDERS + 40], [0, 1], {
-    ...clamp,
-    easing: (t) => 1 - (1 - t) ** 3,
-  });
-  const detour = DETOUR.map((knot, i) => ({
-    ...knot,
-    p: lerp3(knot.p, lerp3(DETOUR_FROM, DETOUR_TO, (i + 1) / (DETOUR.length + 1)), taut),
-  }));
-  return [
-    { p: [-1500, 820, 900], f: -30 },
-    { p: [-700, 520, 300], f: 0 },
-    { p: [-350, 360, 20], f: 30 },
-    { p: [300, 420, -900], f: 56 },
-    { p: [620, 300, -2400], f: 76, until: SEND + 4 },
-    { p: [300, 120, -3900], f: 104 },
-    { p: add(PAGE, [0, 40, -20]), f: 118 },
-    { p: DETOUR_FROM, f: 126, until: COPIES - 6 },
-    ...detour,
-    { p: DETOUR_TO, f: LOADERS + 90, until: SHOULDERS + 12 },
-    { p: [700, 220, -8200], f: SHOULDERS + 26 },
-    { p: add(TABLET, [0, 0, -20]), f: SHOULDERS + 32 },
-    { p: [1300, 80, -9300], f: SHOULDERS + 40, until: REACT - 50 },
-    { p: [-2300, -650, -11_900], f: REACT - 30 },
-    { p: [FRONT.from, FRONT.y, FRONT.z], f: REACT - 24 },
-    { p: [FRONT.to, FRONT.y, FRONT.z], f: REACT - 4 },
-    { p: [2400, -100, -13_400], f: REACT + 8, until: CHECK_IN - 10 },
-    { p: [900, 0, -20_000], f: CHECK_IN + 8 },
-    { p: add(CHECK, [-500, 0, -20]), f: CHECK_IN + 20 },
-    { p: add(CHECK, [600, -40, -20]), f: CHECK_IN + 30, until: SCENES.check.to - 26 },
-    { p: [-200, -500, -28_000], f: RACE - 14 },
-    { p: lane(0, TRACK.from - 60), f: RACE - 2 },
-    { p: lane(0, TRACK.from), f: RACE },
-    { p: lane(0, TRACK.to), f: RACE + 3, until: SCENES.skill.from - 16 },
-    { p: [900, 200, -31_600], f: SCENES.skill.from + 6 },
-    { p: add(SKILL, [0, 240, 30]), f: ASK, until: ASK_SEND + 2 },
-    { p: [0, 160, -35_600], f: ASK_SEND + 36 },
-    { p: add(CLAIM_AT, [-1500, 120, 0]), f: END + 6 },
-    { p: add(CLAIM_AT, [-1180, 70, 0]), f: END + 16 },
-    { p: add(CLAIM_AT, [-500, 66, 0]), f: END + 30 },
-    { p: add(CLAIM_AT, [-60, 70, 0]), f: END + 42 },
-  ];
+function At(props: ComponentProps<typeof Placed>) {
+  const k = useContext(Presence);
+  return <Placed {...props} opacity={(props.opacity ?? 1) * k} />;
 }
 
-/** A point on a race lane, upright and square to the camera. */
-function lane(i: number, x: number): Vec {
-  return add(RACE_AT, [x, TRACK.top + i * TRACK.gap, 0]);
+function Show({ scene, frame, children }: { scene: Scene; frame: number; children: ReactNode }) {
+  const k = presence(scene, frame);
+  return k > 0.005 ? <Presence.Provider value={k}>{children}</Presence.Provider> : null;
 }
 
-/* Same job, other tools, in the order they finish; Palamedes runs the first lane. */
-const JOB = BENCH_REALISTIC.rows
-  .filter((row) => row.accent || row.sameScope)
-  .sort((a, b) => a.medianMs - b.medianMs);
-const LANES: Cord[] = JOB.slice(1).map((row, i) => ({
-  width: 6,
-  knots: [
-    { p: lane(i + 1, TRACK.from), f: RACE },
-    { p: lane(i + 1, TRACK.to), f: RACE + (row.medianMs / 1000) * 30 },
-  ],
-}));
+/** At each scene the camera rests square to it and moves in a little: a slow dolly. */
+const SHOTS: readonly Shot[] = SCENE.flatMap((scene) => [
+  { f: arrive(scene), at: plane(scene), dist: 1470 },
+  { f: leave(scene), at: plane(scene), dist: 1400 },
+]);
 
-/* ---- the flight ----------------------------------------------------------------- */
-const SHOTS: readonly Shot[] = [
-  { f: 0, at: [0, 70, -300], dist: 2500 },
-  { f: SEND + 2, at: [0, 70, -300], dist: 1950 },
-  { f: 128, at: PAGE, dist: 1350 },
-  { f: KEY - 6, at: PAGE, dist: 1250 },
-  { f: COPIES + 24, at: add(PAGE, [160, 0, -300]), dist: 2050, yaw: -4 },
-  { f: LOADERS + 50, at: add(PAGE, [0, 240, -400]), dist: 3050, yaw: 5 },
-  { f: SHOULDERS, at: add(PAGE, [80, 250, -400]), dist: 2850, yaw: 2 },
-  { f: SHOULDERS + 36, at: TABLET, dist: 1400 },
-  { f: REACT - 44, at: add(TABLET, [40, 0, 0]), dist: 1300 },
-  { f: REACT - 8, at: [0, -20, FRONT.z], dist: 2050 },
-  { f: HOSTS - 10, at: [0, -30, FRONT.z], dist: 2000 },
-  { f: HOSTS + 30, at: [0, -380, FRONT.z - 900], dist: 3150 },
-  { f: CHECK_IN - 4, at: [0, -380, FRONT.z - 900], dist: 3050 },
-  { f: CHECK_IN + 34, at: CHECK, dist: 1400 },
-  { f: SCENES.check.to - 22, at: CHECK, dist: 1330 },
-  { f: RACE - 4, at: add(RACE_AT, [0, 40, 0]), dist: 2350 },
-  { f: SCENES.fast.to - 14, at: add(RACE_AT, [0, 40, 0]), dist: 2250 },
-  { f: SCENES.skill.from + 28, at: SKILL, dist: 1500 },
-  { f: SCENES.skill.to - 18, at: SKILL, dist: 1440 },
-  { f: END + 24, at: add(CLAIM_AT, [-100, -20, 0]), dist: 1750 },
-  { f: MAKERS - 8, at: add(CLAIM_AT, [-100, -20, 0]), dist: 1660 },
-  { f: MAKERS + 34, at: MAKERS_AT, dist: 1400 },
-  { f: SPACE_DURATION, at: MAKERS_AT, dist: 1340 },
+/* ---- the cord: across each scene, left to right and back, as on the page ------- */
+const CORD: readonly Knot[] = [
+  { p: [-1400, 560, 600], f: -30 },
+  { p: [-760, 430, 80], f: 0 },
+  { p: [-420, 380, 10], f: 22 },
+  { p: [320, 470, 0], f: 48 },
+  { p: [1180, 440, -220], f: 66, until: LEAVE.hook },
+  { p: plane("pages", 1120, 480, 300), f: arrive("pages") - 14 },
+  { p: plane("pages", 0, 488, 0), f: arrive("pages") + 8 },
+  { p: plane("pages", -1180, 460, -220), f: arrive("pages") + 26, until: LEAVE.pages },
+  { p: plane("reveal", -1120, 470, 300), f: arrive("reveal") - 14 },
+  { p: plane("reveal", -380, 300, -20), f: arrive("reveal") + 2 },
+  { p: plane("reveal", 1180, 470, -220), f: arrive("reveal") + 24, until: LEAVE.reveal },
+  { p: plane("wired", 1120, 480, 300), f: arrive("wired") - 14 },
+  { p: plane("wired", -1180, 470, -220), f: arrive("wired") + 14, until: LEAVE.wired },
+  { p: plane("check", -1120, 480, 300), f: arrive("check") - 14 },
+  { p: plane("check", 1180, 470, -220), f: arrive("check") + 14, until: LEAVE.check },
+  { p: plane("fast", 1120, 490, 300), f: arrive("fast") - 14 },
+  { p: plane("fast", -1180, 480, -220), f: arrive("fast") + 14, until: LEAVE.fast },
+  { p: plane("skill", -1120, 480, 300), f: arrive("skill") - 14 },
+  { p: plane("skill", 380, 320, -10), f: ASK + 8, until: ASK_SEND + 2 },
+  { p: plane("skill", 1180, 470, -220), f: ASK_SEND + 24, until: LEAVE.skill },
+  { p: plane("end", 1180, 420, 300), f: arrive("end") - 14 },
+  { p: plane("end", 860, 352, 0), f: arrive("end") + 6 },
+  { p: plane("end", -860, 350, 0), f: arrive("end") + 36 },
 ];
 
 export function PalamedesDepth({ script = false }: { script?: boolean }) {
@@ -234,21 +174,35 @@ export function PalamedesDepth({ script = false }: { script?: boolean }) {
   return (
     <AbsoluteFill style={{ background: C.stone }}>
       <StoneGround />
-      <Cords
-        shots={SHOTS}
-        frame={frame}
-        cords={[{ width: 5, knots: mainCord(frame) }, BACK_CORD, ...LANES]}
-      />
+      <Cords shots={SHOTS} frame={frame} cords={[{ width: 5, knots: CORD }]} />
       <World shots={SHOTS} frame={frame} ground="transparent">
-        <Hook frame={frame} />
-        <Pains frame={frame} />
-        <Reveal frame={frame} />
-        <Wiring frame={frame} />
-        <Check frame={frame} />
-        <Race frame={frame} />
-        <Skill frame={frame} />
-        <Claim frame={frame} />
-        <Makers frame={frame} />
+        <Show scene="hook" frame={frame}>
+          <Hook frame={frame} />
+        </Show>
+        <Show scene="pages" frame={frame}>
+          <Pages frame={frame} />
+        </Show>
+        <Show scene="reveal" frame={frame}>
+          <Reveal frame={frame} />
+        </Show>
+        <Show scene="wired" frame={frame}>
+          <Wired frame={frame} />
+        </Show>
+        <Show scene="check" frame={frame}>
+          <Check frame={frame} />
+        </Show>
+        <Show scene="fast" frame={frame}>
+          <Fast frame={frame} />
+        </Show>
+        <Show scene="skill" frame={frame}>
+          <Skill frame={frame} />
+        </Show>
+        <Show scene="end" frame={frame}>
+          <Claim frame={frame} />
+        </Show>
+        <Show scene="makers" frame={frame}>
+          <Makers frame={frame} />
+        </Show>
       </World>
       {script ? <Script frame={frame} /> : null}
       <AbsoluteFill style={{ opacity: out }}>
@@ -259,8 +213,35 @@ export function PalamedesDepth({ script = false }: { script?: boolean }) {
 }
 
 /* ---- shared pieces ---------------------------------------------------------------- */
-const fade = (frame: number, from: number, frames = 12) =>
+const fade = (frame: number, from: number, frames = 14) =>
   interpolate(frame, [from, from + frames], [0, 1], { ...clamp, easing: (x) => 1 - (1 - x) ** 3 });
+
+/**
+ * A slip slides in from one side and, if asked, is wiped out to the other: the
+ * horizontal offset in world pixels and the opacity.
+ */
+function slide(frame: number, from: number, wipe?: number, side: 1 | -1 = 1) {
+  const t = interpolate(frame, [from, from + 18], [0, 1], {
+    ...clamp,
+    easing: (x) => 1 - (1 - x) ** 3,
+  });
+  const u =
+    wipe === undefined
+      ? 0
+      : interpolate(frame, [wipe, wipe + 16], [0, 1], { ...clamp, easing: (x) => x * x });
+  return { dx: (1 - t) * 260 * side - u * 1700 * side, opacity: Math.min(t, 1 - u * 0.6) };
+}
+
+const Photo = ({ src, width, shade = true }: { src: string; width: number; shade?: boolean }) => (
+  <Img
+    src={src}
+    style={{
+      display: "block",
+      width,
+      boxShadow: shade ? "0 40px 60px -42px rgba(40, 26, 12, 0.6)" : undefined,
+    }}
+  />
+);
 
 const Label = ({
   children,
@@ -356,56 +337,19 @@ const Caret = ({ frame, size, color }: { frame: number; size: number; color: str
   />
 );
 
-/** A clay tag on a short string from a point of the cord. */
-function Hung({
-  from,
-  to,
-  size,
-  opacity = 1,
-  label,
-  children,
-}: {
-  from: Vec;
-  to: Vec;
-  size: number;
-  opacity?: number;
-  label?: string;
-  children: ReactNode;
-}) {
-  return (
-    <>
-      <Line from={from} to={to} color="#6c5035" width={3} opacity={opacity} edge={false} />
-      <At p={to} edge={false} opacity={opacity} style={{ translate: `${-1.16 * size}px 0` }}>
-        <div style={{ translate: "50% 0" }}>
-          <Tag size={size} label={label}>
-            {children}
-          </Tag>
-        </div>
-      </At>
-    </>
-  );
-}
-
-/* ---- hook: the task, over the scribe ------------------------------------------- */
+/* ---- hook: the task, over the scribe ---------------------------------------------- */
 function Hook({ frame }: { frame: number }) {
-  if (frame > 200) return null;
+  const slip = slide(frame, 2, LEAVE.hook - 6, -1);
   return (
     <>
-      <At p={PHOTO} edge={false} opacity={fade(frame, 0, 18) * (1 - fade(frame, SEND + 2, 14))}>
-        <Img
-          src={scribe}
-          style={{
-            display: "block",
-            width: 1900,
-            boxShadow: "0 40px 60px -40px rgba(40, 26, 12, 0.6)",
-          }}
-        />
+      <At p={plane("hook", 330, -60, -300)} edge={false} opacity={fade(frame, 0, 20)}>
+        <Photo src={scribe} width={1300} />
       </At>
       <At
-        p={SLIP}
+        p={plane("hook", -420 + slip.dx, 270)}
         rotate={[0, 0, -1.3]}
         edge={false}
-        opacity={fade(frame, 4, 14) * (1 - fade(frame, SEND + 12, 12))}
+        opacity={slip.opacity}
       >
         <Prompt
           frame={frame}
@@ -413,15 +357,15 @@ function Hook({ frame }: { frame: number }) {
           from={12}
           frames={56}
           send={SEND}
-          size={56}
-          width={940}
+          size={54}
+          width={900}
         />
       </At>
     </>
   );
 }
 
-/* ---- pains: what a key-based setup writes --------------------------------------- */
+/* ---- pages: what a key-based setup writes for one page ----------------------------- */
 const STRINGS = [
   { key: "booking.title", en: "Your trip" },
   { key: "booking.checkin_lbl", en: "Check-in" },
@@ -522,105 +466,84 @@ function BookingPage({ frame }: { frame: number }) {
   );
 }
 
-/** When Palamedes takes over, the clutter flies apart and past the camera. */
-function scatter(frame: number, p: Vec, i: number): Vec {
-  const t = interpolate(frame, [SHOULDERS + i * 2, SHOULDERS + 26 + i * 2], [0, 1], {
-    ...clamp,
-    easing: (x) => x * x,
+function Pages({ frame }: { frame: number }) {
+  const wipe = SHOULDERS - 4;
+  const card = slide(frame, arrive("pages") - 20, wipe, -1);
+  let glue = 0;
+  GLUE.forEach((file, i) => {
+    if (frame >= LOADERS + i * 9) glue += file.added;
   });
-  return add(p, [(p[0] - PAGE[0]) * 0.9 * t, (p[1] - PAGE[1]) * 0.9 * t, 1400 * t]);
-}
-
-function Pains({ frame }: { frame: number }) {
-  if (frame < 80 || frame > SHOULDERS + 60) return null;
-  const glue = GLUE.reduce<number[]>((sums, file, i) => {
-    sums.push((sums[i - 1] ?? 0) + (frame >= LOADERS + i * 9 ? file.added : 0));
-    return sums;
-  }, []).at(-1);
-  const pieces: { p: Vec; from: number; r: number; node: ReactNode }[] = [
-    {
-      p: SOURCE_AT,
-      from: KEY,
-      r: -3,
-      node: (
-        <Sheet name="BookingPage.tsx" badge={<b style={{ color: C.clay }}>+4 −4</b>} width={520}>
-          <Code size={21}>
-            {STRINGS.map((s) => (
-              <span key={s.key} style={{ display: "block" }}>
-                t("<span style={{ color: C.clay }}>{s.key}</span>")
-              </span>
-            ))}
-          </Code>
-        </Sheet>
-      ),
-    },
-    ...LOCALES.map((file, i) => ({
-      p: LOCALE_AT[i] as Vec,
-      from: COPIES + i * 8,
-      r: [3, -2, 2.5][i] ?? 0,
-      node: (
-        <Sheet note name={file.name} badge={<b style={{ color: C.clay }}>+4</b>} width={500}>
-          <Code size={19}>{file.code}</Code>
-        </Sheet>
-      ),
-    })),
-    ...GLUE.map((file, i) => ({
-      p: GLUE_AT[i] as Vec,
-      from: LOADERS + i * 9,
-      r: [-2, 2, -3, 2.5][i] ?? 0,
-      node: (
-        <Sheet name={file.name} badge={<b style={{ color: C.clay }}>+{file.added}</b>} width={560}>
-          <Code size={20}>{file.code}</Code>
-        </Sheet>
-      ),
-    })),
-  ];
-  const gone = 1 - snap(frame, SHOULDERS, 16);
   return (
     <>
-      <At p={PAGE} edge={false} opacity={fade(frame, 104, 14)}>
+      <At p={plane("pages", -460 + card.dx, -30)} edge={false} opacity={card.opacity}>
         <BookingPage frame={frame} />
       </At>
-      {pieces.map((piece, i) =>
-        frame >= piece.from ? (
+      {LOCALES.map((file, i) => {
+        const piece = slide(frame, COPIES + i * 8, wipe + i * 2, 1);
+        return frame >= COPIES + i * 8 ? (
           <At
-            key={piece.p.join()}
-            p={scatter(frame, piece.p, i)}
-            rotate={[0, 0, piece.r]}
+            key={file.name}
+            p={plane("pages", 540 + i * 24 + piece.dx, -270 + i * 26, i * 4)}
+            rotate={[0, 0, [2.5, -1.5, 1.8][i] ?? 0]}
             edge={false}
-            opacity={fade(frame, piece.from)}
-            scale={0.94 + 0.06 * fade(frame, piece.from)}
+            opacity={piece.opacity}
           >
-            {piece.node}
+            <Sheet note name={file.name} badge={<b style={{ color: C.clay }}>+4</b>} width={480}>
+              <Code size={18}>{file.code}</Code>
+            </Sheet>
           </At>
-        ) : null,
-      )}
+        ) : null;
+      })}
+      {GLUE.map((file, i) => {
+        const piece = slide(frame, LOADERS + i * 9, wipe + 6 + i * 2, 1);
+        return frame >= LOADERS + i * 9 ? (
+          <At
+            key={file.name}
+            p={plane("pages", 520 + i * 22 + piece.dx, 200 + i * 24, 20 + i * 4)}
+            rotate={[0, 0, [-2, 1.5, -1, 2.2][i] ?? 0]}
+            edge={false}
+            opacity={piece.opacity}
+          >
+            <Sheet
+              name={file.name}
+              badge={<b style={{ color: C.clay }}>+{file.added}</b>}
+              width={500}
+            >
+              <Code size={19}>{file.code}</Code>
+            </Sheet>
+          </At>
+        ) : null;
+      })}
       {frame >= LOADERS ? (
-        <At p={[-700, -800, -5900]} edge={false} opacity={fade(frame, LOADERS) * gone}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 30 }}>
-            <Inscription size={300} color={C.clay} style={{ letterSpacing: 0, lineHeight: 0.9 }}>
+        <At
+          p={plane("pages", -460 + card.dx, -400)}
+          edge={false}
+          opacity={fade(frame, LOADERS) * card.opacity}
+        >
+          <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
+            <Inscription size={150} color={C.clay} style={{ letterSpacing: 0, lineHeight: 0.9 }}>
               {glue}
             </Inscription>
-            <Sans size={64}>lines of glue code</Sans>
+            <Sans size={44}>lines of glue code</Sans>
           </div>
         </At>
       ) : null}
       {frame >= LOT ? (
-        <Hung
-          from={[400, 1100, -5400]}
-          to={[480, 1180, -5300]}
-          size={52}
-          opacity={fade(frame, LOT, 8) * gone}
-          label="For one page"
+        <At
+          p={plane("pages", -460 + card.dx, 320)}
+          edge={false}
+          opacity={fade(frame, LOT, 8) * card.opacity}
         >
-          8 files changed · +169 −4
-        </Hung>
+          <Tag size={38} label="For one page">
+            8 files changed · +169 −4
+          </Tag>
+        </At>
       ) : null}
     </>
   );
 }
 
-/* ---- reveal: no keys, the sentence ----------------------------------------------- */
+/* ---- reveal: no keys, the sentence, beside the hands that seal a tablet ------------- */
 const OLD_LINES = [
   '<h1>{t("booking.title")}</h1>',
   '<dt>{t("booking.checkin_lbl")}</dt>',
@@ -646,7 +569,6 @@ const marked = (text: string): ReactNode =>
   );
 
 function Reveal({ frame }: { frame: number }) {
-  if (frame < SHOULDERS || frame > CHECK_IN) return null;
   const lines = OLD_LINES.map((old, i) => {
     const kept = old.indexOf("{");
     const erased = interpolate(
@@ -661,15 +583,15 @@ function Reveal({ frame }: { frame: number }) {
       : typedAt(NEW_LINES[i] ?? "", frame, from, 20);
   });
   const settled = snap(frame, SETTLE, 8);
-  const seal = fade(frame, PALAMEDES - 4, 10);
+  const seal = fade(frame, PALAMEDES - 2, 10);
   return (
     <>
-      <At p={TABLET} rotate={[0, 0, -0.8]} edge={false} opacity={fade(frame, SHOULDERS + 10, 16)}>
-        <Sans size={24} color={C.inkSoft} style={{ marginBottom: 14, textAlign: "right" }}>
-          BookingPage.tsx
-        </Sans>
-        <Tablet padding="40px 52px 44px" frame={24} style={{ width: 1040 }}>
-          <Code size={40} style={{ lineHeight: 1.55 }}>
+      <At p={plane("reveal", 440, -40, -300)} edge={false}>
+        <Photo src={sealing} width={1100} />
+      </At>
+      <At p={plane("reveal", -380, 40)} rotate={[0, 0, -0.6]} edge={false}>
+        <Tablet padding="38px 46px 42px" frame={22} style={{ width: 860 }}>
+          <Code size={34} style={{ lineHeight: 1.55 }}>
             {lines.map((line, i) => (
               <span key={OLD_LINES[i]} style={{ display: "block", minHeight: "1.55em" }}>
                 {marked(line)}
@@ -678,150 +600,119 @@ function Reveal({ frame }: { frame: number }) {
           </Code>
         </Tablet>
       </At>
-      {frame >= PALAMEDES - 4 ? (
+      {frame >= PALAMEDES - 2 ? (
         <At
-          p={add(TABLET, [-530, -200, 60])}
+          p={plane("reveal", -790, -170, 40)}
           edge={false}
           opacity={seal}
-          scale={1.25 - 0.25 * seal}
+          scale={1.2 - 0.2 * seal}
         >
-          <div style={{ filter: "drop-shadow(0 16px 14px rgba(40, 22, 10, 0.45))" }}>
+          <div style={{ filter: "drop-shadow(0 14px 12px rgba(40, 22, 10, 0.45))" }}>
             <DrawnLogo
-              t={interpolate(frame, [PALAMEDES - 4, PALAMEDES + 34], [0, 1], clamp)}
-              size={170}
+              t={interpolate(frame, [PALAMEDES - 2, PALAMEDES + 34], [0, 1], clamp)}
+              size={140}
             />
           </div>
         </At>
       ) : null}
       {frame >= PALAMEDES ? (
-        <At p={add(TABLET, [-200, -250, 0])} edge={false} opacity={fade(frame, PALAMEDES + 4)}>
-          <Inscription size={46} style={{ letterSpacing: CAPS.wordmark }}>
+        <At p={plane("reveal", -470, -205)} edge={false} opacity={fade(frame, PALAMEDES + 4)}>
+          <Inscription size={42} style={{ letterSpacing: CAPS.wordmark }}>
             PALAMEDES
           </Inscription>
         </At>
       ) : null}
-      <Hung
-        from={add(TABLET, [-500, 330, -20])}
-        to={add(TABLET, [-420, 470, 0])}
-        size={36}
-        opacity={fade(frame, SHOULDERS + 40)}
-      >
-        <span style={{ display: "grid" }}>
-          <span style={{ gridArea: "1 / 1", opacity: 1 - settled }}>8 files changed · +169 −4</span>
-          <span style={{ gridArea: "1 / 1", opacity: settled }}>1 source file changed · +4 −4</span>
-        </span>
-      </Hung>
-    </>
-  );
-}
-
-/* ---- wiring: the frameworks hang along the cord ---------------------------------- */
-function Hanging({
-  frame,
-  top,
-  from,
-  length,
-  children,
-}: {
-  frame: number;
-  top: Vec;
-  from: number;
-  length: number;
-  children: ReactNode;
-}) {
-  if (frame < from) return null;
-  const drop = pop(frame, from, { damping: 12 });
-  const bottom = add(top, [0, length * drop, 0]);
-  return (
-    <>
-      <Line
-        from={top}
-        to={bottom}
-        color="#6c5035"
-        width={3}
-        opacity={Math.min(1, drop * 2)}
-        edge={false}
-      />
-      <At p={bottom} opacity={Math.min(1, drop * 2)} edge={false}>
-        <div style={{ translate: "0 50%" }}>{children}</div>
+      <At p={plane("reveal", -380, 320)} edge={false} opacity={fade(frame, arrive("reveal") - 4)}>
+        <Tag size={34}>
+          <span style={{ display: "grid" }}>
+            <span style={{ gridArea: "1 / 1", opacity: 1 - settled }}>
+              8 files changed · +169 −4
+            </span>
+            <span style={{ gridArea: "1 / 1", opacity: settled }}>
+              1 source file changed · +4 −4
+            </span>
+          </span>
+        </Tag>
       </At>
     </>
   );
 }
 
-function Wiring({ frame }: { frame: number }) {
-  if (frame < REACT - 40 || frame > SCENES.check.to) return null;
+/* ---- wired: the libraries in front, the frameworks around them behind --------------- */
+const LIBRARIES = ROWS[0]?.flatMap((group) => group.marks) ?? [];
+const HOSTED = ROWS[1]?.flatMap((group) => group.marks) ?? [];
+const LIB_ORDER = ["react", "vue", "svelte", "solid"];
+
+function Wired({ frame }: { frame: number }) {
+  const rise = (from: number) => {
+    const t = fade(frame, from, 16);
+    return { y: (1 - t) * 60, opacity: t };
+  };
   return (
     <>
-      {LIBRARIES.map((mark) => (
-        <Hanging
-          key={mark.id}
-          frame={frame}
-          top={[LIB_X[LIB_ORDER.indexOf(mark.id)] ?? 0, FRONT.y, FRONT.z]}
-          from={(LIB[mark.id] ?? HOSTS) - 2}
-          length={150}
-        >
-          <Plate {...mark} size={230} color={C.ink} label="transparent" />
-        </Hanging>
-      ))}
-      {HOSTED.map((mark, i) => (
-        <Hanging
-          key={mark.id}
-          frame={frame}
-          top={[HOST_X[i] ?? 0, BACK.y, BACK.z]}
-          from={HOSTS + i * 4}
-          length={150}
-        >
-          <Plate {...mark} size={230} color={C.ink} label="transparent" />
-        </Hanging>
-      ))}
+      {HOSTED.map((mark, i) => {
+        const m = rise(HOSTS + i * 4);
+        return (
+          <At
+            key={mark.id}
+            p={plane("wired", -1260 + i * 420, -330 + m.y, -700)}
+            edge={false}
+            opacity={m.opacity}
+          >
+            <Plate {...mark} size={200} color={C.ink} label="transparent" />
+          </At>
+        );
+      })}
+      {LIBRARIES.map((mark) => {
+        const i = LIB_ORDER.indexOf(mark.id);
+        const m = rise((LIB[mark.id] ?? HOSTS) - 3);
+        return (
+          <At
+            key={mark.id}
+            p={plane("wired", -660 + i * 440, 130 + m.y)}
+            edge={false}
+            opacity={m.opacity}
+          >
+            <Plate {...mark} size={200} color={C.ink} label="transparent" />
+          </At>
+        );
+      })}
     </>
   );
 }
 
-/* ---- check: the agent hears about it right away ------------------------------------ */
+/* ---- check: the agent hears about it right away; master and pupil over one tablet ---- */
 const WRONG = "<p><Trans>{total}</Trans></p>";
 const RIGHT = "<p><Trans>Total: {total}</Trans></p>";
 
 function Check({ frame }: { frame: number }) {
-  if (frame < REACT || frame > SCENES.fast.from + 40) return null;
+  const start = arrive("check");
   const fixed = snap(frame, FIX, 12);
   const flag = snap(frame, FLAG, 6) * (1 - snap(frame, FIX, 6));
-  const clean = snap(frame, CLEAN, 8);
-  const scan = interpolate(frame, [SCAN, SCAN + 18], [0, 1], clamp);
   const typed =
-    fixed > 0 ? scramble(WRONG, RIGHT, fixed, frame, 3) : typedAt(WRONG, frame, WRONG_AT, 18);
-  const char = 46 * 0.602;
+    fixed > 0 ? scramble(WRONG, RIGHT, fixed, frame, 3) : typedAt(WRONG, frame, start + 2, 16);
+  const char = 34 * 0.602;
+  const found = slide(frame, FLAG - 2, FIX, 1);
+  const clean = slide(frame, CLEAN - 6, undefined, 1);
   return (
     <>
-      <At p={CHECK} rotate={[0, 0, 0.6]} edge={false}>
-        <Tablet padding="54px 60px" frame={24} style={{ width: 1280, position: "relative" }}>
-          <Code size={46}>{typed || " "}</Code>
-          {scan > 0 && scan < 1 ? (
-            <div
-              style={{
-                position: "absolute",
-                top: 18,
-                bottom: 18,
-                left: `${4 + scan * 92}%`,
-                width: 6,
-                background: C.clayLight,
-                opacity: 0.7,
-                boxShadow: "0 0 30px 8px rgba(243, 183, 147, 0.35)",
-              }}
-            />
-          ) : null}
+      <At p={plane("check", -540, -30, -300)} edge={false}>
+        <Photo src={review} width={1000} />
+      </At>
+      <At p={plane("check", 300, 160)} rotate={[0, 0, 0.6]} edge={false}>
+        <Tablet padding="44px 46px" frame={20} style={{ width: 920, position: "relative" }}>
+          <Code size={34}>{typed || " "}</Code>
           <svg
             width={7 * char}
-            height={22}
-            viewBox={`0 0 ${7 * char} 22`}
-            style={{ position: "absolute", left: 60 + 10 * char, top: 54 + 62, opacity: flag }}
+            height={20}
+            viewBox={`0 0 ${7 * char} 20`}
+            style={{ position: "absolute", left: 46 + 10 * char, top: 44 + 46, opacity: flag }}
           >
             <path
-              d={`M0 11 ${Array.from({ length: 14 }, (_, i) => `Q ${(i + 0.5) * (char / 2)} ${i % 2 ? 20 : 2} ${(i + 1) * (char / 2)} 11`).join(" ")}`}
+              d={`M0 10 ${Array.from({ length: 14 }, (_, i) => `Q ${(i + 0.5) * (char / 2)} ${i % 2 ? 18 : 2} ${(i + 1) * (char / 2)} 10`).join(" ")}`}
               fill="none"
               stroke={C.clayLight}
-              strokeWidth={4}
+              strokeWidth={3.5}
               pathLength={1}
               strokeDasharray={1}
               strokeDashoffset={1 - flag}
@@ -829,28 +720,33 @@ function Check({ frame }: { frame: number }) {
           </svg>
         </Tablet>
       </At>
-      {frame >= FLAG - 2 ? (
+      {frame >= FLAG - 2 && frame < FIX + 20 ? (
         <At
-          p={add(CHECK, [300, -250, 120])}
-          rotate={[0, 0, 2.4]}
+          p={plane("check", 470 + found.dx, -190, 60)}
+          rotate={[0, 0, 2]}
           edge={false}
-          opacity={fade(frame, FLAG - 2)}
+          opacity={found.opacity}
         >
-          <Sheet note width={560} style={{ padding: "24px 30px 26px" }}>
+          <Sheet note width={520} style={{ padding: "22px 28px 24px" }}>
             <Label>pmds lint</Label>
-            <div style={{ display: "grid" }}>
-              <Sans size={30} style={{ gridArea: "1 / 1", opacity: 1 - clean, lineHeight: 1.35 }}>
-                This message contains placeholders but no translatable text.
-              </Sans>
-              <Sans
-                size={34}
-                weight={500}
-                color={C.green}
-                style={{ gridArea: "1 / 1", opacity: clean, alignSelf: "center" }}
-              >
-                ✓ No findings.
-              </Sans>
-            </div>
+            <Sans size={28} style={{ lineHeight: 1.35 }}>
+              This message contains placeholders but no translatable text.
+            </Sans>
+          </Sheet>
+        </At>
+      ) : null}
+      {frame >= CLEAN - 6 ? (
+        <At
+          p={plane("check", 470 + clean.dx, -190, 60)}
+          rotate={[0, 0, -1.4]}
+          edge={false}
+          opacity={clean.opacity}
+        >
+          <Sheet note width={520} style={{ padding: "22px 28px 24px" }}>
+            <Label>pmds lint</Label>
+            <Sans size={34} weight={500} color={C.green}>
+              ✓ No findings.
+            </Sans>
           </Sheet>
         </At>
       ) : null}
@@ -858,69 +754,67 @@ function Check({ frame }: { frame: number }) {
   );
 }
 
-/* ---- fast: five cords race back into the depth, at real speed ---------------------- */
+/* ---- fast: a clock that runs at real speed, and nothing else ---------------------------- */
+const JOB = BENCH_REALISTIC.rows
+  .filter((row) => row.accent || row.sameScope)
+  .sort((a, b) => a.medianMs - b.medianMs);
+const OURS = JOB.find((row) => row.accent);
+const OTHERS = JOB.filter((row) => !row.accent);
 const MEASURED = new Date(`${BENCH_META.generated}T00:00:00Z`).toLocaleDateString("en-US", {
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 });
 
-function Race({ frame }: { frame: number }) {
-  if (frame < SCENES.check.to - 40 || frame > SCENES.skill.from + 30) return null;
+function Fast({ frame }: { frame: number }) {
   const elapsed = Math.max(0, ((frame - RACE) / 30) * 1000);
-  const peg = (x: number) => (
-    <Line
-      from={add(lane(0, x), [0, -70, 0])}
-      to={add(lane(4, x), [0, 70, 0])}
-      color="#8a6a47"
-      width={14}
-      edge={false}
-    />
-  );
+  const done = OURS ? snap(frame, RACE + (OURS.medianMs / 1000) * 30, 6) : 0;
   return (
     <>
-      {peg(TRACK.from)}
-      {peg(TRACK.to)}
-      <At
-        p={add(RACE_AT, [-1170, TRACK.top - 170, 0])}
-        edge={false}
-        opacity={fade(frame, RACE - 30)}
-      >
-        <div style={{ translate: "50% 0" }}>
-          <Label size={40}>1,500 files · extract and update the catalogs · in real time</Label>
-        </div>
+      <At p={plane("fast", 0, -400)} edge={false} opacity={fade(frame, arrive("fast") - 10)}>
+        <Label size={30}>1,500 files · extract and update the catalogs · in real time</Label>
       </At>
-      {JOB.map((row, i) =>
-        elapsed >= row.medianMs ? (
-          <Hung
-            key={row.tool}
-            from={lane(i, TRACK.to)}
-            to={lane(i, TRACK.to + 70)}
-            size={row.accent ? 52 : 40}
-            label={row.accent ? "Palamedes" : undefined}
-            opacity={snap(frame, RACE + (row.medianMs / 1000) * 30, 5)}
-          >
-            {displayBenchmarkTime(row.medianMs)}
-          </Hung>
-        ) : null,
-      )}
-      <At p={add(RACE_AT, [-1170, 420, -200])} edge={false} opacity={snap(frame, RACE, 6)}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 18, translate: "50% 0" }}>
+      <At p={plane("fast", 0, -180)} edge={false} opacity={fade(frame, arrive("fast") - 10)}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
           <Inscription
-            size={230}
+            size={280}
             style={{ letterSpacing: "0.01em", fontVariantNumeric: "tabular-nums" }}
           >
             {(elapsed / 1000).toFixed(1)}
           </Inscription>
-          <Sans size={70}>s</Sans>
+          <Sans size={80}>s</Sans>
         </div>
       </At>
-      <At p={add(RACE_AT, [-150, 430, -200])} edge={false} opacity={snap(frame, CLAIM, 8)}>
-        <div style={{ width: 1300, translate: "50% 0" }}>
-          <Sans size={66} weight={600} style={{ lineHeight: 1.15 }}>
-            The other four take {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
+      <At p={plane("fast", 0, 70)} edge={false} opacity={done} scale={1.12 - 0.12 * done}>
+        <Tag size={42} label="Palamedes · done">
+          {OURS ? displayBenchmarkTime(OURS.medianMs) : ""}
+        </Tag>
+      </At>
+      <At p={plane("fast", 0, 205)} edge={false} opacity={fade(frame, RACE + 10)}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 30, whiteSpace: "nowrap" }}>
+          <Sans size={30} color={C.inkSoft}>
+            The other four tools:
           </Sans>
-          <Sans size={40} color={C.inkSoft} style={{ marginTop: 16, lineHeight: 1.35 }}>
+          {OTHERS.map((row) => (
+            <span
+              key={row.tool}
+              style={{
+                fontFamily: FONT.mono,
+                fontSize: 36,
+                color: elapsed >= row.medianMs ? C.ink : "rgba(68, 81, 90, 0.4)",
+              }}
+            >
+              {elapsed >= row.medianMs ? displayBenchmarkTime(row.medianMs) : "…"}
+            </span>
+          ))}
+        </div>
+      </At>
+      <At p={plane("fast", 0, 330)} edge={false} opacity={fade(frame, CLAIM, 10)}>
+        <div style={{ textAlign: "center", whiteSpace: "nowrap" }}>
+          <Sans size={50} weight={600}>
+            They take {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
+          </Sans>
+          <Sans size={30} color={C.inkSoft} style={{ marginTop: 10 }}>
             Median of {BENCH_META.runs} runs, GitHub-hosted runner, {MEASURED}.
           </Sans>
         </div>
@@ -929,31 +823,35 @@ function Race({ frame }: { frame: number }) {
   );
 }
 
-/* ---- skill: the call to action ------------------------------------------------------ */
+/* ---- skill: handed on, beside the pupil at the tablet ----------------------------------- */
 const INSTALL = "$ npx skills add sebastian-software/palamedes --skill palamedes";
 
 function Skill({ frame }: { frame: number }) {
-  if (frame < SCENES.fast.to - 30 || frame > END + 30) return null;
+  const start = arrive("skill");
+  const ask = slide(frame, ASK - 10, LEAVE.skill - 4, 1);
   return (
     <>
       <At
-        p={add(SKILL, [0, -250, -60])}
-        rotate={[0, 0, -0.6]}
+        p={plane("skill", 0, -330)}
+        rotate={[0, 0, -0.5]}
         edge={false}
-        opacity={fade(frame, COMMAND - 12)}
+        opacity={fade(frame, start - 12)}
       >
-        <Tablet padding="30px 40px" frame={20}>
-          <Code size={32}>
-            {typedAt(INSTALL, frame, COMMAND, 24)}
-            {frame < ASK ? <Caret frame={frame} size={32} color={C.clayLight} /> : null}
+        <Tablet padding="28px 36px" frame={20}>
+          <Code size={28}>
+            {typedAt(INSTALL, frame, start - 4, 26)}
+            {frame < ASK ? <Caret frame={frame} size={28} color={C.clayLight} /> : null}
           </Code>
         </Tablet>
       </At>
+      <At p={plane("skill", -470, 140, -300)} edge={false}>
+        <Photo src={apprentice} width={900} />
+      </At>
       <At
-        p={add(SKILL, [0, 210, 60])}
+        p={plane("skill", 370 + ask.dx, 200, 60)}
         rotate={[0, 0, 1]}
         edge={false}
-        opacity={fade(frame, ASK - 8)}
+        opacity={ask.opacity}
       >
         <Prompt
           frame={frame}
@@ -961,84 +859,60 @@ function Skill({ frame }: { frame: number }) {
           from={ASK}
           frames={40}
           send={ASK_SEND}
-          size={46}
-          width={940}
+          size={40}
+          width={760}
         />
       </At>
     </>
   );
 }
 
-/* ---- the end: the claim before the relief --------------------------------------------- */
+/* ---- the end: the crossing, and the claim the cord underlines --------------------------- */
 function Claim({ frame }: { frame: number }) {
-  if (frame < ASK_SEND) return null;
+  const start = arrive("end");
   return (
     <>
-      {/* The film ends where the home page begins: the claim beside the scribe. */}
-      <At p={add(CLAIM_AT, [820, -60, -700])} edge={false} opacity={fade(frame, END - 8, 24)}>
-        <Img src={scribe} style={{ display: "block", width: 1560 }} />
+      <At p={plane("end", 0, -150, -300)} edge={false}>
+        <Photo src={crossing} width={1700} />
       </At>
-      <At p={add(CLAIM_AT, [-1020, -430, 20])} edge={false}>
-        <DrawnLogo t={interpolate(frame, [END + 4, END + 44], [0, 1], clamp)} size={150} />
+      <At p={plane("end", 0, 268)} edge={false} opacity={fade(frame, start - 6, 18)}>
+        <Inscription size={86}>
+          JUST WRITE <span style={{ color: C.clay }}>THE SENTENCE.</span>
+        </Inscription>
       </At>
-      <At p={add(CLAIM_AT, [-1100, -90, 0])} edge={false} opacity={fade(frame, END + 12, 16)}>
-        <div style={{ translate: "50% 0" }}>
-          <Inscription size={118} style={{ lineHeight: 1.05 }}>
-            JUST WRITE
-            <br />
-            <span style={{ color: C.clay }}>THE SENTENCE.</span>
+      <At p={plane("end", 0, 425)} edge={false} opacity={fade(frame, at(WORDS.version) - 8)}>
+        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
+          <DrawnLogo
+            t={interpolate(frame, [at(WORDS.name) - 6, at(WORDS.name) + 30], [0, 1], clamp)}
+            size={64}
+          />
+          <Inscription size={36} style={{ letterSpacing: CAPS.wordmark }}>
+            PALAMEDES
           </Inscription>
-        </div>
-      </At>
-      <At
-        p={add(CLAIM_AT, [-1100, 230, 0])}
-        edge={false}
-        opacity={fade(frame, at(WORDS.version) - 6)}
-      >
-        <div style={{ translate: "50% 0" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
-            <Inscription
-              size={44}
-              style={{ letterSpacing: CAPS.wordmark, marginRight: `-${CAPS.wordmark}` }}
-            >
-              PALAMEDES
-            </Inscription>
-            <span
-              style={{
-                padding: "5px 14px",
-                border: `2px solid ${C.clayLine}`,
-                borderRadius: 999,
-                fontFamily: FONT.mono,
-                fontSize: 24,
-                fontWeight: 700,
-                color: C.clay,
-              }}
-            >
-              {RELEASE}
-            </span>
-          </div>
-        </div>
-      </At>
-      <At
-        p={add(CLAIM_AT, [-1100, 320, 0])}
-        edge={false}
-        opacity={fade(frame, at(WORDS.domain) - 4)}
-      >
-        <div style={{ translate: "50% 0" }}>
-          <Sans size={38} style={{ fontFamily: FONT.mono }}>
+          <span
+            style={{
+              padding: "4px 12px",
+              border: `2px solid ${C.clayLine}`,
+              borderRadius: 999,
+              fontFamily: FONT.mono,
+              fontSize: 20,
+              fontWeight: 700,
+              color: C.clay,
+            }}
+          >
+            {RELEASE}
+          </span>
+          <span
+            style={{
+              opacity: fade(frame, at(WORDS.domain) - 4),
+              fontFamily: FONT.mono,
+              fontSize: 32,
+              color: C.ink,
+              marginLeft: 18,
+            }}
+          >
             palamedes.dev
-          </Sans>
-        </div>
-      </At>
-      <At
-        p={add(CLAIM_AT, [-1100, 390, 0])}
-        edge={false}
-        opacity={fade(frame, at(WORDS.domain) + 10)}
-      >
-        <div style={{ translate: "50% 0" }}>
-          <Sans size={30} color={C.inkSoft}>
-            Open source · MIT OR Apache-2.0
-          </Sans>
+          </span>
         </div>
       </At>
     </>
@@ -1046,7 +920,6 @@ function Claim({ frame }: { frame: number }) {
 }
 
 function Makers({ frame }: { frame: number }) {
-  if (frame < MAKERS - 20) return null;
   const card = {
     boxSizing: "border-box",
     height: 250,
@@ -1066,13 +939,13 @@ function Makers({ frame }: { frame: number }) {
   } as const;
   return (
     <>
-      <At p={add(MAKERS_AT, [0, -230, 0])} edge={false} opacity={fade(frame, MAKERS + 4)}>
+      <At p={add(plane("makers"), [0, -230, 0])} edge={false} opacity={fade(frame, MAKERS + 4)}>
         <Sans size={28} color={C.inkSoft} style={{ textAlign: "center", width: 1100 }}>
           Palamedes is built and maintained by Sebastian Software. For help fitting it into your
           application, ask Sebastian Consulting.
         </Sans>
       </At>
-      <At p={add(MAKERS_AT, [-415, 40, 0])} edge={false} opacity={fade(frame, MAKERS + 12)}>
+      <At p={add(plane("makers"), [-415, 40, 0])} edge={false} opacity={fade(frame, MAKERS + 12)}>
         <div style={{ ...card, width: 520 }}>
           <Img
             src={staticFile("company/sebastian-software.svg")}
@@ -1084,7 +957,7 @@ function Makers({ frame }: { frame: number }) {
           </div>
         </div>
       </At>
-      <At p={add(MAKERS_AT, [280, 40, 0])} edge={false} opacity={fade(frame, MAKERS + 20)}>
+      <At p={add(plane("makers"), [280, 40, 0])} edge={false} opacity={fade(frame, MAKERS + 20)}>
         <div style={{ ...card, width: 790 }}>
           <Img
             src={staticFile("company/sebastian-consulting.svg")}
