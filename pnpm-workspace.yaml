@@ -184,7 +184,6 @@ minimumReleaseAgeExclude:
   - "@ferrolink/linux-x64-musl@0.2.2"
   - "@ferrolink/win32-arm64-msvc@0.2.2"
   - "@ferrolink/win32-x64-msvc@0.2.2"
-  - "ferramenta-family@3.0.0"
   - "@lingui/babel-plugin-extract-messages@6.13.0"
   - "@lingui/babel-plugin-lingui-macro@6.13.0"
   - "@lingui/cli@6.13.0"

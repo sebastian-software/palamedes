@@ -149,56 +149,50 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 844 } });
     const page = await context.newPage();
     await page.goto(`${baseUrl}/icu-messageformat`, { waitUntil: "networkidle" });
-    assert.equal(await page.getByRole("link", { name: "Palamedes", exact: true }).count(), 1);
-
-    const menuButton = page.getByRole("button", { name: /menu/i }).first();
-    await menuButton.focus();
-    await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog");
-    await assert.doesNotReject(() => dialog.waitFor({ state: "visible" }));
-    const navigation = dialog.getByRole("navigation");
-    const navigationLinks = navigation.getByRole("link");
-    assert.deepEqual(await navigationLinks.allTextContents(), [
-      "Frameworks",
-      "Architecture",
-      "Guides",
-      "Docs",
-    ]);
-    assert.equal(await navigation.getByRole("group").count(), 0);
+    const banner = page.getByRole("banner");
     assert.equal(
-      await navigation
-        .getByRole("link", { name: "Guides", exact: true })
-        .getAttribute("aria-current"),
+      await banner.getByRole("link", { name: "Palamedes, home", exact: true }).count(),
+      1,
+    );
+
+    // The family header folds its links into a native disclosure below 1024px.
+    const menu = banner
+      .locator("details")
+      .filter({ has: page.locator("summary", { hasText: "Menu" }) });
+    const menuButton = menu.locator("summary");
+    await menuButton.focus();
+    const focusedStyle = await page.evaluate(() => {
+      const focused = document.activeElement;
+      if (!(focused instanceof HTMLElement)) return null;
+      const style = getComputedStyle(focused);
+      return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth };
+    });
+    if (
+      !focusedStyle ||
+      focusedStyle.outlineStyle === "none" ||
+      Number.parseFloat(focusedStyle.outlineWidth) < 2
+    ) {
+      failures.push(`mobile ${width}px: menu button focus is not visibly outlined`);
+    }
+
+    await page.keyboard.press("Enter");
+    const list = menu.locator("ul");
+    await assert.doesNotReject(() => list.waitFor({ state: "visible" }));
+    const menuLinks = list.getByRole("link");
+    assert.deepEqual(
+      (await menuLinks.allTextContents()).map((text) => text.trim()),
+      ["Frameworks", "Architecture", "Guides", "Docs", "GitHub"],
+    );
+    assert.equal(
+      await list.getByRole("link", { name: "Guides", exact: true }).getAttribute("aria-current"),
       "page",
     );
+    assert.equal(await page.getByRole("link", { name: "Ferramenta" }).count(), 0);
 
-    const familyLink = dialog.getByRole("link", { name: "Ferramenta", exact: true });
-    assert.equal(await familyLink.count(), 1);
-    assert.equal(await familyLink.getAttribute("href"), "https://ferramenta.dev");
-    assert.equal(
-      await dialog.evaluate((element) => element.contains(document.activeElement)),
-      true,
-    );
-    assert.equal(
-      await dialog.evaluate((element) => {
-        const nav = element.querySelector("nav");
-        const action = [...element.querySelectorAll("a")].find(
-          (link) => link.textContent?.trim() === "Ferramenta",
-        );
-        return Boolean(
-          nav && action && nav.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-      }),
-      true,
-    );
-
-    const closeButton = dialog.getByRole("button", { name: "Close menu" });
-    // Icon controls retain 44px targets; native text links meet the 24px minimum.
+    // The family menu control and its links meet the 24px minimum (WCAG 2.5.8).
     const targetLocators = [
-      { locator: menuButton, minimum: 44 },
-      { locator: closeButton, minimum: 44 },
-      ...(await navigationLinks.all()).map((locator) => ({ locator, minimum: 24 })),
-      { locator: familyLink, minimum: 24 },
+      { locator: menuButton, minimum: 24 },
+      ...(await menuLinks.all()).map((locator) => ({ locator, minimum: 24 })),
     ];
     const targetSizes = await Promise.all(
       targetLocators.map(async ({ locator, minimum }) => {
@@ -214,45 +208,19 @@ try {
       }
     }
 
-    const focusedStyle = await page.evaluate(() => {
-      const focused = document.activeElement;
-      if (!(focused instanceof HTMLElement)) return null;
-      const style = getComputedStyle(focused);
-      return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth };
-    });
-    if (
-      !focusedStyle ||
-      focusedStyle.outlineStyle === "none" ||
-      Number.parseFloat(focusedStyle.outlineWidth) < 2
-    ) {
-      failures.push(`mobile ${width}px: initial dialog focus is not visibly outlined`);
+    const listBox = await list.boundingBox();
+    if (!listBox || listBox.x < 0 || listBox.x + listBox.width > width + 1) {
+      failures.push(`mobile ${width}px: menu leaves the viewport ${JSON.stringify(listBox)}`);
     }
 
-    const dialogWidth = await dialog.evaluate((element) => ({
-      clientWidth: element.clientWidth,
-      scrollWidth: element.scrollWidth,
-    }));
-    if (dialogWidth.scrollWidth > dialogWidth.clientWidth + 1) {
-      failures.push(
-        `mobile ${width}px: dialog overflows ${dialogWidth.scrollWidth}px > ${dialogWidth.clientWidth}px`,
-      );
-    }
-
-    await closeButton.click();
-    await dialog.waitFor({ state: "hidden" });
-    assert.equal(await menuButton.evaluate((element) => element === document.activeElement), true);
-
-    await page.keyboard.press("Enter");
-    await dialog.waitFor({ state: "visible" });
     await page.keyboard.press("Escape");
-    await dialog.waitFor({ state: "hidden" });
+    await list.waitFor({ state: "hidden" });
     assert.equal(await menuButton.evaluate((element) => element === document.activeElement), true);
 
     await page.keyboard.press("Enter");
-    await dialog.waitFor({ state: "visible" });
-    await dialog.getByRole("link", { name: "Frameworks", exact: true }).click();
+    await list.waitFor({ state: "visible" });
+    await list.getByRole("link", { name: "Frameworks", exact: true }).click();
     await page.waitForURL((url) => url.pathname.replace(/\/+$/u, "") === "/frameworks");
-    await dialog.waitFor({ state: "hidden" });
     await context.close();
   }
 

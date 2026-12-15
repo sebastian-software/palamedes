@@ -32,7 +32,7 @@ export default defineConfig({
   },
   optimizeDeps: {
     // Keep application dependencies warm; Ardo manages its own runtime entries.
-    include: ["@base-ui/react/tabs", "ferramenta-family/registry"],
+    include: ["@base-ui/react/tabs"],
   },
   plugins: [
     tailwindcss(),
@@ -79,10 +79,11 @@ export default defineConfig({
   },
   server: {
     fs: {
-      // pnpm stores these installed CSS packages outside the documentation root.
+      // pnpm stores these installed CSS and asset packages outside the documentation root.
       allow: [
         import.meta.dirname,
         realpathSync(resolve(import.meta.dirname, "node_modules/tailwindcss")),
+        realpathSync(resolve(import.meta.dirname, "node_modules/kerameikos")),
       ],
     },
   },

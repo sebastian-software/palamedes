@@ -32,14 +32,6 @@
   --tracking-th: 0.18em;
 }
 
-@font-face {
-  font-family: "Cinzel Hellenic";
-  src: url("/fonts/CinzelHellenic-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 @utility micro {
   font-family: var(--font-mono);
   font-size: 0.6875rem;

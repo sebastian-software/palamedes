@@ -1,7 +1,7 @@
 # @palamedes/site
 
-The public Palamedes website, live at <https://palamedes.dev> — Ardo 6.3.0 with static document navigation, full prerendering, Tailwind v4,
-and a small local marketing layer (ADR-011). Private workspace, never
+The public Palamedes website, live at <https://palamedes.dev> — Ardo 6.9.1 with static document navigation, full prerendering,
+the Kerameikos family frame, and a small local marketing layer (ADR-011). Private workspace, never
 published to npm.
 
 ## Commands
@@ -38,28 +38,29 @@ node scripts/verify-site-routes.mjs
 
 ## Theming and chrome
 
-Ardo owns the header, footer, search, sidebar components, document layout,
-code styling, focus rings, and responsive page outline. Marketing routes use
+Every page sits in the Kerameikos family frame from the `kerameikos` package,
+pinned to a full commit in `package.json`. `app/components/frame/` composes its
+`Header`, `Sender`, and `Footer` and passes them to `ArdoRoot` through its
+`header` and `footer` slots. The header carries the lockup, the primary links,
+GitHub, and the language menu; only English exists, and the menu says so for
+the others. Document routes (`/docs`, `/decisions`, `/api-reference`, and blog
+posts) add a narrow bar under it with Ardo's search and, on narrow screens,
+Ardo's contents menu for the sidebar. The footer's sign-up form is a
+placeholder that stores nothing and says so.
+
+Ardo still owns search, the sidebar components, the document layout, code
+styling, and the responsive page outline. Marketing routes use
 `layout: "bare"`; documentation uses `scrollMode="document"`. The curated
 sidebar groups remain content configuration in `app/root.tsx`.
 
-Both layouts use Ardo's full-width shell. Marketing sections use its public
-`ArdoContentContainer` for bounded content and responsive gutters, with
-Ardo's section-spacing token for vertical rhythm. Guides keep a reading measure;
-generated API references use the wider page measure. Documentation shows its
-right-hand outline from 80rem. Ardo supplies adaptive reading typography without
-changing the root font size.
-
-`app/ardo-theme.ts` sets the local paper, navy, and bronze palette through
-Ardo's typed theme options. Marketing utilities reference those same semantic
-tokens; there is no second palette or document stylesheet. `app/app.css` owns
-marketing composition, Cinzel Hellenic headings, and square bronze actions. Do not target generated Ardo classes or import
-`@palamedes/site-ui` into this site. That package remains available to other
-consumers; the OSS site no longer needs its second chrome and token system.
-
-Ferramenta has a plain link in the header and footer. There is no Tools menu or
-family directory. See the [style audit](style-audit.md) for the ownership boundary
-and the upstream fixes adopted through Ardo 6.3.0.
+`kerameikos/ui.css` and `kerameikos/ui/page.css` set the family ground, type
+roles, and the fluid root font size; `app/ardo-theme.ts` maps the family
+palette and fonts onto Ardo's typed theme options. The Elena display face is
+loaded by URL from `assets.sebastian-software.com`; its files never enter this
+repository. New styling uses Vanilla Extract (`*.css.ts`) with the family's
+`vars`. Tailwind remains only for existing marketing utilities in `app/app.css`
+until those pages are rebuilt. Do not target generated Ardo classes or import
+`@palamedes/site-ui` into this site.
 
 The site currently forces light mode. The local palette, specimens, and licensed
 illustrations need a separate dark-mode review before exposing the theme toggle.

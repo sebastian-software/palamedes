@@ -831,9 +831,10 @@ async function checkRoutes(context, label, { expectHydration }) {
     currentPath = "/react-server-components-i18n";
     await page.getByRole("heading", { level: 1, name: /React Server Components/u }).waitFor();
 
-    currentPath = "/";
-    await gotoAndSettle(page, "/", { settleMs: 500 });
-    await page.getByRole("banner").getByRole("button", { name: "Search", exact: true }).click();
+    // Search lives in the bar under the header on document pages.
+    currentPath = "/docs";
+    await gotoAndSettle(page, "/docs", { settleMs: 500 });
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     const search = page
       .getByRole("dialog", { name: "Search", exact: true })
       .getByRole("combobox", { name: "Search" });
@@ -900,7 +901,7 @@ async function checkRoutes(context, label, { expectHydration }) {
       .getByRole("navigation")
       .getByRole("link")
       .allTextContents();
-    if (firstLevelNavigation.join("|") !== "Frameworks|Architecture|Guides|Docs") {
+    if (firstLevelNavigation.join("|") !== "Frameworks|Architecture|Guides|Docs|GitHub") {
       fail(`no-JS: first-level navigation drifted (${firstLevelNavigation.join(", ")})`);
     }
     currentPath = "/get-started";

@@ -15,8 +15,11 @@
     "@palamedes/core": "workspace:*",
     "@palamedes/react": "workspace:*",
     "@palamedes/runtime": "workspace:*",
-    "ardo": "^6.6.0",
-    "ferramenta-family": "^3.0.0"
+    "@vanilla-extract/css": "1.21.3",
+    "ardo": "6.9.1",
+    "kerameikos": "github:sebastian-software/kerameikos#55e507c0839a443980c014121156113a446783c7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@palamedes/config": "workspace:*",

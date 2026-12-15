@@ -169,22 +169,13 @@ try {
     "Continued playback must preserve per-visit deduplication",
   );
 
-  await page.getByRole("banner").getByRole("button", { name: "Search", exact: true }).click();
-  const search = page.getByRole("dialog", { name: "Search", exact: true }).getByRole("combobox");
-  await search.fill("catalog");
-  await page.getByRole("option").first().waitFor();
-  await search.press("Enter");
-  await page.waitForURL((url) => url.pathname !== "/");
-  const searchPageUrl = page.url();
+  // Leave the home page through the header and come back: the restored page is a new visit.
+  await page.getByRole("banner").getByRole("link", { name: "Docs", exact: true }).click();
+  await page.waitForURL((url) => url.pathname.replace(/\/+$/u, "") === "/docs");
   // Each static document hydrates before its analytics effect reports the visit.
   // Wait for that visit before navigating back, including on slower CI runners.
   await waitForVisit(page);
-  assert.equal((await events(page, "search_use")).length, 1);
-  assert.equal((await events(page, "search_result")).length, 1);
-  assert.ok(
-    !JSON.stringify(await events(page, "search_use")).includes("catalog"),
-    "Search text must not enter the payload",
-  );
+  const docsPath = new URL(page.url()).pathname;
   await page.goBack();
   await page.waitForURL(`${origin}/`);
   await page.waitForFunction(() => {
@@ -205,7 +196,7 @@ try {
   );
   assert.deepEqual(
     (await events(page, "pageview")).map(({ properties }) => properties.page),
-    ["/", new URL(searchPageUrl).pathname, "/"],
+    ["/", docsPath, "/"],
   );
 
   await page.evaluate(() =>
@@ -251,16 +242,40 @@ try {
   assert.equal((await events(page, "demo_interaction")).at(-1).properties.locale, "fr");
   await closeContext(active.instance);
 
+  // Search lives on the document pages; the home page has none.
+  const searching = await context();
+  await waitForVisit(searching.page);
+  await searching.page.goto(`${origin}/docs/`);
+  await waitForVisit(searching.page);
+  const docsSearchPath = new URL(searching.page.url()).pathname;
+  await searching.page.getByRole("button", { name: "Search", exact: true }).click();
+  const search = searching.page
+    .getByRole("dialog", { name: "Search", exact: true })
+    .getByRole("combobox");
+  await search.fill("catalog");
+  await searching.page.getByRole("option").first().waitFor();
+  await search.press("Enter");
+  await searching.page.waitForURL((url) => url.pathname !== docsSearchPath);
+  await waitForVisit(searching.page);
+  assert.equal((await events(searching.page, "search_use")).length, 1);
+  assert.equal((await events(searching.page, "search_result")).length, 1);
+  assert.ok(
+    !JSON.stringify(await events(searching.page, "search_use")).includes("catalog"),
+    "Search text must not enter the payload",
+  );
+  await closeContext(searching.instance);
+
   for (const width of [1440, 390]) {
     const navigation = await context();
     await waitForVisit(navigation.page);
     await navigation.page.setViewportSize({ width, height: 844 });
+    const banner = navigation.page.getByRole("banner");
     if (width === 390) {
-      await navigation.page.getByRole("button", { name: "Toggle menu", exact: true }).click();
+      await banner.locator("summary", { hasText: "Menu" }).click();
     }
-    await navigation.page
-      .locator(".ardo-nav")
+    await banner
       .getByRole("link", { name: "Frameworks", exact: true })
+      .filter({ visible: true })
       .click();
     await navigation.page.waitForURL((url) => url.pathname.replace(/\/+$/u, "") === "/frameworks");
     await waitForVisit(navigation.page);
