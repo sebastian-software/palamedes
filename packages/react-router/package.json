@@ -49,22 +49,22 @@
     "isbot": "^5.2.2"
   },
   "devDependencies": {
-    "@react-router/node": "8.5.0",
+    "@react-router/node": "8.5.4",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-router": "8.5.0",
+    "react-router": "8.5.4",
     "typescript": "^7.0.2",
     "unbuild": "^3.6.1",
     "vitest": "^4.1.11"
   },
   "peerDependencies": {
-    "@react-router/node": "^8.5.0",
+    "@react-router/node": "^8.5.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router": "^8.5.0"
+    "react-router": "^8.5.1"
   },
   "engines": {
     "node": ">=24.3.0"

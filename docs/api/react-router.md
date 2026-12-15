@@ -22,7 +22,7 @@ The snippets below come from `react-router-cookie`.
 
 ## Installation
 
-The examples depend on these Palamedes packages next to React Router 8.5.0,
+The examples depend on these Palamedes packages next to React Router 8.5.4,
 React 19, and Vite 8:
 
 ```sh
@@ -30,8 +30,8 @@ pnpm add @palamedes/core @palamedes/react @palamedes/react-router @palamedes/run
 pnpm add -D @palamedes/cli @palamedes/config
 ```
 
-`@palamedes/react-router` needs `react-router@^8.5.0`, `@react-router/node`,
-React 19, and Node.js `>=24.3.0`. It is ESM-only. `@react-router/dev@8.5.0`
+`@palamedes/react-router` needs `react-router@^8.5.1`, `@react-router/node`,
+React 19, and Node.js `>=24.3.0`. It is ESM-only. `@react-router/dev@8.5.4`
 declares `vite: ^7.0.0 || ^8.0.0` as its peer range; the examples are verified
 on Vite 8.
 
@@ -437,7 +437,7 @@ pnpm verify:examples:browser --framework react-router
 - Production delivery needs the client build: a missing manifest or import map
   for a configured locale renders the error document described under
   [Error UI](#error-ui).
-- The four examples pin React Router 8.5.0 and Vite 8. Other versions are not
+- The four examples pin React Router 8.5.4 and Vite 8. Other versions are not
   verified.
 - React Router's RSC mode is not supported
   ([ADR-026](../../adr/026-react-router-rsc-entry-request-scope.md)).
