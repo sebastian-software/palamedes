@@ -54,18 +54,6 @@ enum Command {
 }
 
 impl Cli {
-    pub fn telemetry_context(
-        &self,
-    ) -> impl FnOnce() -> app_tracking::project::RepositoryContext + Send + 'static {
-        let project = self
-            .telemetry_project()
-            .map(|config| config.map(std::path::Path::to_owned));
-        move || match project {
-            Some(path) => crate::telemetry::project_context(path.as_deref()),
-            None => crate::telemetry::unknown_context(),
-        }
-    }
-
     /// The command's checkout, with an explicit config path when supplied.
     pub fn telemetry_project(&self) -> Option<Option<&std::path::Path>> {
         match &self.command {

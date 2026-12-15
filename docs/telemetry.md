@@ -71,6 +71,17 @@ invocation, persisted before command execution. Rebuilds and Ctrl-C do not add
 another count. A process killed before that local write, or a state/queue
 failure, can still lose a count. Plugin names and arguments are never categories.
 
+Open counts are stored in a separate private `queue.json` bound to the current
+authority `generation` and `queue_epoch`, written atomically without forcing a
+disk cache flush (`F_FULLFSYNC`). Consent, identity, deletion credentials, and
+closed batches stay in `state.json` on the fully synced write path and are never
+rewritten by plain command counting. Sealing a batch bumps `queue_epoch` in
+synced `state.json` so a failed queue replacement can never double-count sealed
+rows; a sudden power loss can lose unsent open counts without risking deletion
+credentials; withdrawing, disabling, or deleting increments `generation` in
+synced `state.json` and removes `queue.json`, permanently voiding any leftover
+open counts.
+
 Reports contain UTC day, exact tool version, category, count, consent revision,
 local/CI context, and a tool/profile-scoped installation identity. Registration
 also declares consent time. UUID installation/batch IDs contain creation time.
@@ -85,6 +96,12 @@ plugins use unknown project context rather than guessing from their arguments.
 Missing, ambiguous,
 unsupported, or failed lookup yields unknown project context. A bounded local
 Git-config read runs with no includes, hooks, URL rewrites, or network access.
+The shared client caches normalized project hashes per profile in a private
+`project-cache.json` keyed by salted path hashes and validated against file
+metadata (`stat`) of `.git`, `<commondir>/config`, `<gitdir>/config.worktree`,
+and any fallback `package.json`. Neither raw repository URLs nor local paths
+are written to disk, and withdrawal, disabling, or deletion removes the cache.
+The `package.json` fallback stops at the checkout root.
 
 The shared normalization produces SHA-256 of the normalized repository URL.
 Equivalent clones/developers share one project hash, including across our
