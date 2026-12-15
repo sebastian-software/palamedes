@@ -2155,6 +2155,144 @@ globalThis.__RSC_MANIFEST["/server-only/[[...locale]]/page"] = ${JSON.stringify(
     }
   });
 
+  describe("Next 16.6 compiled app-page output", () => {
+    const EXTERNAL = "next/dist/compiled/next-server/app-page.runtime.prod.js";
+    const MINIFIED_EXTERNAL = `14936,(a,b)=>{b.exports=a.x("${EXTERNAL}",()=>require("${EXTERNAL}"))}`;
+    const BUNDLED_CALL = "28966,(a,b)=>{b.exports=a.r(14936)(!0)}";
+    const classify = (modules: string, layoutInside: boolean) => {
+      const distDir = mkdtempSync(path.join(os.tmpdir(), "palamedes-next-16-6-"));
+      try {
+        const routeDir = path.join(distDir, "server/app/[[...locale]]");
+        mkdirSync(routeDir, { recursive: true });
+        mkdirSync(path.join(distDir, "server/chunks/ssr"), { recursive: true });
+        const tree = layoutInside
+          ? `["",{children:["[[...locale]]",{},{layout:[l,"[project]/app/[[...locale]]/layout.tsx"]},[]]},{},[]]`
+          : `["",{children:["[[...locale]]",{},{},[]]},{layout:[l,"[project]/app/layout.tsx"]},[]]`;
+        writeFileSync(
+          path.join(distDir, "server/chunks/ssr/entry.js"),
+          `module.exports=[${modules.replaceAll("TREE", () => tree)}];\n`,
+        );
+        writeFileSync(
+          path.join(routeDir, "page.js"),
+          `var R=require("../../chunks/ssr/[turbopack]_runtime.js")("server/app/[[...locale]]/page.js")\nR.c("server/chunks/ssr/entry.js")\nmodule.exports=R.m(1).exports\n`,
+        );
+        return compiledRouteHasOptionalRootLocale(
+          distDir,
+          path.join(routeDir, "page_client-reference-manifest.js"),
+        );
+      } finally {
+        rmSync(distDir, { recursive: true, force: true });
+      }
+    };
+    const entry = (imports = "var c=a.i(59745);", ns = "c") =>
+      `1,a=>{"use strict";${imports}let j=TREE,m=(0,${ns}.f)({tree:j,page:"/[[...locale]]/page",pathname:"/[[...locale]]",require:r,loadChunk:lc,interopDefault:id}),n=m.__next_app__,o=m.routeModule,p=m.handler;a.s(["__next_app__",0,n,"handler",0,p,"routeModule",0,o],1);}`;
+    const runtime = (imports = "var b=a.i(28966);", ns = "b") =>
+      `59745,a=>{"use strict";${imports}var d=a.i(38525);a.s(["f",0,function({tree:O,page:P,pathname:Q,require:R,loadChunk:S,interopDefault:T}){let U={require:R,loadChunk:S},V=new ${ns}.AppPageRouteModule({definition:{kind:d.RouteKind.APP_PAGE,page:P,pathname:Q},userland:{loaderTree:O}});async function Z(){return null}return{__next_app__:U,routeModule:V,handler:Z}}])}`;
+    const route = (compiled: string, external = MINIFIED_EXTERNAL) =>
+      [entry(), runtime(), compiled, external].join(",");
+
+    // vercel/next.js#103093: `module.compiled.js` calls the shared runtime
+    // bundle with the bundler instead of re-exporting a per-bundler bundle.
+    it.each([
+      ["minified", route(BUNDLED_CALL)],
+      [
+        "unminified",
+        route(
+          `28966,((__turbopack_context__, module, exports) => {
+"use strict";
+
+if ("TURBOPACK compile-time falsy", 0) //TURBOPACK unreachable
+;
+else {
+    if ("TURBOPACK compile-time falsy", 0) //TURBOPACK unreachable
+    ;
+    else {
+        if ("TURBOPACK compile-time falsy", 0) //TURBOPACK unreachable
+        ;
+        else {
+            module.exports = __turbopack_context__.r(14936)(("TURBOPACK compile-time value", true));
+        }
+    }
+}
+})`,
+          `14936,((__turbopack_context__, module, exports) => {
+
+var mod = __turbopack_context__.x("${EXTERNAL}", () => require("${EXTERNAL}"));
+
+module.exports = mod;
+})`,
+        ),
+      ],
+      [
+        "named module IDs",
+        [
+          entry(),
+          runtime("var b=a.i('[project]/module.compiled.js');"),
+          `'[project]/module.compiled.js',(a,b)=>{b.exports=a.r("[externals]/app-page [external]")(!0)}`,
+          MINIFIED_EXTERNAL.replace("14936", `"[externals]/app-page [external]"`),
+        ].join(","),
+      ],
+    ])("recognizes the shared runtime factory call (%s)", (_name, modules) => {
+      expect(classify(modules, true)).toBe(true);
+      expect(classify(modules, false)).toBe(false);
+    });
+
+    it.each([
+      ["another argument", "28966,(a,b)=>{b.exports=a.r(14936)(other)}"],
+      ["the webpack runtime", "28966,(a,b)=>{b.exports=a.r(14936)(!1)}"],
+      ["an extra argument", "28966,(a,b)=>{b.exports=a.r(14936)(!0,patch)}"],
+      ["a wrapped result", "28966,(a,b)=>{b.exports=patch(a.r(14936)(!0))}"],
+      ["a second call", "28966,(a,b)=>{b.exports=a.r(14936)(!0)(!0)}"],
+      [
+        "a call of something other than the external",
+        "28966,(a,b)=>{b.exports=a.r(7)(!0)},7,(a,b)=>{b.exports=a.r(14936)}",
+      ],
+    ])("stays inconclusive for %s", (_name, compiled) => {
+      expect(classify(route(compiled), true)).toBeUndefined();
+      expect(classify(route(compiled), false)).toBeUndefined();
+    });
+
+    it("stays inconclusive when the called external is not Next's app-page runtime", () => {
+      const external = MINIFIED_EXTERNAL.replaceAll("app-page.runtime", "app-route.runtime");
+      expect(classify(route(BUNDLED_CALL, external), false)).toBeUndefined();
+    });
+
+    // vercel/next.js#102849: scope-hoisted module fragments alias one import.
+    const aliased = (entryImports: string, runtimeImports = "var b=a.i(28966);", ns = "b") =>
+      [
+        entry(entryImports, "c1"),
+        runtime(runtimeImports, ns),
+        BUNDLED_CALL,
+        MINIFIED_EXTERNAL,
+      ].join(",");
+
+    it("follows an import alias in the entry and in the runtime", () => {
+      const modules = aliased(
+        "var c=a.i(59745);\nvar c1 = c;\n",
+        "var b=a.i(28966);\nvar b1 = b;\n",
+        "b1",
+      );
+      expect(classify(modules, true)).toBe(true);
+      expect(classify(modules, false)).toBe(false);
+    });
+
+    it.each([
+      ["precedes the import", "var c1=c;var c=a.i(59745);"],
+      ["is reassigned", "var c=a.i(59745);var c1=c;c1=other;"],
+      ["names a reassigned import", "var c=a.i(59745);c=other;var c1=c;"],
+      ["names an import reassigned later", "var c=a.i(59745);var c1=c;c=other;"],
+      ["is declared conditionally", "var c=a.i(59745);if(x)var c1=c;"],
+      ["is part of a larger expression", "var c=a.i(59745);var c1=c||other;"],
+      ["names a property of the import", "var c=a.i(59745);var c1=c.other;"],
+      ["names an undeclared binding", "var c1=c;"],
+      ["names itself", "var c1=c1;"],
+      ["forms a cycle", "var c=c1;var c1=c;"],
+    ])("stays inconclusive when the alias %s", (_name, imports) => {
+      expect(classify(aliased(imports), true)).toBeUndefined();
+      expect(classify(aliased(imports), false)).toBeUndefined();
+    });
+  });
+
   it("supports opting into header precedence or route-only resolution", () => {
     expect(
       resolveRenderLocale(
