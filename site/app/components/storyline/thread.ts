@@ -78,6 +78,21 @@ function rgb(value: string | null): [number, number, number] {
 }
 const CLAY = rgb("181,82,46");
 const LIGHT = rgb("243,183,147");
+/** Undyed linen: the other tool's yarn on a comparison page. */
+const LINEN = rgb("138,118,88");
+
+export interface ThreadOptions {
+  /** What lies above the thread, in place of the home page's list. */
+  occluders?: string;
+  /** Where the yarn starts; by default the drop under the home page's note. */
+  start?: string;
+}
+
+/*
+ * Pages other than the home page mark their parts with data attributes: `data-yarn` names the
+ * color of a straight run, `data-thread-ground` a chapter that covers the threads outside it,
+ * `data-thread-shore` one whose upper edge is a wave.
+ */
 
 /** The arrival shift of `.mv` elements, so geometry is read where they will come to rest. */
 function shift(element: Element): Point {
@@ -130,7 +145,14 @@ function resample(pts: Point[], step: number): Point[] {
   return out;
 }
 
-function collect(): Line[] {
+function railColor(element: Element): [number, number, number] {
+  const yarn = (element as HTMLElement).dataset.yarn;
+  if (yarn === "linen") return LINEN;
+  if (yarn === "light") return LIGHT;
+  return element.closest(".fired, .arrival, .close, [data-thread-ground]") ? LIGHT : CLAY;
+}
+
+function collect(start: string): Line[] {
   const lines: Line[] = [];
   // curves between two stops
   for (const svg of document.querySelectorAll<SVGSVGElement>(".bridge__line")) {
@@ -173,8 +195,8 @@ function collect(): Line[] {
   }
   // straight runs
   const rails = [...document.querySelectorAll(".rail")];
-  const drop = document.querySelector(".opening__drop");
-  if (drop) rails.unshift(drop);
+  const drop = document.querySelector(start);
+  if (drop && !rails.includes(drop)) rails.unshift(drop);
   for (const element of rails) {
     if (!shown(element)) continue;
     const r = pageRect(element);
@@ -185,7 +207,7 @@ function collect(): Line[] {
     pts.push([cx + 0.62 * Math.sin(((r.b - r.t) / 260) * 6.2832), r.b]);
     lines.push({
       pts,
-      col: element.closest(".fired, .arrival, .close") ? LIGHT : CLAY,
+      col: railColor(element),
       el: element,
       kind: "rail",
     });
@@ -193,8 +215,8 @@ function collect(): Line[] {
   return lines;
 }
 
-function occluders(): Rect[] {
-  const list = [...document.querySelectorAll(OCCLUDERS)].filter(shown).map(pageRect);
+function occluders(covers: string): Rect[] {
+  const list = [...document.querySelectorAll(covers)].filter(shown).map(pageRect);
   // The two green sections end in a wave. Threads outside them are covered where the green is;
   // threads inside them end where the green ends, so the colour changes at one place.
   for (const element of document.querySelectorAll<HTMLElement>(".arrival, .close")) {
@@ -207,10 +229,21 @@ function occluders(): Rect[] {
     }
     list.push(r);
   }
+  for (const element of document.querySelectorAll<HTMLElement>("[data-thread-ground]")) {
+    const r = pageRect(element);
+    if (element.dataset.threadShore !== undefined) {
+      r.t += (Number.parseFloat(getComputedStyle(element).paddingTop) || 60) * 0.5;
+      r.clip = true;
+    }
+    list.push(r);
+  }
   return list;
 }
 
-export function startThread(): () => void {
+export function startThread({
+  occluders: covers = OCCLUDERS,
+  start = ".opening__drop",
+}: ThreadOptions = {}): () => void {
   const root = document.documentElement;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   let mode: "svg" | "garn" = "svg";
@@ -324,9 +357,9 @@ export function startThread(): () => void {
   function build() {
     if (!gl) return;
     needsBuild = false;
-    const lines = collect();
-    const occ = occluders();
-    const dropElement = document.querySelector(".opening__drop");
+    const lines = collect(start);
+    const occ = occluders(covers);
+    const dropElement = document.querySelector(start);
     startY = dropElement ? pageRect(dropElement).t : 0;
     // arc length that continues along the whole thread: s = y + the extra length the curves have added
     lines.sort((a, b) => (a.pts[0] as Point)[1] - (b.pts[0] as Point)[1]);

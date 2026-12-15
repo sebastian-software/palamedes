@@ -1,5 +1,5 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import type { FrameworkLanding, FrameworkStory } from "~/data/framework-landing";
 import { docsHref, NPM } from "~/data/links";
 import { frameworkMeta } from "~/lib/meta";
 
@@ -185,6 +185,40 @@ export const GET = () => {
   },
 };
 
+// Commands follow docs/api/sveltekit.md; the entry is from examples/sveltekit/locales/de.po.
+const story: FrameworkStory = {
+  carved: "SvelteKit i18n",
+  follow: "You picked one thread. This is where a request takes it.",
+  stops: [
+    { place: "Build", point: 0, holds: 2, show: "vite.config.ts" },
+    { place: "Request", point: 1, holds: 0, show: "src/hooks.server.ts" },
+    { place: "Browser", point: 2, holds: 1 },
+  ],
+  mark: "Server query confirmed locale",
+  visitor: { lang: "de", line: "Server-Query bestätigte Sprache de.", about: "from an endpoint" },
+  catalog: {
+    name: "locales/de.po",
+    about: "the entry the visitor sees",
+    code: `#: src/routes/api/proof/+server.ts
+msgid "Server query confirmed locale {locale}."
++msgstr "Server-Query bestätigte Sprache {locale}."`,
+  },
+  install: [
+    "pnpm add @palamedes/core @palamedes/runtime",
+    "pnpm add -D @palamedes/sveltekit @palamedes/cli",
+  ],
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de, fr, es]
+source-locale: en
+catalogs:
+  - path: locales/{locale}
+    include: [src]`,
+  },
+  guide: { label: "The full SvelteKit guide", href: docsHref("api/sveltekit") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -198,5 +232,5 @@ export function meta() {
 }
 
 export default function SvelteKitI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }

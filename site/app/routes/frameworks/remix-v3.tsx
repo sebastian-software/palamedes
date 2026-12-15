@@ -1,5 +1,5 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import type { FrameworkLanding, FrameworkStory } from "~/data/framework-landing";
 import { docsHref, NPM, repoHref } from "~/data/links";
 import { frameworkMeta } from "~/lib/meta";
 
@@ -184,6 +184,38 @@ const assets = createAssetServer({
   },
 };
 
+// Commands follow docs/api/remix.md; config and entry are from examples/remix-cookie.
+const story: FrameworkStory = {
+  carved: "Remix i18n,",
+  follow: "You picked one thread. This is where a request takes it.",
+  stops: [
+    { place: "Server", point: 0, holds: 0, show: "package.json" },
+    { place: "Assets", point: 1, holds: 1, show: "server.ts" },
+    { place: "Document", point: 2, holds: 2 },
+  ],
+  visitor: { lang: "de", line: "2 Tickets", about: "after one click" },
+  catalog: {
+    name: "app/locales/de.po",
+    about: "the entry the visitor sees",
+    code: `#: app/public/ticket-panel.tsx
+msgid "{quantity, plural, one {# ticket} other {# tickets}}"
++msgstr "{quantity, plural, one {# Ticket} other {# Tickets}}"`,
+  },
+  install: [
+    "pnpm add @palamedes/core @palamedes/core-node @palamedes/remix @palamedes/runtime remix",
+  ],
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de, es, fr]
+source-locale: en
+catalogs:
+  - path: app/locales/{locale}
+    include: [app]`,
+  },
+  guide: { label: "The full Remix guide", href: docsHref("api/remix") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -197,5 +229,5 @@ export function meta() {
 }
 
 export default function RemixV3I18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }

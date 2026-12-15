@@ -1,6 +1,7 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import { SHOW_CATALOG, type FrameworkLanding, type FrameworkStory } from "~/data/framework-landing";
 import { docsHref, repoHref } from "~/data/links";
+import { installCommands } from "~/data/steps";
 import { frameworkMeta } from "~/lib/meta";
 
 const page: FrameworkLanding = {
@@ -168,6 +169,36 @@ export default defineConfig({
   },
 };
 
+// The German line and the commands follow docs/first-working-translation.md and the quickstart data.
+const story: FrameworkStory = {
+  carved: "Vite i18n",
+  follow: "You picked one thread. This is where a component takes it.",
+  stops: [
+    { place: "Build", point: 0, holds: 0, show: "vite.config.ts" },
+    { place: "Catalog", point: 2, holds: 1, show: SHOW_CATALOG },
+    { place: "Component", point: 1, holds: 2 },
+  ],
+  visitor: { lang: "de", line: "Willkommen bei Palamedes", about: "after pnpm dev" },
+  catalog: {
+    name: "src/locales/de.po",
+    about: "one line to fill in",
+    code: `#: src/App.tsx
+msgid "Welcome to Palamedes"
++msgstr "Willkommen bei Palamedes"`,
+  },
+  install: installCommands("react"),
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de]
+source-locale: en
+catalogs:
+  - path: src/locales/{locale}
+    include: [src]`,
+  },
+  guide: { label: "Your first working translation", href: docsHref("first-working-translation") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -181,5 +212,5 @@ export function meta() {
 }
 
 export default function ViteI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }

@@ -1,5 +1,5 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import type { FrameworkLanding, FrameworkStory } from "~/data/framework-landing";
 import { docsHref, NPM, repoHref } from "~/data/links";
 import { frameworkMeta } from "~/lib/meta";
 
@@ -168,6 +168,40 @@ export async function action({ params }: Route.ActionArgs) {
   },
 };
 
+// Commands follow docs/api/react-router.md; the entry is from examples/react-router-route.
+const story: FrameworkStory = {
+  carved: "React Router i18n",
+  follow: "You picked one thread. This is where a request takes it.",
+  stops: [
+    { place: "Build", point: 0, holds: 2 },
+    { place: "Request", point: 1, holds: 0, show: "app/lib/i18n.server.ts" },
+    { place: "Browser", point: 2, holds: 1 },
+  ],
+  mark: "Server action confirmed locale",
+  visitor: { lang: "de", line: "Serveraktion bestätigte Sprache de.", about: "after an action" },
+  catalog: {
+    name: "app/locales/de.po",
+    about: "the entry the visitor sees",
+    code: `#: app/routes/locale-home.tsx
+msgid "Server action confirmed locale {locale}."
++msgstr "Serveraktion bestätigte Sprache {locale}."`,
+  },
+  install: [
+    "pnpm add @palamedes/core @palamedes/react @palamedes/react-router @palamedes/runtime @palamedes/vite-plugin",
+    "pnpm add -D @palamedes/cli @palamedes/config",
+  ],
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de, es, fr]
+source-locale: en
+catalogs:
+  - path: app/locales/{locale}
+    include: [app]`,
+  },
+  guide: { label: "The full React Router guide", href: docsHref("api/react-router") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -181,5 +215,5 @@ export function meta() {
 }
 
 export default function ReactRouterI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }
