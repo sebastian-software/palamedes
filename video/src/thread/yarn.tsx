@@ -81,9 +81,9 @@ function sample(knots: readonly Knot[], step: number): { samples: Sample[]; at: 
 /** How far the front has come, and how long it has rested. */
 function frontOf(knots: readonly Knot[], at: readonly number[], frame: number) {
   const events: { f: number; s: number; hold: boolean }[] = [];
-  knots.forEach((knot, i) => {
-    events.push({ f: knot.f, s: at[i] ?? 0, hold: knot.until !== undefined });
-    if (knot.until !== undefined) events.push({ f: knot.until, s: at[i] ?? 0, hold: false });
+  knots.forEach((knot, k) => {
+    events.push({ f: knot.f, s: at[k] ?? 0, hold: knot.until !== undefined });
+    if (knot.until !== undefined) events.push({ f: knot.until, s: at[k] ?? 0, hold: false });
   });
   const first = events[0];
   const last = events.at(-1);

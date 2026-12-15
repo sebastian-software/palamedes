@@ -83,13 +83,13 @@ const HOOK: Pt = [0, 0];
 const PAGE: Pt = [2600, 0];
 const TABLET: Pt = [5700, 400];
 const LINE_Y = -120;
-const CHECK: Pt = [11800, 330];
-const CLAY = { from: 13100, to: 16900 };
-const LANES = { from: 13650, to: 15950, top: -330, gap: 165 };
-const SKILL: Pt = [18300, 0];
-const GREEN = 19750;
-const CLAIM_AT: Pt = [21300, 20];
-const MAKERS_AT: Pt = [21300, 1350];
+const CHECK: Pt = [11_800, 330];
+const CLAY = { from: 13_100, to: 16_900 };
+const LANES = { from: 13_650, to: 15_950, top: -330, gap: 165 };
+const SKILL: Pt = [18_300, 0];
+const GREEN = 19_750;
+const CLAIM_AT: Pt = [21_300, 20];
+const MAKERS_AT: Pt = [21_300, 1350];
 
 /** Thread colors follow the ground, as on the page: light on clay and on the forest. */
 const light = (x: number) => (x > CLAY.from && x < CLAY.to) || x > GREEN + 40;
@@ -138,22 +138,22 @@ function mainThread(frame: number): Knot[] {
     { p: [6350, 300], f: SHOULDERS + 40, until: (LIB.react ?? 0) - 46 },
     { p: [6900, -40], f: (LIB.react ?? 0) - 32 },
     { p: [7300, LINE_Y], f: (LIB.react ?? 0) - 24 },
-    { p: [10700, LINE_Y], f: (LIB.react ?? 0) + 8 },
-    { p: [11000, 0], f: SCENES.ring.from + 78, until: SCENES.check.from + 6 },
-    { p: [11300, 300], f: SCENES.check.from + 16 },
+    { p: [10_700, LINE_Y], f: (LIB.react ?? 0) + 8 },
+    { p: [11_000, 0], f: SCENES.ring.from + 78, until: SCENES.check.from + 6 },
+    { p: [11_300, 300], f: SCENES.check.from + 16 },
     { p: CHECK, f: SCENES.check.from + 24 },
-    { p: [12500, 220], f: SCENES.check.from + 32, until: SCENES.check.to - 20 },
-    { p: [13200, -220], f: RACE - 20 },
+    { p: [12_500, 220], f: SCENES.check.from + 32, until: SCENES.check.to - 20 },
+    { p: [13_200, -220], f: RACE - 20 },
     { p: [LANES.from, LANES.top], f: RACE },
     { p: [LANES.to, LANES.top], f: RACE + 3, until: SCENES.skill.from - 20 },
-    { p: [16900, -100], f: SCENES.skill.from },
-    { p: [17600, 300], f: SCENES.skill.from + 15 },
+    { p: [16_900, -100], f: SCENES.skill.from },
+    { p: [17_600, 300], f: SCENES.skill.from + 15 },
     { p: [SKILL[0], 240], f: ASK, until: ASK_SEND + 2 },
-    { p: [19200, 80], f: ASK_SEND + 40 },
-    { p: [19900, 90], f: END - 15 },
-    { p: [20300, 112], f: END + 8 },
-    { p: [21300, 110], f: END + 26 },
-    { p: [22320, 112], f: END + 42 },
+    { p: [19_200, 80], f: ASK_SEND + 40 },
+    { p: [19_900, 90], f: END - 15 },
+    { p: [20_300, 112], f: END + 8 },
+    { p: [21_300, 110], f: END + 26 },
+    { p: [22_320, 112], f: END + 42 },
   ];
 }
 
@@ -190,16 +190,16 @@ const CAMERA: readonly Key[] = [
   { f: HOSTS - 12, x: 8800, y: 140, z: 0.85 },
   { f: HOSTS + 28, x: 8800, y: 300, z: 0.58 },
   { f: SCENES.check.from - 2, x: 8800, y: 300, z: 0.57 },
-  { f: SCENES.check.from + 16, x: 10300, y: 260, z: 0.66 },
+  { f: SCENES.check.from + 16, x: 10_300, y: 260, z: 0.66 },
   { f: SCENES.check.from + 36, x: CHECK[0], y: 260, z: 0.98 },
   { f: SCENES.check.to - 20, x: CHECK[0], y: 260, z: 1.02 },
-  { f: SCENES.check.to + 6, x: 13400, y: 180, z: 0.62 },
-  { f: RACE - 6, x: 14900, y: 170, z: 0.62 },
-  { f: SCENES.fast.to - 12, x: 14900, y: 180, z: 0.6 },
-  { f: SCENES.skill.from + 8, x: 16700, y: 140, z: 0.7 },
+  { f: SCENES.check.to + 6, x: 13_400, y: 180, z: 0.62 },
+  { f: RACE - 6, x: 14_900, y: 170, z: 0.62 },
+  { f: SCENES.fast.to - 12, x: 14_900, y: 180, z: 0.6 },
+  { f: SCENES.skill.from + 8, x: 16_700, y: 140, z: 0.7 },
   { f: SCENES.skill.from + 28, x: SKILL[0], y: 80, z: 0.95 },
   { f: SCENES.skill.to - 20, x: SKILL[0], y: 80, z: 0.98 },
-  { f: END + 2, x: 19900, y: 40, z: 0.72 },
+  { f: END + 2, x: 19_900, y: 40, z: 0.72 },
   { f: END + 22, x: CLAIM_AT[0], y: 20, z: 0.95 },
   { f: MAKERS - 6, x: CLAIM_AT[0], y: 20, z: 0.99 },
   { f: MAKERS + 34, x: MAKERS_AT[0], y: MAKERS_AT[1], z: 1 },
@@ -607,7 +607,7 @@ function Pains({ frame }: { frame: number }) {
     <>
       {pieces.map((piece, i) =>
         frame >= piece.from ? (
-          <Place key={i.toString()} x={piece.p[0]} y={piece.p[1]} r={piece.r}>
+          <Place key={`${piece.p[0]}-${piece.p[1]}`} x={piece.p[0]} y={piece.p[1]} r={piece.r}>
             <div style={{ ...arrive(frame, piece.from, 40), ...away(frame, piece.p, i) }}>
               {piece.node}
             </div>
@@ -741,7 +741,7 @@ function Reveal({ frame }: { frame: number }) {
 /* ---- wiring: the frameworks hang on the thread ---------------------------------- */
 const LIBRARIES = ROWS[0]?.flatMap((group) => group.marks) ?? [];
 const HOSTED = ROWS[1]?.flatMap((group) => group.marks) ?? [];
-const HOST_X = [7600, 8200, 8800, 9400, 10000, 7000, 10600];
+const HOST_X = [7600, 8200, 8800, 9400, 10_000, 7000, 10_600];
 
 function Hanging({
   frame,
@@ -825,12 +825,12 @@ function Check({ frame }: { frame: number }) {
   const scan = interpolate(frame, [SCAN, SCAN + 18], [0, 1], clamp);
   const typed =
     fixed > 0 ? scramble(WRONG, RIGHT, fixed, frame, 3) : typedAt(WRONG, frame, WRONG_AT, 18);
-  const char = 50 * 0.602;
+  const char = 46 * 0.602;
   return (
     <>
       <Place x={CHECK[0]} y={CHECK[1]} r={0.6} style={arrive(frame, SCENES.check.from + 4, 30)}>
-        <Tablet padding="54px 60px" frame={24} style={{ width: 1180, position: "relative" }}>
-          <Code size={50}>{typed || " "}</Code>
+        <Tablet padding="54px 60px" frame={24} style={{ width: 1280, position: "relative" }}>
+          <Code size={46}>{typed || " "}</Code>
           {scan > 0 && scan < 1 ? (
             <div
               style={{
@@ -983,19 +983,20 @@ function Race({ frame }: { frame: number }) {
       <div
         style={{
           position: "absolute",
-          left: 15000,
+          left: 14_560,
           top: laneY(4) + 170,
-          width: 1050,
+          width: 1560,
           opacity: snap(frame, CLAIM, 8),
         }}
       >
-        <Sans size={54} weight={600} color={ink} style={{ lineHeight: 1.2 }}>
+        <Sans size={64} weight={600} color={ink} style={{ lineHeight: 1.15 }}>
           The other {JOB.length - 1 === 4 ? "four" : JOB.length - 1} take{" "}
           {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
         </Sans>
-        <Sans size={26} color="#fbece0" style={{ marginTop: 16, lineHeight: 1.5 }}>
-          Cold extract and catalog update. Median of {BENCH_META.runs} runs on a GitHub-hosted
-          runner, {MEASURED}.
+        <Sans size={40} color="#fbece0" style={{ marginTop: 18, lineHeight: 1.35 }}>
+          Median of {BENCH_META.runs} runs, GitHub-hosted runner,
+          <br />
+          {MEASURED}.
         </Sans>
       </div>
     </>
@@ -1087,7 +1088,7 @@ function Claim({ frame }: { frame: number }) {
         src={craneA}
         style={{
           position: "absolute",
-          left: 22100 - drift,
+          left: 22_100 - drift,
           top: -470 - drift * 0.25,
           width: 180,
           opacity: snap(frame, END + 20, 20) * 0.9,
@@ -1097,7 +1098,7 @@ function Claim({ frame }: { frame: number }) {
         src={craneB}
         style={{
           position: "absolute",
-          left: 22380 - drift * 1.1,
+          left: 22_380 - drift * 1.1,
           top: -330 - drift * 0.2,
           width: 120,
           opacity: snap(frame, END + 28, 20) * 0.9,
@@ -1141,7 +1142,7 @@ function Claim({ frame }: { frame: number }) {
         </Sans>
       </Place>
       <Place x={CLAIM_AT[0]} y={410} style={arrive(frame, at(WORDS.domain) + 10, 10)}>
-        <Sans size={24} color="#c8d4a2">
+        <Sans size={30} color="#c8d4a2">
           Open source · MIT OR Apache-2.0
         </Sans>
       </Place>
@@ -1214,9 +1215,9 @@ function Script({ frame }: { frame: number }) {
   const index = cues.findIndex(
     (cue, i) => t >= cue.at && t < Math.min(cues[i + 1]?.at ?? 70, cue.at + 6.2),
   );
-  const cue = cues[index];
-  if (!cue) return null;
-  const text = cue.take.endsWith("l6c-fast") ? NEW_FAST : cue.text;
+  const line = cues[index];
+  if (!line) return null;
+  const text = line.take.endsWith("l6c-fast") ? NEW_FAST : line.text;
   return (
     <div
       style={{
