@@ -133,10 +133,17 @@ node scripts/verify-site-bench-data.mjs
 
 The script refuses a run that is unsteady, has fewer than seven timed runs,
 came from a modified checkout, or was not measured by the hosted workflow. The
-site build repeats those checks on the checked reports. Review prose that
-quotes a factor, such as the performance topic page's title, in the same
-change. The absolute times belong to that runner; pages state the machine next
-to them, and only the comparison between tools is meant to carry over.
+site build repeats those checks on the checked reports.
+
+The absolute times belong to that runner, and so does each exact factor: with
+the same tool versions Lingui was 30 times slower than Palamedes on a 20-core
+Mac and 93 times slower on the four-CPU runner. The medians and exact factors
+therefore stay in the report and the tables, next to the machine's name.
+Titles, headlines, descriptions and prose quote the rounded ranges in
+`BENCH_FACTOR_RANGES` in `site/app/data/bench.ts`, which hold on every machine
+measured so far. The publish script does not rewrite them. The site build
+fails when a new report's factor falls outside its range; widen the range by
+hand then, and reread the copy that quotes it.
 
 ## Regression check
 

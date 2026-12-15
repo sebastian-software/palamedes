@@ -19,7 +19,12 @@
  *    as a deliberate tradeoff, because that is what it is, not as an apology.
  */
 
-import { BENCH_REALISTIC } from "./bench";
+import {
+  BENCH_REALISTIC,
+  displayFactorRange,
+  JAVASCRIPT_CLI_KEYS,
+  type BenchFactorKey,
+} from "./bench";
 
 /*
  * Keep comparison data importable by its contract test without a site
@@ -116,20 +121,13 @@ function speedup(tool: string): string {
 }
 
 /*
- * Exact ratios belong in the checked, scoped comparison rows below. Public
- * copy uses a deliberately floored factor, so a single local benchmark run is
- * never presented with false precision in a headline or decision prompt.
+ * Copy quotes a rounded range that holds on every machine the benchmark has
+ * been measured on (see BENCH_FACTOR_RANGES). One run's exact factor depends
+ * on the machine, so it stays out of titles, headlines and prose; the exact
+ * medians stand in the comparison rows and on the proof page.
  */
-function publicFactor(key: keyof typeof BENCH_REALISTIC.ratios): string {
-  return `${Math.floor(Number.parseFloat(BENCH_REALISTIC.ratios[key]))}×`;
-}
-
-/* The floored range across the lanes that also update catalogs, lowest first. */
-function catalogUpdateFactorRange(): string {
-  const factors = (["lingui", "fbtee", "i18nextCli", "gt"] as const)
-    .map((key) => Math.floor(Number.parseFloat(BENCH_REALISTIC.ratios[key])))
-    .sort((left, right) => left - right);
-  return `${factors[0]}× to ${factors.at(-1)}×`;
+function publicFactor(...keys: BenchFactorKey[]): string {
+  return displayFactorRange(...keys);
 }
 
 const NO_BENCHMARK =
@@ -143,7 +141,7 @@ const NO_BENCHMARK =
  */
 export const NATIVE_SHIFT = {
   title: "The toolchain already moved. i18n tooling mostly hasn't.",
-  body: `Bundling went native with esbuild and Rolldown. Transforms went native with SWC and OXC. Linting and formatting went native with Biome and Oxlint. Extraction, catalog merging and ICU validation are the same category of work — parse the source, understand it, write structured output — and almost all of it is still running on JavaScript plugin stacks assembled over a decade. Palamedes was built after that shift rather than before it: one Rust core (ferrocat) owns parsing, merging, auditing and compilation. In the checked benchmark it is ${publicFactor("formatjs")} faster than the narrower extraction-only React Intl lane and ${catalogUpdateFactorRange()} faster than the four catalog-update workflows.`,
+  body: `Bundling went native with esbuild and Rolldown. Transforms went native with SWC and OXC. Linting and formatting went native with Biome and Oxlint. Extraction, catalog merging and ICU validation are the same category of work — parse the source, understand it, write structured output — and almost all of it is still running on JavaScript plugin stacks assembled over a decade. Palamedes was built after that shift rather than before it: one Rust core (ferrocat) owns parsing, merging, auditing and compilation. On the realistic corpus of the checked benchmark it is ${publicFactor("fbtee")} faster than fbtee, the other native catalog workflow, and ${publicFactor(...JAVASCRIPT_CLI_KEYS)} faster than the JavaScript-based ones (Lingui, i18next-cli and General Translation). Against the FormatJS CLI, whose lane only extracts, it is ${publicFactor("formatjs")} faster.`,
 };
 
 const RIVAL_SOURCE: RivalSource[] = [
@@ -220,7 +218,7 @@ const RIVAL_SOURCE: RivalSource[] = [
       {
         criterion: "Extract + update, realistic corpus",
         rival: speedup("Lingui"),
-        palamedes: `${BENCH_REALISTIC.ratios.lingui} faster on realistic extract + catalog update¹`,
+        palamedes: `${publicFactor("lingui")} faster on realistic extract + catalog update¹`,
       },
       {
         criterion: "Framework coverage",
@@ -357,7 +355,7 @@ function checkoutLabel(seats) {
       {
         criterion: "Collect + catalog update, realistic corpus",
         rival: speedup("fbtee"),
-        palamedes: `${BENCH_REALISTIC.ratios.fbtee} faster on the checked same-inventory workflow¹`,
+        palamedes: `${publicFactor("fbtee")} faster on the checked same-inventory workflow¹`,
       },
     ],
     code: {
@@ -391,7 +389,7 @@ function checkoutLabel(seats) {
       "ICU interoperability matters across languages, tools or systems outside this JavaScript application.",
       "You want extraction, merging, audits, diagnostics and compilation to share one native catalog engine.",
       "You need one request-local runtime model across every supported server framework.",
-      `The checked local collect-and-update path matters: ${publicFactor("fbtee")} on the realistic fixture separates the two workflows on the measured machine.`,
+      `The checked local collect-and-update path matters: ${publicFactor("fbtee")} on the realistic fixture separates the two workflows.`,
     ],
     honest:
       "fbtee supports Expo and gives developers a richer dedicated grammar vocabulary than Palamedes. If React Native or FBT's explicit pronoun and gender model is central to the product, fbtee is the better fit. Palamedes instead chooses ICU portability, source-readable catalogs and a native end-to-end catalog engine; the checked speed result applies to that local workflow only, not runtime rendering or bundle size.",
@@ -402,7 +400,7 @@ function checkoutLabel(seats) {
     subject: "i18next 26.3.4 / react-i18next 17.0.8",
     researched: "July 2026",
     metaTitle: "Palamedes vs i18next — stop maintaining a naming layer",
-    metaDescription: `i18next asks every developer to invent and maintain keys. Palamedes uses the sentence you already wrote — and extracts it up to ${publicFactor("i18nextCli")} faster on the checked workflow.`,
+    metaDescription: `i18next asks every developer to invent and maintain keys. Palamedes uses the sentence you already wrote — and extracts a realistic project ${publicFactor("i18nextCli")} faster in the checked benchmark.`,
     eyebrow: "Compare · i18next",
     headline: "You already know what the string says.",
     lede: "i18next identifies messages by keys you invent, namespace, remember and keep in sync with a JSON tree. Palamedes identifies them by the source text you already typed. That single decision deletes a whole category of weekly work, changes what a missing translation looks like in production, and changes what lands in your translators' inbox.",
@@ -413,7 +411,7 @@ function checkoutLabel(seats) {
       { label: "Catalogs", value: "JSON, key-based" },
       {
         label: "Checked benchmark",
-        value: `up to ${publicFactor("i18nextCli")} slower`,
+        value: `${publicFactor("i18nextCli")} slower`,
       },
     ],
     thesis:
@@ -472,7 +470,7 @@ function checkoutLabel(seats) {
       {
         criterion: "Extract + update, realistic corpus",
         rival: speedup("i18next-cli"),
-        palamedes: `${BENCH_REALISTIC.ratios.i18nextCli} faster on realistic extract + catalog update¹`,
+        palamedes: `${publicFactor("i18nextCli")} faster on realistic extract + catalog update¹`,
       },
       {
         criterion: "Framework reach",
@@ -708,7 +706,7 @@ function buyLabel(seats) {
       {
         criterion: "Extract + update, realistic corpus",
         rival: speedup("React Intl"),
-        palamedes: `${BENCH_REALISTIC.ratios.formatjs} faster on realistic extraction-only¹`,
+        palamedes: `${publicFactor("formatjs")} faster on realistic extraction-only¹`,
       },
       {
         criterion: "Intl polyfills",
@@ -1233,4 +1231,4 @@ export function rivalBySlug(slug: string): Rival {
 }
 
 export const BENCH_FOOTNOTE =
-  "¹ Median of 7 runs on the realistic corpus (1,500 files, ~400k lines, 6,000 messages — half the files carry no i18n marker), one machine-local run, same semantic validation for every tool. The full report and the harness are in the repository, and the site build fails if these numbers drift from it.";
+  "¹ Median of 7 runs on the realistic corpus (1,500 files, ~400k lines, 6,000 messages — half the files carry no i18n marker), one run on one machine, same semantic validation for every tool. The medians are that run's; the factor is rounded to a range that held on every machine the benchmark was measured on. The full report and the harness are in the repository, and the site build fails if these numbers drift from it.";

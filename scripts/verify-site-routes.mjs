@@ -79,17 +79,16 @@ if (packageScripts["bench:e2e"] !== "pnpm benchmark:e2e-workflow") {
 }
 
 /*
- * The ProofStrip speedup figure is read out of bench.ts rather than repeated
- * here. Hardcoding it meant this assertion silently drifted from the guarded
- * benchmark data (it was still asserting an old ratio long after the numbers
- * were refreshed), which is exactly the failure this script exists to catch.
+ * The factor the home page states for Lingui is read out of bench.ts rather
+ * than repeated here, so this assertion cannot drift from the guarded data.
+ * Copy quotes the rounded range of BENCH_FACTOR_RANGES, not one run's factor.
  */
-const linguiRatio = (() => {
+const linguiFactorRange = (() => {
   const benchTs = readFileSync(join(repoRoot, "site/app/data/bench.ts"), "utf8");
-  const realistic = benchTs.slice(benchTs.indexOf("export const BENCH_REALISTIC"));
-  const match = realistic.match(/lingui: "([\d.]+×)"/u);
-  if (!match) throw new Error("verify-site-routes: cannot read BENCH_REALISTIC lingui ratio");
-  return `${Math.floor(Number.parseFloat(match[1]))}×`;
+  const ranges = benchTs.slice(benchTs.indexOf("export const BENCH_FACTOR_RANGES"));
+  const match = ranges.match(/lingui: \{ low: (\d+), high: (\d+) \}/u);
+  if (!match) throw new Error("verify-site-routes: cannot read the stated Lingui factor range");
+  return match[1] === match[2] ? `about ${match[1]}×` : `${match[1]}× to ${match[2]}×`;
 })();
 
 const ROUTE_EXPECTATIONS = [
@@ -864,7 +863,7 @@ async function checkRoutes(context, label, { expectHydration }) {
     const statText = await page
       .getByText("example applications, built and smoke-checked in the production image")
       .isVisible();
-    const stat = await page.getByText(linguiRatio, { exact: false }).first().isVisible();
+    const stat = await page.getByText(linguiFactorRange, { exact: false }).first().isVisible();
     if (!statText || !stat) {
       fail("no-JS: proof figures and benchmark factors missing from prerendered HTML");
     }

@@ -6,9 +6,10 @@ import test from "node:test";
 
 import {
   assertPublishable,
+  factorRangeProblems,
+  roundedFactor,
   syncBenchSource,
   syncFbteeDossier,
-  syncTopicTitle,
 } from "../../../scripts/publish-benchmark-reports.mjs";
 import { cliArtifacts } from "./cargo.mjs";
 import { summarizeComparison } from "./compare-palamedes.mjs";
@@ -201,7 +202,7 @@ test("publishing rewrites every guarded number in bench.ts and nothing else", as
   assert.equal(syncBenchSource(next, report), next);
 });
 
-test("publishing updates the two prose spots that quote exact figures", () => {
+test("publishing updates the medians the fbtee dossier quotes", () => {
   const report = {
     comparisons: [
       { profile: "small", comparedTool: "lingui", speedupFactor: 9 },
@@ -215,21 +216,37 @@ test("publishing updates the two prose spots that quote exact figures", () => {
       },
     ],
   };
-  // Factors in public copy are floored, never rounded up.
-  assert.equal(
-    syncTopicTitle(
-      'metaTitle: "i18n extraction performance — 30× faster on a checked benchmark",',
-      report,
-    ),
-    'metaTitle: "i18n extraction performance — 41× faster on a checked benchmark",',
-  );
   assert.equal(
     syncFbteeDossier(
-      "the seven-run cold median was\n287.29 ms for fbtee and 69.69 ms for Palamedes, a 4.12x result on the runner.",
+      "the seven-run cold median was\n287.29 ms for fbtee and 69.69 ms for Palamedes on the runner, about four times as long.",
       report,
     ),
-    "the seven-run cold median was\n1,234.50 ms for fbtee and 100.00 ms for Palamedes, a 12.35x result on the runner.",
+    "the seven-run cold median was\n1,234.50 ms for fbtee and 100.00 ms for Palamedes on the runner, about four times as long.",
   );
-  assert.throws(() => syncTopicTitle("no title here", report), /cannot place/u);
   assert.throws(() => syncFbteeDossier("no sentence here", report), /cannot place/u);
+});
+
+test("prose factor ranges cover every machine measured, and a factor outside its range fails", () => {
+  // The Mac report from #1588 and the extremes of the four hosted runs.
+  const ranges = {
+    lingui: { low: 30, high: 100 },
+    formatjs: { low: 3, high: 4 },
+    fbtee: { low: 4, high: 4 },
+    i18nextCli: { low: 80, high: 100 },
+    gt: { low: 50, high: 80 },
+  };
+  for (const factors of [
+    { lingui: 30.37, formatjs: 2.77, fbtee: 4.12, i18nextCli: 79.68, gt: 50.02 },
+    { lingui: 92.94, formatjs: 3.43, fbtee: 3.77, i18nextCli: 88.88, gt: 66.89 },
+    { lingui: 103.87, formatjs: 4.05, fbtee: 4.29, i18nextCli: 97.65, gt: 78.27 },
+  ])
+    assert.deepEqual(factorRangeProblems(factors, ranges), []);
+  assert.equal(roundedFactor(4.49), 4);
+  assert.equal(roundedFactor(94.9), 90);
+  assert.match(
+    factorRangeProblems({ lingui: 24.9 }, ranges)[0],
+    /about 20×, outside the stated 30× to 100×/u,
+  );
+  assert.match(factorRangeProblems({ fbtee: 4.6 }, ranges)[0], /about 5×/u);
+  assert.match(factorRangeProblems({ other: 2 }, ranges)[0], /no stated range/u);
 });
