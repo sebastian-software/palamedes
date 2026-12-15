@@ -6,6 +6,7 @@ import { PalamedesLaunch } from "./launch/PalamedesLaunch";
 import { LAUNCH_DURATION } from "./launch/timeline";
 import { Poster } from "./Poster";
 import { PalamedesSpace } from "./space/Space";
+import { PalamedesThread } from "./thread/Film";
 import { SPACE_DURATION } from "./space/timeline";
 import { FPS } from "./timeline";
 import * as Chapters from "./style/Chapters";
@@ -33,6 +34,15 @@ export const VideoRoot = () => (
       id="PalamedesSpace"
       component={PalamedesSpace}
       defaultProps={{ look: "plain" as const }}
+      durationInFrames={SPACE_DURATION}
+      fps={FPS}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="PalamedesThread"
+      component={PalamedesThread}
+      defaultProps={{ script: false }}
       durationInFrames={SPACE_DURATION}
       fps={FPS}
       width={1920}
