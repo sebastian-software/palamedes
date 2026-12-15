@@ -121,6 +121,16 @@ function cargoLockVersion(packageName) {
   )?.[1];
 }
 
+// By default release-please leaves an open release pull request alone while its
+// release notes stay the same. Commits of a hidden type (ci, chore, docs, ...)
+// never change the notes, so a fix to this config or to a versioned file would
+// not reach the release branch.
+if (releaseConfig["always-update"] !== true) {
+  fail(
+    "release config must set always-update: true so the release PR also follows commits that do not appear in the release notes",
+  );
+}
+
 if (!rootReleaseConfig) {
   fail(`${rootReleasePath} is missing from .release-please-config.json`);
 } else {
