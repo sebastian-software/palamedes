@@ -4,7 +4,7 @@ import { media, vars } from "kerameikos/ui";
 import * as kit from "../story/kit.css";
 
 const { color, font, step, surface, texture, shadow, weight, layout } = vars;
-/** The other tool's yarn, undyed, and its text color on stone (5.6:1). */
+/** The other tool's color, undyed linen, as text on stone (5.6:1). */
 const linenText = "#6a5736";
 
 /* ---------------------------------------------------------------- opening */
@@ -23,7 +23,7 @@ export const openingText = style({
   zIndex: 2,
   width: "42%",
   marginLeft: "6%",
-  paddingTop: "clamp(1.8rem, 4.2vw, 3.5556rem)",
+  paddingTop: "clamp(2.4rem, 5.6vw, 5rem)",
   "@media": {
     [media.narrow]: { width: "auto", margin: 0, padding: `1.5rem ${layout.edge} 0` },
   },
@@ -122,18 +122,8 @@ export const dated = style({
   lineHeight: 1.5,
   color: color.ink2,
 });
-/* The two yarns leave the goods behind the label. */
-const out = (left: string) =>
-  style({
-    left,
-    top: "calc(clamp(3rem, 6.9vw, 6.2rem) + clamp(20rem, 34vw, 27rem))",
-    bottom: 0,
-    "@media": { [media.narrow]: { display: "none" } },
-  });
-export const outLinen = out("62%");
-export const outClay = out("62.55%");
 
-/* ---------------------------------------------------------------- the two yarns */
+/* ---------------------------------------------------------------- the two columns */
 
 export const pair = style({
   position: "relative",
@@ -141,25 +131,12 @@ export const pair = style({
   gridTemplateColumns: "6% 4% 40% 4% 4% 38% 4%",
   rowGap: "0.2rem",
   alignItems: "start",
-  vars: { [kit.rail]: "6%" },
   "@media": {
     [media.narrow]: {
       display: "flow-root",
-      paddingInline: `calc(${layout.edge} + ${kit.gap} + 0.2rem) ${layout.edge}`,
+      paddingInline: `calc(${layout.edge} + ${kit.gap}) ${layout.edge}`,
     },
   },
-});
-export const runLeft = style({
-  left: "6%",
-  top: 0,
-  bottom: 0,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.2rem)` } },
-});
-export const runRight = style({
-  left: "54%",
-  top: 0,
-  bottom: 0,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 1.15rem)` } },
 });
 export const theirs = style({ gridColumn: "3 / 4", minWidth: 0 });
 export const ours = style({
@@ -167,7 +144,7 @@ export const ours = style({
   minWidth: 0,
   "@media": { [media.narrow]: { marginTop: "1.6rem" } },
 });
-/** A name tied to its yarn. */
+/** The name tag over each column: the other tool's in linen, ours in clay. */
 export const tied = style({
   position: "relative",
   zIndex: 6,
@@ -190,39 +167,11 @@ export const tied = style({
   },
 });
 export const tiedLinen = style({ background: `linear-gradient(#7a6440, #6d5836)` });
-export const tie = style({
-  position: "relative",
-  "::before": {
-    content: '""',
-    position: "absolute",
-    left: `calc(-1 * ${kit.gap})`,
-    top: "1.15rem",
-    width: `calc(${kit.gap} + 2px)`,
-    height: 2.2,
-    borderRadius: 2,
-    background: surface.line,
-    transform: "rotate(-1deg)",
-    transformOrigin: "left center",
-  },
-  "@media": {
-    [media.narrow]: {
-      "::before": { left: `calc(0.95rem - ${kit.gap})`, width: `calc(${kit.gap} - 0.85rem)` },
-    },
-  },
-});
-export const tieLinen = style({
-  "::before": { background: "#8a7658" },
-  "@media": {
-    [media.narrow]: {
-      "::before": { left: `calc(-1 * ${kit.gap})`, width: `calc(${kit.gap} + 0.1rem)` },
-    },
-  },
-});
 
-/* Where the second yarn runs beside it, a head keeps to its own column: no yarn crosses text. */
+/* A head of the two-column part keeps to the left column, or spans both. */
 export const partHead = style({ gridColumn: "3 / 4", marginBottom: "1.9rem" });
 export const partHeadWide = style({ gridColumn: "3 / 7", maxWidth: "52rem" });
-/* Room for the two curves above a hand-over of three lines. */
+/* Room above a hand-over of three lines. */
 export const leaving = style({
   "@media": { [media.wide]: { height: "clamp(13.5rem, 19cqw, 15rem)" } },
 });
@@ -251,7 +200,7 @@ export const codeNote = style({
 
 /* ---------------------------------------------------------------- side by side */
 
-/* A table, laid out as two columns on their yarns with the criterion over each pair. */
+/* A table, laid out as two columns with the criterion over each pair. */
 export const ledger = style({ width: "100%", borderCollapse: "collapse" });
 globalStyle(`${ledger}, ${ledger} tbody`, { display: "block" });
 globalStyle(`${ledger} thead`, {
@@ -277,8 +226,8 @@ export const ledgerRow = style({
   "@media": {
     [media.narrow]: {
       display: "block",
-      padding: `1rem ${layout.edge} 1.05rem calc(${layout.edge} + ${kit.gap} + 0.2rem)`,
-      "::before": { left: `calc(${layout.edge} + ${kit.gap} + 0.2rem)`, right: layout.edge },
+      padding: `1rem ${layout.edge} 1.05rem calc(${layout.edge} + ${kit.gap})`,
+      "::before": { left: `calc(${layout.edge} + ${kit.gap})`, right: layout.edge },
     },
   },
 });
@@ -368,11 +317,6 @@ export const fired = style({
   boxShadow:
     "inset 0 14px 18px -16px rgba(40, 12, 4, 0.55), inset 0 -14px 18px -16px rgba(40, 12, 4, 0.45)",
 });
-/* The runs of the panel reach its edges, so the yarn changes color where the ground does. */
-export const firedRun = style({
-  top: "calc(-1 * clamp(3.1rem, 6vw, 4.8rem))",
-  bottom: "calc(-1 * clamp(3.1rem, 6vw, 4.8rem))",
-});
 export const big = style({
   fontFamily: font.inscription,
   fontSize: `clamp(2.1rem, 4.6cqw, ${step["7"]})`,
@@ -433,54 +377,16 @@ export const close = style({
   "@media": {
     [media.narrow]: {
       display: "block",
-      padding: `2rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap} + 0.2rem)`,
+      padding: `2rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap})`,
     },
   },
 });
 
-/* ---------------------------------------------------------------- runs between sections */
+/* ---------------------------------------------------------------- air between sections */
 
 export const spacer = style({ position: "relative", height: "clamp(2.6rem, 5cqw, 4rem)" });
 export const ledgerWrap = style({ position: "relative" });
 export const airy = style({ paddingTop: "4rem" });
-const ply = (offset: string) =>
-  style({
-    left: `calc(6% ${offset})`,
-    top: 0,
-    bottom: 0,
-    "@media": {
-      [media.narrow]: {
-        left: `calc(${layout.edge} + ${offset.startsWith("-") ? "0.2rem" : "1.15rem"})`,
-      },
-    },
-  });
-export const plyLeft = ply("- 0.275%");
-export const plyRight = ply("+ 0.275%");
-/** Both yarns end at the knot of their label. */
-export const endLeft = style({
-  left: "6%",
-  top: 0,
-  height: "1.28rem",
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.2rem)` } },
-});
-/* Stacked, the second yarn passes the first list on its way to its own. */
-export const endRightNarrow = style({
-  display: "none",
-  "@media": {
-    [media.narrow]: {
-      display: "block",
-      left: `calc(0.95rem - ${kit.gap})`,
-      top: "-0.1rem",
-      bottom: "-2.8rem",
-    },
-  },
-});
-export const endRight = style({
-  left: "54%",
-  top: 0,
-  height: "1.28rem",
-  "@media": { [media.narrow]: { display: "none" } },
-});
 globalStyle(`${close} > * + *`, { "@media": { [media.narrow]: { marginTop: "2.4rem" } } });
 /* The signposts to the other comparisons wrap in rows; each is a target of its own. */
 export const others = style({});

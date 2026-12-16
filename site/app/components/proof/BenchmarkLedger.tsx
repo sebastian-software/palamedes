@@ -38,7 +38,7 @@ export function BenchmarkLedger({ corpus, warm }: { corpus: BenchCorpus; warm?: 
   const rows = [...corpus.rows].sort((left, right) => left.order - right.order);
 
   return (
-    <div className={`${surface.clay} ${css.clay}`} data-covers="">
+    <div className={`${surface.clay} ${css.clay}`}>
       <div className={css.clayHead}>
         <div>
           <p className={kit.eyebrow}>Checked result ledger · React</p>

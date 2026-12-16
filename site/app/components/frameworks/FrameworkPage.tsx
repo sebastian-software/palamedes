@@ -1,23 +1,12 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "ardo/react";
+import type { CSSProperties, ReactNode } from "ardo/react";
 import { Sign, Signs, surface } from "kerameikos/ui";
 
 import { frameworkMarkAsset } from "~/components/FrameworkIdentity";
 import { SiteLink } from "~/components/frame/links";
 import { frameworkPackage } from "~/data/framework-package";
 import { StructuredData } from "~/components/StructuredData";
-import {
-  Bridge,
-  Commands,
-  curve,
-  prose,
-  Questions,
-  Run,
-  Sheet,
-  Stop,
-  Tablet,
-} from "~/components/story/kit";
+import { Bridge, Commands, prose, Questions, Sheet, Stop, Tablet } from "~/components/story/kit";
 import * as kit from "~/components/story/kit.css";
-import { useStory } from "~/components/story/motion";
 import { StoryImage } from "~/components/storyline/StoryImage";
 import { STRATEGY_CARDS } from "~/data/features";
 import {
@@ -36,10 +25,10 @@ import { frameworkStructuredData } from "~/lib/meta";
 import * as css from "./framework-page.css";
 
 /*
- * A framework page continues the weave of the home page. There, one warp thread per framework
- * hangs from a rod; here only this framework's thread runs on. It passes a tag with what was
- * checked, the places where the integration does its work, and the first translation, and it
- * ends where it crosses the four ways to carry the language: four knots, four live demos.
+ * A framework page takes up the weave of the home page. There, one warp thread per framework
+ * hangs from a rod; here this framework's thread holds the tag with what was checked. The page
+ * then reads as a still magazine page: the places where the integration does its work, the
+ * first translation, the checks, and the four ways to carry the language with their demos.
  */
 
 const WARPS = [
@@ -133,14 +122,12 @@ function Opening({ page, story }: { page: FrameworkLanding; story: FrameworkStor
                   </span>
                   <span className={css.warpName}>{warp.name}</span>
                 </a>
-                {index === here ? <Run className={css.dropIn} start /> : null}
               </li>
             );
           })}
         </ul>
       </nav>
-      <Run className={css.dropOut} />
-      <div className={css.label} data-covers="">
+      <div className={css.label}>
         <span className={css.eyelet} aria-hidden="true" />
         <dl className={css.labelGrid}>
           {page.facts.map((fact) => (
@@ -175,8 +162,7 @@ function threadAt(page: FrameworkLanding): number {
 
 function Turn({ page }: { page: FrameworkLanding }) {
   return (
-    <section className={kit.station} data-thread-view="" aria-labelledby="turn-title">
-      <Run className={kit.stationRun} />
+    <section className={kit.station} aria-labelledby="turn-title">
       <div className={css.turn}>
         <h2 id="turn-title" className={css.turnHead}>
           {page.problem.title}
@@ -206,7 +192,7 @@ function Holds({ children }: { children: ReactNode }) {
 
 function Visitor({ story }: { story: FrameworkStory }) {
   return (
-    <article className={kit.screen} data-covers="" aria-label="The message as a visitor sees it">
+    <article className={kit.screen} aria-label="The message as a visitor sees it">
       <p className={kit.screenBar}>
         <span className={kit.screenLanguage}>{story.visitor.lang}</span>
         {story.visitor.about}
@@ -232,7 +218,7 @@ function StopShow({
   if (file) return <Tablet file={file} />;
   return (
     <div className={css.visitorShow}>
-      <figure className={css.photo} data-covers-image="" data-arrive="side">
+      <figure className={css.photo}>
         <StoryImage
           src="/storyline/faden-1100.jpg"
           width="1100"
@@ -249,7 +235,7 @@ function StopShow({
   );
 }
 
-/** The thread walks from place to place, and each place shows its file. */
+/** The places where the integration does its work, and each place shows its file. */
 function Walk({
   page,
   story,
@@ -265,17 +251,15 @@ function Walk({
         const point = page.approach.points[stop.point];
         const right = index % 2 === 1;
         const last = index === story.stops.length - 1;
-        // The last place shows the visitor; another place without a file is text beside the thread.
+        // The last place shows the visitor; another place without a file is text alone.
         const shows = last || Boolean(stop.show);
         if (!point) return null;
         return (
           <div key={stop.place}>
             <section
               className={right ? `${kit.station} ${kit.stationRight}` : kit.station}
-              data-thread-view=""
               aria-labelledby={`stop-${index + 1}`}
             >
-              <Run className={kit.stationRun} />
               <div className={shows ? kit.stationText : css.textOnly}>
                 <Stop number={index + 1} name={stop.place} />
                 <h2 id={`stop-${index + 1}`} className={kit.headline}>
@@ -292,9 +276,7 @@ function Walk({
                 </div>
               ) : null}
             </section>
-            {index < story.stops.length - 1 ? (
-              <Bridge curves={[{ d: right ? curve(54, 6) : curve(6, 54) }]} />
-            ) : null}
+            {index < story.stops.length - 1 ? <Bridge /> : null}
           </div>
         );
       })}
@@ -335,8 +317,7 @@ function Setup({
     return n;
   };
   return (
-    <section className={kit.station} data-thread-view="" id="setup" aria-labelledby="setup-title">
-      <Run className={kit.stationRun} />
+    <section className={kit.station} id="setup" aria-labelledby="setup-title">
       <div className={kit.stationText}>
         <Stop number={number} name="First translation" />
         <h2 id="setup-title" className={kit.headline}>
@@ -392,12 +373,7 @@ function Setup({
 
 function Checked({ page, number }: { page: FrameworkLanding; number: number }) {
   return (
-    <section
-      className={`${kit.station} ${kit.stationRight}`}
-      data-thread-view=""
-      aria-labelledby="checked-title"
-    >
-      <Run className={kit.stationRun} />
+    <section className={`${kit.station} ${kit.stationRight}`} aria-labelledby="checked-title">
       <div className={kit.stationText}>
         <Stop number={number} name="Checked" />
         <h2 id="checked-title" className={kit.headline}>
@@ -420,7 +396,7 @@ function Checked({ page, number }: { page: FrameworkLanding; number: number }) {
         </Signs>
       </div>
       <div className={kit.stationShow}>
-        <figure className={css.sealed} data-covers-image="" data-arrive="side">
+        <figure className={css.sealed}>
           <StoryImage
             src="/storyline/pruefung-1100.jpg"
             width="1100"
@@ -430,7 +406,7 @@ function Checked({ page, number }: { page: FrameworkLanding; number: number }) {
             alt="A weaver holds a woven olive-green band with a red thread up against the light; the scribe beside her looks along it."
           />
         </figure>
-        <aside className={css.limit} data-covers="" data-arrive="" aria-labelledby="limit-title">
+        <aside className={css.limit} aria-labelledby="limit-title">
           <p className={css.labelKind}>Where it stops today</p>
           <h3 id="limit-title" className={css.limitTitle}>
             {page.boundary.title}
@@ -477,18 +453,10 @@ const LANGUAGE: Record<string, string> = {
 function Demos({ page, number }: { page: FrameworkLanding; number: number }) {
   const slug = page.strategies.matrixSlug;
   return (
-    <section
-      className={`${surface.forest} ${kit.green}`}
-      data-thread-ground=""
-      data-thread-shore=""
-      aria-labelledby="demos-title"
-      id="demos"
-    >
+    <section className={`${surface.forest} ${kit.green}`} aria-labelledby="demos-title" id="demos">
       <div className={kit.measure}>
-        <Run className={kit.shoreRun} yarn="light" />
-        <Bridge curves={[{ d: curve(6, 6) }]} className={css.short} />
-        <div className={kit.station} data-thread-view="">
-          <Run className={kit.stationRun} yarn="light" />
+        <Bridge className={css.short} />
+        <div className={kit.station}>
           <div className={kit.stationText}>
             <Stop number={number} name="Woven in" tone="light" />
             <h2 id="demos-title" className={kit.headline}>
@@ -504,17 +472,14 @@ function Demos({ page, number }: { page: FrameworkLanding; number: number }) {
             </Signs>
           </div>
         </div>
-        <div className={css.cloth} data-thread-view="">
-          <Run className={css.clothRun} yarn="light" />
+        <div className={css.cloth}>
           <ul>
             {STRATEGY_CARDS.map((strategy, index) => {
               const cell = slug ? cellFor(slug, strategy.slug) : undefined;
               const links = cell?.status === "live" ? (cell.demoLinks ?? []) : [];
               return (
                 <li key={strategy.slug} className={css.band}>
-                  <div className={css.weft} data-covers="">
-                    {index % 2 === 0 ? <span className={css.over} aria-hidden="true" /> : null}
-                    <span className={css.knot} aria-hidden="true" />
+                  <div className={css.weft}>
                     <h3 className={css.weftName}>{strategy.title}</h3>
                     <span className={css.address}>{ADDRESS[strategy.slug]}</span>
                     {links.length > 0 ? (
@@ -556,38 +521,14 @@ function Demos({ page, number }: { page: FrameworkLanding; number: number }) {
   );
 }
 
-/** The thread ends in the page's one action. Its last run is as long as the headline is high. */
+/** The page's one action, and the other frameworks. */
 function Finish({ page }: { page: FrameworkLanding }) {
-  const box = useRef<HTMLDivElement>(null);
-  const tie = useRef<HTMLParagraphElement>(null);
-  const [end, setEnd] = useState<number>();
-  useLayoutEffect(() => {
-    const measure = () => {
-      if (!box.current || !tie.current) return;
-      const root = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setEnd(
-        tie.current.getBoundingClientRect().top -
-          box.current.getBoundingClientRect().top +
-          1.45 * root,
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    if (box.current) observer.observe(box.current);
-    return () => observer.disconnect();
-  }, []);
   const { headline, primary, secondary } = page.finalCta;
   return (
-    <div
-      ref={box}
-      className={css.finish}
-      data-thread-view=""
-      style={end ? ({ "--finish": `${end}px` } as CSSProperties) : undefined}
-    >
-      <Run className={css.finishRun} yarn="light" />
+    <div className={css.finish}>
       <div>
         <h2 className={kit.headline}>{headline}</h2>
-        <p ref={tie} className={`${kit.actions} ${css.finishTie}`}>
+        <p className={kit.actions}>
           <a className={kit.button} href={primary.href}>
             {primary.label}
           </a>
@@ -618,13 +559,10 @@ function Finish({ page }: { page: FrameworkLanding }) {
 }
 
 export function FrameworkPage({ page, story }: { page: FrameworkLanding; story: FrameworkStory }) {
-  const root = useRef<HTMLDivElement>(null);
-  useStory(root);
-  const start = threadAt(page);
   const files = codeFiles(page.code, story.mark);
   const after = story.stops.length;
   return (
-    <div ref={root} className={kit.page}>
+    <div className={kit.page}>
       <StructuredData
         data={frameworkStructuredData({
           title: page.metaTitle,
@@ -636,24 +574,16 @@ export function FrameworkPage({ page, story }: { page: FrameworkLanding; story: 
       />
       <Opening page={page} story={story} />
       <div className={kit.measure}>
-        <Bridge curves={[{ d: curve(start, 6) }]} tall>
-          {story.follow}
-        </Bridge>
+        <Bridge tall>{story.follow}</Bridge>
         <Turn page={page} />
-        <Bridge curves={[{ d: curve(6, 6) }]} className={css.short} />
+        <Bridge className={css.short} />
         <Walk page={page} story={story} files={files} />
-        <Bridge curves={[{ d: curve(6, 6) }]} className={css.short} />
+        <Bridge className={css.short} />
         <Setup page={page} story={story} files={files} number={after + 1} />
-        <Bridge curves={[{ d: curve(6, 54) }]} />
+        <Bridge />
         <Checked page={page} number={after + 2} />
-        <Bridge curves={[{ d: curve(54, 6) }]} />
-        <section
-          className={kit.station}
-          data-thread-view=""
-          id="faq"
-          aria-labelledby="questions-title"
-        >
-          <Run className={kit.stationRun} />
+        <Bridge />
+        <section className={kit.station} id="faq" aria-labelledby="questions-title">
           <div className={kit.stationWide}>
             <h2 id="questions-title" className={kit.headline}>
               {page.name} i18n questions, answered
@@ -661,9 +591,7 @@ export function FrameworkPage({ page, story }: { page: FrameworkLanding; story: 
             <Questions id="faq" items={page.faq} />
           </div>
         </section>
-        <div className={css.beforeGreen} data-thread-view="">
-          <Run className={css.beforeGreenRun} />
-        </div>
+        <div className={css.beforeGreen} />
       </div>
       <Demos page={page} number={after + 3} />
     </div>

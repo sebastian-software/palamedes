@@ -1,15 +1,14 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "ardo/react";
+import type { CSSProperties, ReactNode } from "ardo/react";
 import { Sign, surface } from "kerameikos/ui";
 
 import { SiteLink } from "~/components/frame/links";
 
 import * as css from "./chapters.css";
-import { Bridge, curve, Run, Stop } from "./kit";
+import { Bridge, Stop } from "./kit";
 import * as kit from "./kit.css";
-import { useStory } from "./motion";
 
 /*
- * The pages that gather the ways in: one yarn down the left rail, a stop for every chapter,
+ * The pages that gather the ways in: a stop label for every chapter in the left margin,
  * the green chapter at the end. Each page passes its own words; nothing here adds copy.
  */
 
@@ -18,15 +17,12 @@ export interface Action {
   href: string;
 }
 
-/** The page's root: it starts the yarn and the arrivals. */
+/**
+ * The page's root. The pages off the home page are still magazine pages: the yarn that runs
+ * with the scroll belongs to the home page alone.
+ */
 export function ChapterPage({ children }: { children: ReactNode }) {
-  const root = useRef<HTMLDivElement>(null);
-  useStory(root);
-  return (
-    <div ref={root} className={kit.page}>
-      {children}
-    </div>
-  );
+  return <div className={kit.page}>{children}</div>;
 }
 
 /** The measure the chapters are laid out in, between the opening and the green close. */
@@ -56,7 +52,7 @@ export function Actions({ primary, more = [] }: { primary?: Action; more?: Actio
 
 /**
  * The opening: the page's name carved in stone, its sentence in the voice face, the lede, and
- * the actions. The yarn starts here, on the left rail.
+ * the actions.
  */
 export function Opening({
   name,
@@ -79,8 +75,7 @@ export function Opening({
 }) {
   return (
     <section className={kit.measure} aria-labelledby="page-title">
-      <div className={`${kit.station} ${css.opening}`} data-thread-view="">
-        <Run className={css.openingRun} start />
+      <div className={`${kit.station} ${css.opening}`}>
         <div className={side ? css.openingText : `${css.openingText} ${css.openingAlone}`}>
           <h1 id="page-title" className={kit.title} style={{ marginTop: 0 }}>
             <span
@@ -101,17 +96,13 @@ export function Opening({
   );
 }
 
-/** The short way down the rail from one chapter to the next. */
+/** The air between two chapters, with a hand-over sentence where one helps. */
 export function Pass({ children }: { children?: ReactNode }) {
-  return (
-    <Bridge curves={[{ d: curve(6, 6) }]} className={children ? undefined : css.short}>
-      {children}
-    </Bridge>
-  );
+  return <Bridge className={children ? undefined : css.short}>{children}</Bridge>;
 }
 
 /**
- * A chapter: a stop on the yarn, its headline and lede, what stands beside them, and what
+ * A chapter: its stop label, its headline and lede, what stands beside them, and what
  * follows in the whole width.
  */
 export function Chapter({
@@ -143,11 +134,9 @@ export function Chapter({
     <section
       className={kit.station}
       id={id}
-      data-thread-view=""
       aria-labelledby={title ? titleId : undefined}
       aria-label={title ? undefined : name}
     >
-      <Run className={kit.stationRun} />
       <div className={side ? kit.stationText : css.textAlone}>
         <Stop number={number} name={name} />
         {title ? (
@@ -181,7 +170,7 @@ export function Note({
 } & Record<`data-${string}`, string>) {
   const Head = level ? (`h${level}` as const) : "p";
   return (
-    <aside className={css.note} data-covers="" data-arrive="" {...rest}>
+    <aside className={css.note} {...rest}>
       {label ? <p className={css.label}>{label}</p> : null}
       {head ? <Head className={css.noteHead}>{head}</Head> : null}
       {children}
@@ -213,7 +202,7 @@ export function TableScroll({
 
 /**
  * The green chapter that ends the page: one sentence, the page's last action, and where to go
- * from here. The yarn's last run ends at the action.
+ * from here.
  */
 export function Close({
   title,
@@ -233,52 +222,18 @@ export function Close({
   /** What the chapter shows before its actions, in the whole width. */
   children?: ReactNode;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  const tie = useRef<HTMLParagraphElement>(null);
-  const [end, setEnd] = useState<number>();
-  useLayoutEffect(() => {
-    const measure = () => {
-      if (!box.current || !tie.current) return;
-      const root = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setEnd(
-        tie.current.getBoundingClientRect().top -
-          box.current.getBoundingClientRect().top +
-          1.45 * root,
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    if (box.current) observer.observe(box.current);
-    return () => observer.disconnect();
-  }, []);
   const actions = (
-    <p ref={tie} className={`${kit.actions} ${css.tie}`}>
+    <p className={kit.actions}>
       <ActionLink action={primary} />
       {secondary ? <ActionLink action={secondary} quiet /> : null}
     </p>
   );
   return (
     <>
-      <div className={kit.measure}>
-        <div className={css.beforeGreen} data-thread-view="">
-          <Run className={css.beforeGreenRun} />
-        </div>
-      </div>
-      <section
-        className={`${surface.forest} ${kit.green}`}
-        data-thread-ground=""
-        data-thread-shore=""
-        aria-labelledby="close-title"
-      >
+      <div className={css.beforeGreen} />
+      <section className={`${surface.forest} ${kit.green}`} aria-labelledby="close-title">
         <div className={kit.measure}>
-          <Run className={kit.shoreRun} yarn="light" />
-          <div
-            ref={box}
-            className={css.close}
-            data-thread-view=""
-            style={end ? ({ "--finish": `${end}px` } as CSSProperties) : undefined}
-          >
-            <Run className={css.closeRun} yarn="light" />
+          <div className={css.close}>
             <div>
               <h2 id="close-title" className={kit.headline}>
                 {title}

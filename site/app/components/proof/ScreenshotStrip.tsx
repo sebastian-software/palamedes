@@ -41,7 +41,7 @@ export function ScreenshotStrip() {
         aria-label="Framework verification screenshots"
       >
         {SHOTS.map((shot) => (
-          <figure key={shot.caption} className={css.shot} data-covers="">
+          <figure key={shot.caption} className={css.shot}>
             <div className={css.shotBar}>
               <span className={css.shotDot} />
               <span className={css.shotDot} />
