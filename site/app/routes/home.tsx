@@ -2,6 +2,7 @@ import { useEffect } from "ardo/react";
 
 import { Arrival } from "~/components/storyline/Arrival";
 import { Close } from "~/components/storyline/Close";
+import { FilmProvider } from "~/components/storyline/Film";
 import { FirstHalf } from "~/components/storyline/FirstHalf";
 import { Glossary } from "~/components/storyline/Glossary";
 import { startMotion } from "~/components/storyline/motion";
@@ -40,15 +41,17 @@ export default function Home() {
 
   return (
     <div className={root}>
-      <div className="story">
-        <Opening />
-        <FirstHalf />
-        <Arrival />
-        <SecondHalf />
-        <Glossary />
-        <Close />
-      </div>
-      <Why />
+      <FilmProvider>
+        <div className="story">
+          <Opening />
+          <FirstHalf />
+          <Arrival />
+          <SecondHalf />
+          <Glossary />
+          <Close />
+        </div>
+        <Why />
+      </FilmProvider>
     </div>
   );
 }

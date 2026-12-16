@@ -1,5 +1,5 @@
 {
-  "composition": "PalamedesSpace",
+  "composition": "PalamedesDepth",
   "output": "palamedes-space",
   "bpm": 120,
   "total": 70,
@@ -57,9 +57,9 @@
       "text": "Let it stand on broader shoulders. With Palamedes, there are no keys. Your agent just writes the sentence."
     },
     {
-      "take": "eleven-chris/l4c-wiring",
-      "at": 27.0,
-      "text": "The wiring is already built, for React, Vue, Svelte, Solid, and the frameworks around them."
+      "take": "eleven-chris/l4d-wiring",
+      "at": 26.4,
+      "text": "The wiring is already built, for React, Vue, Svelte, Solid, Remix, and the frameworks around them."
     },
     {
       "take": "eleven-chris/l5-check",
@@ -67,16 +67,14 @@
       "text": "And when the agent gets something wrong, it hears about it right away, not from your users."
     },
     {
-      "take": "eleven-chris/l6c-fast",
-      "at": 42.4,
-      "text": "1,500 files take under a tenth of a second. Tools doing the same job need seconds."
+      "take": "eleven-chris/l6e-fast",
+      "at": 40.8,
+      "text": "1,500 files. Coffee break? Not with Palamedes: done in a tenth of a second. Others take four to a hundred times as long."
     },
     {
-      "take": "eleven-chris/l8-end",
+      "take": "eleven-chris/l7-try",
       "at": 50.6,
-      "trim": [0, 2.8],
-      "gain": 1.5,
-      "text": "Add the skill, and ask for translations."
+      "text": "Want to try it? Ask your agent to set up Palamedes."
     },
     {
       "take": "eleven-chris/l8-end",

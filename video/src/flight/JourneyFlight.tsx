@@ -8,7 +8,6 @@ import { SnapCnUIProvider } from "@/lib/snap-cn-ui";
 import {
   HERO_MESSAGE,
   JOURNEY_COMPILED,
-  JOURNEY_PO_TRANSLATED,
   JOURNEY_SOURCE,
   JOURNEY_TRANSFORMED,
 } from "../../../site/app/data/journey";
@@ -35,7 +34,16 @@ const B = (n: number, beat = 0) => n * BAR + beat * BEAT;
 export const FLIGHT_BARS = 12;
 export const FLIGHT_DURATION = Math.round(B(FLIGHT_BARS));
 
-// ---- data, all from site/app/data ----
+/** The translated catalog; the site stopped carrying it in #1574, so the film keeps its own copy. */
+const JOURNEY_PO_TRANSLATED = `#: src/TripCard.tsx#TripCard
+msgid "Your trip starts tomorrow."
+msgstr "Deine Reise beginnt morgen."
+
+#: src/TripCard.tsx#TripCard
+msgid "{seats, plural, one {# seat left} other {# seats left}}"
+msgstr "{seats, plural, one {# Platz frei} other {# Plätze frei}}"`;
+
+// ---- data, the rest from site/app/data ----
 const SRC = JOURNEY_SOURCE.split("\n");
 const PO = JOURNEY_PO_TRANSLATED.split("\n");
 const TR = JOURNEY_TRANSFORMED.split("\n");
