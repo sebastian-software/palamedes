@@ -67,18 +67,23 @@ elsewhere.
 ## Launch films
 
 `PalamedesDepth` is the 70 s launch film. The agent translates a booking page,
-and the film names the strengths in turn: no keys, the framework wiring
-already built, lint feedback, speed against tools that do the same job, and
-the skill. Each scene is one composed plate in the home page's materials
-(stone, papyrus slips, wax tablets, clay tags) and, where it fits, one of its
-photographs; the camera glides straight back from one plate to the next,
-which fades in from the depth and away again. A fine cord, `src/depth/cord.tsx`,
-appears only where it tells the story: it carries the task to the page, wires
-the files a key-based setup writes, threads the frameworks, and underlines the
-claim. `src/depth/Film.tsx` places the scenes and holds their cues; palette,
+and the film names the strengths in turn: no keys, the wiring already built
+for the UI libraries (Remix among them) and the frameworks on top, checks
+while the agent works, speed against tools that do the same job, and how to
+try it: ask your agent to set up Palamedes. Each scene is one composed plate
+in the home page's materials (stone, papyrus slips, wax tablets, clay tags)
+and, in two places, one of its photographs; the camera glides straight back
+from one plate to the next, which fades in from the depth and away again. A
+fine cord, `src/depth/cord.tsx`, appears only where it tells the story: it
+carries the task to the page, wires the files a key-based setup writes, and
+underlines the claim; once drawn it stays put. `src/depth/Film.tsx` places
+the scenes and holds their cues, timed to the takes' word timings; palette,
 materials, and ground are in `src/depth/`, so the older films keep their own
-`src/brand.ts`. The speed scene reads the site's benchmark data and states the
-rounded range, the machine, and the date, per ADR-011.
+`src/brand.ts`. The speed scene tells a big app's 1,500 files as a coffee
+break that never comes: both clocks start together, Palamedes stops at its
+median, and the others run on until each tool's median is reached. It reads
+the site's benchmark data and states the rounded range, the machine, and the
+date, per ADR-011.
 
 `PalamedesSpace` in `src/space/` is the published launch-v1 cut, one camera
 flight through a 3D space, and `src/space/timeline.ts` holds the 35-bar plan and
