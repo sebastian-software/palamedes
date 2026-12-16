@@ -100,7 +100,7 @@ The home page's still is frame 80:
 ```sh
 pnpm exec remotion still src/index.ts PalamedesDepth audio/.work/out/space-poster.png \
   --frame=80 --scale=2
-magick audio/.work/out/space-poster.png -resize 1600x900 -quality 84 \
+magick audio/.work/out/space-poster.png -resize 1600x900 -quality 70 \
   ../site/public/media/palamedes-film-poster.webp
 ```
 

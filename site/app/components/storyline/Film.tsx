@@ -129,7 +129,7 @@ export function FilmStill() {
       <a className="film__frame film__still" {...useFilmLink("homepage-film-open")}>
         <img
           src={FILM.poster}
-          alt="A still from the film: a prompt that reads “Translate the booking page into German.”, with a clay-red thread running behind it."
+          alt="A still from the film: a slip that reads “Translate the booking page into German.” lies over a photograph of the scribe writing on a wax tablet."
           width={1600}
           height={900}
           loading="lazy"
