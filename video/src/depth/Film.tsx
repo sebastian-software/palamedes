@@ -65,9 +65,12 @@ const LIB: Record<string, number> = {
   svelte: at(WORDS.svelte),
   solid: at(WORDS.solid),
   // Remix is both a framework and its own UI library, so it joins the libraries' row.
-  remix: at((WORDS.solid + WORDS.frameworks) / 2),
+  // Its cue and the frameworks' follow the proposed line WIRING_LINE, estimated until recorded.
+  remix: at(31.75),
 };
-const HOSTS = at(WORDS.frameworks);
+const HOSTS = at(32.55);
+const WIRING_LINE =
+  "The wiring is already built, for React, Vue, Svelte, Solid, Remix, and the frameworks around them.";
 const FLAG = at(WORDS.hears);
 const FIX = at(WORDS.notUsers) - 6;
 /*
@@ -105,7 +108,7 @@ const LEAVE: Record<Exclude<Scene, "makers">, number> = {
   hook: SEND + 8,
   pages: SHOULDERS + 6,
   reveal: SETTLE + 76,
-  wired: SCENES.check.from - 12,
+  wired: at(34),
   check: at(39.5),
   fast: at(50.3),
   skill: SCENES.end.from - 16,
@@ -196,7 +199,7 @@ const spread = (order: readonly string[]) =>
   );
 const LIB_AT: Record<string, number> = spread(LIB_ORDER);
 const HOST_AT: Record<string, number> = spread(HOST_ORDER);
-const hostCue = (i: number) => HOSTS + i * 4;
+const hostCue = (i: number) => HOSTS + i * 3;
 
 /** And at the end it underlines the sentence. */
 function endCord(frame: number): Cord {
@@ -300,6 +303,21 @@ function Lockup({ height, color = C.ink }: { height: number; color?: string }) {
       >
         PALAMEDES
       </span>
+    </div>
+  );
+}
+
+/**
+ * A box keeps the size of its finished text while that text is typed in: the ghost
+ * holds the place, invisible, and the typed text lies over it in the same cell.
+ */
+function Steady({ ghost, children }: { ghost: ReactNode; children: ReactNode }) {
+  return (
+    <div style={{ display: "grid" }}>
+      <div aria-hidden style={{ gridArea: "1 / 1", visibility: "hidden" }}>
+        {ghost}
+      </div>
+      <div style={{ gridArea: "1 / 1" }}>{children}</div>
     </div>
   );
 }
@@ -661,6 +679,17 @@ const marked = (text: string): ReactNode =>
     ),
   );
 
+/** The tablet's lines; each keeps a line's height even while it is empty. */
+const codeLines = (lines: readonly string[]) => (
+  <Code size={38} style={{ lineHeight: 1.55 }}>
+    {lines.map((line, i) => (
+      <span key={OLD_LINES[i]} style={{ display: "block", minHeight: "1.55em" }}>
+        {marked(line)}
+      </span>
+    ))}
+  </Code>
+);
+
 function Reveal({ frame }: { frame: number }) {
   // Only the key call between the tags is erased and rewritten; the tags stay put.
   const lines = OLD_LINES.map((old, i) => {
@@ -686,13 +715,16 @@ function Reveal({ frame }: { frame: number }) {
       </At>
       <At p={plane("reveal", 0, 30)} rotate={[0, 0, -0.4]} edge={false}>
         <Tablet padding="40px 52px 44px" frame={22} style={{ width: 1040 }}>
-          <Code size={38} style={{ lineHeight: 1.55 }}>
-            {lines.map((line, i) => (
-              <span key={OLD_LINES[i]} style={{ display: "block", minHeight: "1.55em" }}>
-                {marked(line)}
-              </span>
-            ))}
-          </Code>
+          <Steady
+            ghost={
+              <div style={{ display: "grid" }}>
+                <div style={{ gridArea: "1 / 1" }}>{codeLines(OLD_LINES)}</div>
+                <div style={{ gridArea: "1 / 1" }}>{codeLines(NEW_LINES)}</div>
+              </div>
+            }
+          >
+            {codeLines(lines)}
+          </Steady>
         </Tablet>
       </At>
       <At p={plane("reveal", 0, 320)} edge={false} opacity={fade(frame, arrive("reveal") - 4)}>
@@ -1001,6 +1033,21 @@ function Fast({ frame }: { frame: number }) {
   );
 }
 
+/** What the agent does: install the skill, then report. */
+const AgentWork = ({ install, done }: { install: string; done: boolean }) => (
+  <Code size={28} style={{ lineHeight: 1.7 }}>
+    <span style={{ color: "#b9a68c" }}>Agent</span>
+    {"\n"}
+    {install || " "}
+    {"\n"}
+    {done ? (
+      <span style={{ color: "#cdd3a6" }}>✓ Translations set up, the rendered page checked.</span>
+    ) : (
+      " "
+    )}
+  </Code>
+);
+
 /* ---- try it: ask your agent to set it up -------------------------------------------- */
 const INSTALL = "$ npx skills add sebastian-software/palamedes --skill palamedes";
 const TRY = at(51.6);
@@ -1029,19 +1076,12 @@ function Skill({ frame }: { frame: number }) {
       </At>
       <At p={plane("skill", 0, 210, -40)} rotate={[0, 0, 0.5]} edge={false} opacity={work}>
         <Tablet padding="30px 40px 34px" frame={20}>
-          <Code size={28} style={{ lineHeight: 1.7 }}>
-            <span style={{ color: "#b9a68c" }}>Agent</span>
-            {"\n"}
-            {typedAt(INSTALL, frame, TRY_SEND + 12, 22)}
-            {"\n"}
-            {frame >= TRY_SEND + 44 ? (
-              <span style={{ color: "#cdd3a6" }}>
-                ✓ Translations set up, the rendered page checked.
-              </span>
-            ) : (
-              " "
-            )}
-          </Code>
+          <Steady ghost={<AgentWork install={INSTALL} done />}>
+            <AgentWork
+              install={typedAt(INSTALL, frame, TRY_SEND + 12, 22)}
+              done={frame >= TRY_SEND + 44}
+            />
+          </Steady>
         </Tablet>
       </At>
     </>
@@ -1159,6 +1199,10 @@ function Script({ frame }: { frame: number }) {
   };
   if (fastLine) return <div style={style}>{FAST_LINE.text}</div>;
   if (!line || line.text.startsWith("1,500 files")) return null;
-  const text = line.text.startsWith("Add the skill") ? NEXT_TRY : line.text;
+  const text = line.text.startsWith("Add the skill")
+    ? NEXT_TRY
+    : line.text.startsWith("The wiring")
+      ? WIRING_LINE
+      : line.text;
   return <div style={style}>{text}</div>;
 }
