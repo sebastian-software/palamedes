@@ -64,6 +64,8 @@ const LIB: Record<string, number> = {
   vue: at(WORDS.vue),
   svelte: at(WORDS.svelte),
   solid: at(WORDS.solid),
+  // Remix is both a framework and its own UI library, so it joins the libraries' row.
+  remix: at((WORDS.solid + WORDS.frameworks) / 2),
 };
 const HOSTS = at(WORDS.frameworks);
 const FLAG = at(WORDS.hears);
@@ -126,7 +128,7 @@ function Show({ scene, frame, children }: { scene: Scene; frame: number; childre
 }
 
 /** At each scene the camera rests square to it and moves in a little: a slow dolly. */
-const WIDE: Partial<Record<Scene, number>> = { wired: 1.34 };
+const WIDE: Partial<Record<Scene, number>> = { wired: 1.2 };
 const SHOTS: readonly Shot[] = SCENE.flatMap((scene) => [
   { f: arrive(scene), at: plane(scene), dist: 1470 * (WIDE[scene] ?? 1) },
   { f: leave(scene), at: plane(scene), dist: 1400 * (WIDE[scene] ?? 1) },
@@ -171,45 +173,21 @@ function wireCords(frame: number): Cord[] {
 }
 
 /**
- * The wiring is already built: the UI libraries in a row, and below each the frameworks
- * built on it, hung from it by a cord. TanStack Start is verified with React only, and
- * Remix 3 brings its own component runtime, so it stands on its own in the top row.
+ * The wiring is already built: the UI libraries in a row, Remix among them since it brings
+ * its own component runtime, and the frameworks smaller below, evenly spaced, without lines.
  */
-const TOP = -250;
-const BOTTOM = 240;
-const LIB_AT: Record<string, number> = { react: -795, vue: -240, svelte: 260, solid: 700 };
-const HOST_AT: Record<string, { x: number; parent?: string }> = {
-  nextjs: { x: -1110, parent: "react" },
-  "react-router": { x: -900, parent: "react" },
-  waku: { x: -690, parent: "react" },
-  tanstack: { x: -480, parent: "react" },
-  nuxt: { x: -240, parent: "vue" },
-  sveltekit: { x: 260, parent: "svelte" },
-  remix: { x: 1120 },
-};
+const TOP = -190;
+const BOTTOM = 250;
+const SPAN = 880;
+const LIB_ORDER = ["react", "vue", "svelte", "solid", "remix"];
+const HOST_ORDER = ["nextjs", "react-router", "waku", "tanstack", "nuxt", "sveltekit"];
+const spread = (order: readonly string[]) =>
+  Object.fromEntries(
+    order.map((id, i) => [id, -SPAN + (2 * SPAN * i) / Math.max(1, order.length - 1)]),
+  );
+const LIB_AT: Record<string, number> = spread(LIB_ORDER);
+const HOST_AT: Record<string, number> = spread(HOST_ORDER);
 const hostCue = (i: number) => HOSTS + i * 4;
-
-function treeCords(frame: number): Cord[] {
-  const z = Z.wired;
-  return HOSTED.flatMap((mark, i) => {
-    const host = HOST_AT[mark.id];
-    const parent = host?.parent;
-    if (!host || !parent) return [];
-    const top: Vec = [LIB_AT[parent] ?? 0, TOP + 160, z - 2];
-    const bottom: Vec = [host.x, BOTTOM - 92, z - 2];
-    return [
-      {
-        width: 4,
-        alpha: presence("wired", frame),
-        knots: [
-          { p: top, f: hostCue(i) - 8 },
-          { p: [(top[0] + bottom[0]) / 2, (top[1] + bottom[1]) / 2, z - 2], f: hostCue(i) - 4 },
-          { p: bottom, f: hostCue(i) },
-        ],
-      },
-    ];
-  });
-}
 
 /** And at the end it underlines the sentence. */
 function endCord(frame: number): Cord {
@@ -236,7 +214,7 @@ export function PalamedesDepth({ script = false }: { script?: boolean }) {
       <Cords
         shots={SHOTS}
         frame={frame}
-        cords={[taskCord(frame), ...wireCords(frame), ...treeCords(frame), endCord(frame)]}
+        cords={[taskCord(frame), ...wireCords(frame), endCord(frame)]}
       />
       <World shots={SHOTS} frame={frame} ground="transparent">
         <Show scene="hook" frame={frame}>
@@ -720,9 +698,12 @@ function Reveal({ frame }: { frame: number }) {
   );
 }
 
-/* ---- wired: the libraries on top, the frameworks hung below them ---------------------- */
-const LIBRARIES = ROWS[0]?.flatMap((group) => group.marks) ?? [];
-const HOSTED = ROWS[1]?.flatMap((group) => group.marks) ?? [];
+/* ---- wired: the libraries on top, the frameworks smaller below them ------------------- */
+const MARKS = ROWS.flatMap((row) => row.flatMap((group) => group.marks));
+const pick = (order: readonly string[]) =>
+  order.flatMap((id) => MARKS.filter((mark) => mark.id === id));
+const LIBRARIES = pick(LIB_ORDER);
+const HOSTED = pick(HOST_ORDER);
 
 function Wired({ frame }: { frame: number }) {
   return (
@@ -741,18 +722,18 @@ function Wired({ frame }: { frame: number }) {
         );
       })}
       {HOSTED.map((mark, i) => {
-        const host = HOST_AT[mark.id];
-        if (!host) return null;
         const t = fade(frame, hostCue(i) - 2, 12);
-        const own = !host.parent;
         return (
           <At
             key={mark.id}
-            p={plane("wired", host.x, (own ? TOP : BOTTOM) - (1 - t) * 30)}
+            p={plane("wired", HOST_AT[mark.id] ?? 0, BOTTOM - (1 - t) * 30)}
             edge={false}
             opacity={t}
           >
-            <Plate {...mark} size={own ? 190 : 150} color={C.ink} label="transparent" />
+            {/* Room for a two-line name, so every icon in the row sits on one line. */}
+            <div style={{ height: 210, display: "grid", alignContent: "start" }}>
+              <Plate {...mark} size={112} color={C.ink} label="transparent" />
+            </div>
           </At>
         );
       })}
