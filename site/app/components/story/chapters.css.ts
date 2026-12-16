@@ -5,19 +5,19 @@ import * as kit from "./kit.css";
 
 /*
  * The pages that gather the site's ways in: the hubs, the guides, architecture, the setup,
- * and the proof. One yarn runs down the left rail of the home page's grid; every chapter is a
- * stop on it, the page ends in the green chapter. Tables, notes, and figures share the
+ * and the proof. They keep the home page's grid without its yarn: every chapter opens with a
+ * stop label in the left margin, the page ends in the green chapter. Tables, notes, and figures share the
  * family's paper, rules, and faces, so a page reads as one of the pages off the home page.
  */
 
 const { color, font, step, surface, weight, caps, layout } = vars;
 
-const narrowPad = `calc(${layout.edge} + ${kit.gap} + 0.2rem)`;
+const narrowPad = `calc(${layout.edge} + ${kit.gap})`;
 
 /* ---------------------------------------------------------------- opening */
 
 export const opening = style({
-  paddingTop: "clamp(1.8rem, 4.2vw, 3.5556rem)",
+  paddingTop: "clamp(2.4rem, 5.6vw, 5rem)",
   paddingBottom: "1rem",
   vars: { "--title-width": "44cqw" },
   "@media": {
@@ -44,17 +44,11 @@ export const openingSide = style({
   "@media": { [media.narrow]: { marginRight: 0, marginTop: "2rem" } },
 });
 export const openingLede = style([kit.lede, { maxWidth: "34rem" }]);
-export const openingRun = style({
-  left: "6%",
-  top: "0.2rem",
-  bottom: 0,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.6rem)` } },
-});
 export const openingMore = style({ marginTop: "1.2rem", maxWidth: "34rem" });
 
 /* ---------------------------------------------------------------- chapters */
 
-/** Text that takes the whole width right of the thread, where nothing stands beside it. */
+/** Text that takes the whole width right of the margin, where nothing stands beside it. */
 export const textAlone = style({
   position: "relative",
   zIndex: 2,
@@ -63,7 +57,7 @@ export const textAlone = style({
   maxWidth: "40rem",
   minWidth: 0,
 });
-/** What follows the chapter's text, in the whole width right of the thread. */
+/** What follows the chapter's text, in the whole width right of the margin. */
 export const full = style({
   position: "relative",
   zIndex: 2,
@@ -292,12 +286,10 @@ export const chip = style({
 
 /* ---------------------------------------------------------------- close */
 
-export const beforeGreen = style({ position: "relative", height: "8.6rem" });
-export const beforeGreenRun = style({
-  left: "6%",
-  top: 0,
-  bottom: 0,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.6rem)` } },
+/** The air before the green close. */
+export const beforeGreen = style({
+  height: "6rem",
+  "@media": { [media.narrow]: { height: "4rem" } },
 });
 
 export const close = style({
@@ -311,38 +303,9 @@ export const close = style({
     [media.narrow]: { display: "block", padding: `1.6rem ${layout.edge} 0 ${narrowPad}` },
   },
 });
-export const closeRun = style({
-  left: "6%",
-  top: 0,
-  height: "var(--finish, 8rem)",
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.6rem)` } },
-});
 export const closeFull = style({ gridColumn: "1 / -1", minWidth: 0 });
 globalStyle(`${closeFull} > * + *`, { marginTop: "2rem" });
 export const closeLede = style([kit.body, { maxWidth: "34rem" }]);
-export const tie = style({
-  position: "relative",
-  "::before": {
-    content: '""',
-    position: "absolute",
-    left: `calc(-1 * ${kit.gap})`,
-    top: "1.45rem",
-    width: `calc(${kit.gap} + 0.1rem)`,
-    height: 2.4,
-    borderRadius: 2,
-    background: surface.line,
-  },
-  "::after": {
-    content: '""',
-    position: "absolute",
-    left: `calc(-1 * ${kit.gap} - 6px)`,
-    top: "calc(1.45rem - 5px)",
-    width: 12,
-    height: 12,
-    borderRadius: "50%",
-    background: surface.line,
-  },
-});
 export const onward = style({
   "@media": { [media.narrow]: { marginTop: "2.4rem" } },
 });

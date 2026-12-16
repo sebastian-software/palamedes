@@ -1,11 +1,10 @@
-import { useRef, type CSSProperties, type ReactNode } from "ardo/react";
+import type { CSSProperties, ReactNode } from "ardo/react";
 import { Sign, Signs, surface } from "kerameikos/ui";
 
 import { SiteLink } from "~/components/frame/links";
 import { StructuredData } from "~/components/StructuredData";
-import { Bridge, curve, prose, Questions, Run, Stop, Tablet } from "~/components/story/kit";
+import { Bridge, prose, Questions, Stop, Tablet } from "~/components/story/kit";
 import * as kit from "~/components/story/kit.css";
-import { useStory } from "~/components/story/motion";
 import { StoryImage } from "~/components/storyline/StoryImage";
 import { rivalBench, type RivalBench } from "~/data/rival-bench";
 import { RIVALS, type Rival, type RivalRow } from "~/data/rivals";
@@ -17,9 +16,9 @@ import * as css from "./compare-page.css";
  * A comparison page continues the stop "Weighed" of the home page: what the other tool does
  * well, where the two part, what was measured, and plainly when to stay.
  *
- * Two yarns, the other tool's undyed and ours clay red, run together while the page speaks of
- * what both agree on, part at the code, and carry every later pair of facts in their own
- * column, down to the two ends the reader can choose.
+ * The page reads as a still magazine spread: one column while it speaks of what both agree on,
+ * two from the code on, the other tool's left and ours right, down to the two ends the reader
+ * can choose.
  */
 
 /** A headline in two parts: "The same idea," and "on an engine …". */
@@ -48,7 +47,7 @@ function Title({ rival }: { rival: Rival }) {
 
 function Label({ rival }: { rival: Rival }) {
   return (
-    <div className={css.label} data-covers="">
+    <div className={css.label}>
       <p className={css.labelName}>{rival.name}</p>
       <dl className={css.facts}>
         {rival.facts.map((fact) => (
@@ -93,7 +92,7 @@ function Earned({ rival, number }: { rival: Rival; number: number }) {
         </ul>
       </div>
       <div className={kit.stationShow}>
-        <aside className={css.cost} data-covers="" data-arrive="">
+        <aside className={css.cost}>
           <h3 className={css.costTitle}>{rival.flipsideTitle}</h3>
           <ul>
             {rival.flipside.map((item) => (
@@ -106,20 +105,16 @@ function Earned({ rival, number }: { rival: Rival; number: number }) {
   );
 }
 
-function CodePair({ rival, tied }: { rival: Rival; tied?: boolean }) {
+function CodePair({ rival }: { rival: Rival }) {
   const { code } = rival;
   return (
     <>
-      <div className={`${css.theirs} ${tied ? `${css.tie} ${css.tieLinen}` : ""}`}>
-        <p className={`${css.tied} ${css.tiedLinen}`} data-covers="">
-          {code.rivalLabel}
-        </p>
+      <div className={css.theirs}>
+        <p className={`${css.tied} ${css.tiedLinen}`}>{code.rivalLabel}</p>
         <Tablet file={{ name: code.rivalLabel, code: code.rivalCode }} bare />
       </div>
-      <div className={`${css.ours} ${tied ? css.tie : ""}`}>
-        <p className={css.tied} data-covers="">
-          {code.palamedesLabel}
-        </p>
+      <div className={css.ours}>
+        <p className={css.tied}>{code.palamedesLabel}</p>
         <Tablet file={{ name: code.palamedesLabel, code: code.palamedesCode }} bare />
       </div>
       {code.note ? <p className={css.codeNote}>{prose(code.note)}</p> : null}
@@ -178,14 +173,10 @@ function Measured({ rival, bench }: { rival: Rival; bench: RivalBench }) {
   return (
     <section
       className={`${surface.clay} ${css.fired}`}
-      data-thread-ground=""
-      data-thread-view=""
       aria-labelledby="measured-title"
       id="measured"
     >
-      <div className={`${kit.measure} ${css.pair}`} data-thread-view="">
-        <Run className={`${css.runLeft} ${css.firedRun}`} yarn="light" />
-        <Run className={`${css.runRight} ${css.firedRun}`} yarn="light" />
+      <div className={`${kit.measure} ${css.pair}`}>
         <div className={css.theirs}>
           <p className={kit.eyebrow}>Timed on the same project</p>
           <Bars bench={bench} />
@@ -266,12 +257,7 @@ function Picks({ items }: { items: string[] }) {
 
 function Close({ rival }: { rival: Rival }) {
   return (
-    <section
-      className={`${surface.forest} ${kit.green}`}
-      data-thread-ground=""
-      data-thread-shore=""
-      aria-labelledby="close-title"
-    >
+    <section className={`${surface.forest} ${kit.green}`} aria-labelledby="close-title">
       <div className={kit.measure}>
         <div className={css.close}>
           <div>
@@ -311,7 +297,6 @@ function Asked({ rival, children }: { rival: Rival; children?: ReactNode }) {
   return (
     <section
       className={kit.station}
-      data-thread-view=""
       id="faq"
       aria-labelledby="questions-title"
       style={{ paddingBottom: "8.4rem" }}
@@ -344,37 +329,18 @@ function Migration({ rival }: { rival: Rival }) {
   );
 }
 
-const LEFT = 6;
-const RIGHT = 54;
-/** Two strands side by side: the yarns before they part. */
-const PLY = 0.55;
-/** Where they leave the label in the opening. */
-const OUT = 62;
-
-function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
+function Comparison({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
   const rows = untimed(rival, bench);
-  const plied = (
-    <>
-      <Run className={css.plyLeft} yarn="linen" />
-      <Run className={css.plyRight} />
-    </>
-  );
-  const both = (
-    <>
-      <Run className={css.runLeft} yarn="linen" />
-      <Run className={css.runRight} />
-    </>
-  );
   return (
     <>
-      <section className={css.opening} aria-labelledby="page-title" data-thread-view="">
+      <section className={css.opening} aria-labelledby="page-title">
         <div className={css.openingText}>
           <p className={kit.eyebrow}>{rival.eyebrow}</p>
           <Title rival={rival} />
           <p className={kit.lede}>{rival.lede}</p>
           <Actions rival={rival} />
         </div>
-        <figure className={css.photo} data-covers-image="">
+        <figure className={css.photo}>
           <StoryImage
             src="/storyline/waage-2000.jpg"
             srcSet="/storyline/waage-1100.jpg 1100w, /storyline/waage-2000.jpg 2000w"
@@ -385,35 +351,15 @@ function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
             alt="At the ferry landing the trader in the rust-brown tunic holds a bronze balance on the market table: a skein of undyed linen yarn in one pan, a skein of terracotta-red wool in the other."
           />
         </figure>
-        <Run className={css.outLinen} yarn="linen" start />
-        <Run className={css.outClay} />
         <Label rival={rival} />
       </section>
       <div className={kit.measure}>
-        <Bridge
-          curves={[
-            {
-              d: `M${OUT},0 C${OUT},42 ${LEFT - PLY / 2},10 ${LEFT - PLY / 2},62 L${LEFT - PLY / 2},100`,
-              yarn: "linen",
-            },
-            {
-              d: `M${OUT + PLY},0 C${OUT + PLY},50 ${LEFT + PLY / 2},16 ${LEFT + PLY / 2},68 L${LEFT + PLY / 2},100`,
-            },
-          ]}
-          runs={plied}
-          className={css.leaving}
-        >
-          For {rival.audience}
-        </Bridge>
-        <section className={kit.station} data-thread-view="" aria-labelledby="earned-title">
-          {plied}
+        <Bridge className={css.leaving}>For {rival.audience}</Bridge>
+        <section className={kit.station} aria-labelledby="earned-title">
           <Earned rival={rival} number={1} />
         </section>
-        <div className={css.spacer} data-thread-view="">
-          {plied}
-        </div>
-        <section className={kit.station} data-thread-view="" aria-labelledby="parted-title">
-          {plied}
+        <div className={css.spacer} />
+        <section className={kit.station} aria-labelledby="parted-title">
           <div className={css.partHeadWide}>
             <Stop number={2} name="Parted" />
             <h2 id="parted-title" className={kit.headline}>
@@ -422,37 +368,19 @@ function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
             <p className={css.thesis}>{rival.thesis}</p>
           </div>
         </section>
-        <Bridge
-          curves={[
-            { d: `M${LEFT - PLY / 2},0 L${LEFT},100`, yarn: "linen" },
-            { d: curve(LEFT + PLY / 2, RIGHT) },
-          ]}
-          className={css.parting}
-          runs={plied}
-        />
-        <section className={css.pair} data-thread-view="" aria-label="The same string in both">
-          {both}
-          <CodePair rival={rival} tied />
+        <Bridge className={css.parting} />
+        <section className={css.pair} aria-label="The same string in both">
+          <CodePair rival={rival} />
         </section>
-        <div className={css.spacer} data-thread-view="">
-          {both}
-        </div>
-        <section className={css.ledgerWrap} data-thread-view="" aria-label="Side by side">
-          {both}
+        <div className={css.spacer} />
+        <section className={css.ledgerWrap} aria-label="Side by side">
           <YarnLedger rival={rival} rows={rows} />
         </section>
-        <div className={css.spacer} data-thread-view="">
-          {both}
-        </div>
+        <div className={css.spacer} />
       </div>
       {bench ? <Measured rival={rival} bench={bench} /> : null}
       <div className={kit.measure}>
-        <section
-          className={`${css.pair} ${bench ? css.airy : ""}`}
-          data-thread-view=""
-          aria-labelledby="work-title"
-        >
-          {both}
+        <section className={`${css.pair} ${bench ? css.airy : ""}`} aria-labelledby="work-title">
           <div className={css.theirs}>
             <Stop number={3} name="Daily work" />
             <h2 id="work-title" className={kit.headline}>
@@ -463,7 +391,7 @@ function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
                 {rival.outcomeProof.label}
               </Sign>
             </Signs>
-            <figure className={css.still} data-covers-image="" data-arrive="side">
+            <figure className={css.still}>
               <StoryImage
                 src="/storyline/zwei-spindeln-1100.jpg"
                 width="1100"
@@ -483,16 +411,8 @@ function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
             ))}
           </ul>
         </section>
-        <div className={css.spacer} data-thread-view="">
-          {both}
-        </div>
-        <section
-          className={css.pair}
-          data-thread-view=""
-          id="decide"
-          aria-labelledby="decide-title"
-        >
-          {both}
+        <div className={css.spacer} />
+        <section className={css.pair} id="decide" aria-labelledby="decide-title">
           <div className={css.partHead}>
             <Stop number={4} name="Weighed" />
             <h2 id="decide-title" className={kit.headline}>
@@ -500,17 +420,14 @@ function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
             </h2>
           </div>
         </section>
-        <section className={css.pair} data-thread-view="" aria-label="Stay or move">
-          <Run className={css.endLeft} yarn="linen" />
-          <Run className={css.endRight} />
-          <div className={`${css.theirs} ${css.tie} ${css.tieLinen}`}>
-            <Run className={css.endRightNarrow} />
+        <section className={css.pair} aria-label="Stay or move">
+          <div className={css.theirs}>
             <p className={`${css.tied} ${css.tiedLinen}`}>Stay</p>
             <h3 className={css.pickHead}>Pick {rival.name} when…</h3>
             <Picks items={rival.pickRival} />
             <p className={css.honest}>{rival.honest}</p>
           </div>
-          <div className={`${css.ours} ${css.tie}`}>
+          <div className={css.ours}>
             <p className={css.tied}>Move</p>
             <h3 className={css.pickHead}>Pick Palamedes when…</h3>
             <Picks items={rival.pickPalamedes} />
@@ -525,13 +442,11 @@ function Yarns({ rival, bench }: { rival: Rival; bench?: RivalBench }) {
 }
 
 export function ComparePage({ rival }: { rival: Rival }) {
-  const root = useRef<HTMLDivElement>(null);
-  useStory(root);
   const bench = rivalBench(rival.slug);
   return (
-    <div ref={root} className={kit.page}>
+    <div className={kit.page}>
       <StructuredData data={faqStructuredData(rival.faq)} />
-      <Yarns rival={rival} bench={bench} />
+      <Comparison rival={rival} bench={bench} />
       <Close rival={rival} />
     </div>
   );

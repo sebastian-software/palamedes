@@ -1,107 +1,50 @@
-import { useRef, type ReactNode } from "ardo/react";
+import type { ReactNode } from "ardo/react";
 import { Bubble, StationLabel, Term } from "kerameikos/ui";
 
 import * as css from "./kit.css";
-import { useReached } from "./motion";
 
 const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(" ");
 
-export type Yarn = "linen" | "light";
-
-/** A straight run of yarn. The shader and the drawing with the scroll find it by its class. */
-export function Run({
-  className,
-  yarn,
-  start,
-}: {
-  className?: string;
-  yarn?: Yarn;
-  /** The first run of the page; the shader begins to draw here. */
-  start?: boolean;
-}) {
-  return (
-    <span
-      className={cx("rail", css.run, className)}
-      data-yarn={yarn}
-      data-thread-start={start ? "" : undefined}
-      aria-hidden="true"
-    >
-      <i />
-    </span>
-  );
-}
-
-export interface BridgeCurve {
-  /** In a box of 100 by 100 that spans the page measure and the bridge's height. */
-  d: string;
-  yarn?: Yarn;
-}
-
-/** The way from one section to the next: one or two curves, and a hand-over sentence. */
+/**
+ * The air between two sections, and the sentence that hands the reader on, if there is one.
+ * The pages off the home page are still magazine pages: the yarn runs only on the home page.
+ */
 export function Bridge({
-  curves,
   children,
-  runs,
   tall,
   className,
 }: {
-  curves: BridgeCurve[];
   children?: ReactNode;
-  /** What runs down the margin on narrow screens, where more than one yarn does. */
-  runs?: ReactNode;
   tall?: boolean;
   className?: string;
 }) {
   return (
     <div className={cx(css.bridge, tall && css.bridgeTall, className)}>
-      {runs ? <span className={css.bridgeRuns}>{runs}</span> : <Run className={css.bridgeRun} />}
-      <span className={cx("bridge__draw", css.bridgeDraw)} aria-hidden="true">
-        {curves.map((line) => (
-          <svg
-            key={line.d}
-            className={cx("bridge__line", css.bridgeLine)}
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-          >
-            <path d={line.d} data-yarn={line.yarn} vectorEffect="non-scaling-stroke" />
-          </svg>
-        ))}
-      </span>
       {children ? <p className={css.say}>{children}</p> : null}
     </div>
   );
 }
 
-/** The curve between two places of the yarn, in percent of the page measure. */
-export const curve = (from: number, to: number) =>
-  from === to ? `M${from},0 L${to},100` : `M${from},0 C${from},40 ${to},14 ${to},60 L${to},100`;
-
 const NUMERALS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
 
-/** The family's station label, docked on the yarn; it fills when the yarn gets there. */
+/** The family's station label: numeral and name of a chapter, hanging into the margin. */
 export function Stop({
   number,
   name,
   tone,
-  onLine,
 }: {
   number: number;
   name: string;
   tone?: "clay" | "light";
-  /** The yarn runs across behind the label instead of down past the text. */
-  onLine?: boolean;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  const reached = useReached(box);
   return (
-    <div ref={box}>
+    <div>
       <StationLabel
         numeral={NUMERALS[number]}
         name={name}
         spoken={`Stop ${number}: `}
-        dock={onLine ? css.dock : `calc(-1 * ${css.gap})`}
+        dock={css.stopDock}
         tone={tone}
-        reached={reached}
         data-stop=""
       />
     </div>
@@ -183,7 +126,7 @@ export function Tablet({
 }) {
   if (!file) return null;
   return (
-    <figure className={cx(css.tablet, className)} data-covers="" data-arrive="">
+    <figure className={cx(css.tablet, className)}>
       {bare ? null : (
         <figcaption className={css.caption}>{children ?? <FileName file={file} />}</figcaption>
       )}
@@ -223,7 +166,7 @@ export function Commands({
   className?: string;
 }) {
   return (
-    <figure className={cx(css.tablet, className)} data-covers="" data-arrive="">
+    <figure className={cx(css.tablet, className)}>
       <figcaption className={css.caption}>{caption}</figcaption>
       <pre className={css.tabletCode} tabIndex={0}>
         <code>
@@ -251,7 +194,7 @@ export function Sheet({
   className?: string;
 }) {
   return (
-    <figure className={cx(css.sheet, className)} data-covers="" data-arrive="">
+    <figure className={cx(css.sheet, className)}>
       <figcaption className={css.caption}>{caption ?? <FileName file={file} />}</figcaption>
       <pre className={css.sheetCode} tabIndex={0}>
         <code>

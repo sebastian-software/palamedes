@@ -29,7 +29,7 @@ export const openingText = style({
   zIndex: 2,
   width: "35%",
   marginLeft: "6%",
-  paddingTop: "clamp(1.8rem, 4.2vw, 3.5556rem)",
+  paddingTop: "clamp(2.4rem, 5.6vw, 5rem)",
   vars: { "--title-width": "35cqw" },
   "@media": {
     [media.narrow]: {
@@ -41,7 +41,7 @@ export const openingText = style({
   },
 });
 
-/* The rod carries one thread per framework. Only this page's runs on. */
+/* The rod carries one thread per framework. This page's holds the label. */
 export const warps = style({
   position: "absolute",
   zIndex: 2,
@@ -111,8 +111,8 @@ globalStyle(`${warp}::before`, {
 export const warpHere = style({ vars: { "--warp": color.clayLine } });
 globalStyle(`${warpHere}::after`, {
   background: "var(--warp)",
-  height: "1rem",
-  // On narrow screens the thread goes straight into the label below.
+  // This page's thread goes straight down into the eyelet of the label, which covers its end.
+  height: "10.2rem",
   "@media": { [media.narrow]: { height: "5rem" } },
 });
 globalStyle(`${warp}:not(${warpHere})::after`, {
@@ -249,20 +249,6 @@ export const labelFoot = style({
 });
 globalStyle(`${labelFoot} a`, { fontFamily: font.code, fontSize: "0.92em", color: color.clayDeep });
 
-/* From the rod into the label, which covers its lower end. */
-export const dropIn = style({
-  left: "50%",
-  top: "calc(100% + 0.2rem)",
-  height: "9rem",
-  "@media": { [media.narrow]: { display: "none" } },
-});
-export const dropOut = style({
-  left: at,
-  top: "30rem",
-  bottom: 0,
-  "@media": { [media.narrow]: { display: "none" } },
-});
-
 /* ---------------------------------------------------------------- what has to hold */
 
 export const turn = style({ gridColumn: "3 / 7", maxWidth: "58rem" });
@@ -380,7 +366,7 @@ export const limitTitle = style({
 });
 globalStyle(`${limitTitle} + p`, { marginTop: "0.6rem" });
 
-/* ---------------------------------------------------------------- one thread, four knots */
+/* ---------------------------------------------------------------- four ways, four bands */
 
 export const cloth = style({ position: "relative", paddingTop: "1.2rem" });
 /* The first band starts where the text of the station ends. */
@@ -415,46 +401,6 @@ globalStyle(`${weft}::before`, {
   background: "#66744b",
   boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28)",
 });
-/* Plain weave: the thread goes over one band and under the next. */
-export const clothRun = style({
-  left: "6%",
-  top: 0,
-  bottom: 0,
-  zIndex: 0,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.6rem)` } },
-});
-export const over = style({
-  position: "absolute",
-  zIndex: 2,
-  left: "calc((6% - 2.5%) / 0.95)",
-  top: -1,
-  bottom: -1,
-  width: 2.6,
-  marginLeft: -1.3,
-  background: "#eeb190",
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.2rem)` } },
-});
-export const knot = style({
-  position: "absolute",
-  zIndex: 3,
-  left: "calc((6% - 2.5%) / 0.95)",
-  top: "50%",
-  width: 0,
-  height: 0,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.2rem)`, top: "1.55rem" } },
-});
-globalStyle(`${knot}::before, ${knot}::after`, {
-  content: '""',
-  position: "absolute",
-  width: "1.4rem",
-  height: 3.6,
-  margin: "-1.8px 0 0 -0.7rem",
-  borderRadius: 2,
-  background: "#fbd3b8",
-  boxShadow: "0 0 0 1.6px #26331f",
-  transform: "rotate(45deg)",
-});
-globalStyle(`${knot}::after`, { transform: "rotate(-45deg)" });
 export const weftName = style({
   gridColumn: 3,
   font: `${weight.semibold} ${step["0"]}/1.25 ${font.information}`,
@@ -516,7 +462,7 @@ export const weftText = style({
   "@media": {
     [media.narrow]: {
       display: "block",
-      margin: `0.6rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap} + 0.2rem)`,
+      margin: `0.6rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap})`,
     },
   },
 });
@@ -534,37 +480,8 @@ export const finish = style({
   "@media": {
     [media.narrow]: {
       display: "block",
-      padding: `1.6rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap} + 0.2rem)`,
+      padding: `1.6rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap})`,
     },
-  },
-});
-export const finishRun = style({
-  left: "6%",
-  top: 0,
-  height: "calc(var(--finish, 8rem))",
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.6rem)` } },
-});
-export const finishTie = style({
-  position: "relative",
-  "::before": {
-    content: '""',
-    position: "absolute",
-    left: `calc(-1 * ${kit.gap})`,
-    top: "1.45rem",
-    width: `calc(${kit.gap} + 0.1rem)`,
-    height: 2.4,
-    borderRadius: 2,
-    background: surface.line,
-  },
-  "::after": {
-    content: '""',
-    position: "absolute",
-    left: `calc(-1 * ${kit.gap} - 6px)`,
-    top: "calc(1.45rem - 5px)",
-    width: 12,
-    height: 12,
-    borderRadius: "50%",
-    background: surface.line,
   },
 });
 export const neighbours = style({
@@ -576,15 +493,13 @@ export const neighboursHead = style([
   { marginBottom: "0.5rem", letterSpacing: caps.label },
 ]);
 export const short = style({ height: "clamp(3rem, 5cqw, 4.4rem)" });
-export const beforeGreen = style({ position: "relative", height: "8.6rem" });
-export const beforeGreenRun = style({
-  left: "6%",
-  top: 0,
-  bottom: 0,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.6rem)` } },
+/** The air before the green close. */
+export const beforeGreen = style({
+  height: "6rem",
+  "@media": { [media.narrow]: { height: "4rem" } },
 });
 
-/* A place with no file of its own: the text takes the width beside the thread. */
+/* A place with no file of its own: its text stands alone in the left half. */
 export const textOnly = style({
   position: "relative",
   zIndex: 2,
