@@ -1,5 +1,5 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import type { FrameworkLanding, FrameworkStory } from "~/data/framework-landing";
 import { docsHref, NPM, repoHref } from "~/data/links";
 import { frameworkMeta } from "~/lib/meta";
 
@@ -168,6 +168,37 @@ export default async function LocalePage() {
   },
 };
 
+// Commands follow docs/api/waku.md; config and entry are from examples/waku-route.
+const story: FrameworkStory = {
+  carved: "Waku i18n",
+  follow: "You picked one thread. This is where a request takes it.",
+  stops: [
+    { place: "Build", point: 0, holds: 2, show: "waku.config.ts" },
+    { place: "Server", point: 1, holds: 0, show: "pages/[locale].tsx" },
+    { place: "Island", point: 2, holds: 1 },
+  ],
+  mark: "Welcome to Palamedes",
+  visitor: { lang: "de", line: "2 Tickets", about: "in an island, after one click" },
+  catalog: {
+    name: "src/locales/de.po",
+    about: "the entry the visitor sees",
+    code: `#: src/components/TicketPanel.tsx
+msgid "{quantity, plural, one {# ticket} other {# tickets}}"
++msgstr "{quantity, plural, one {# Ticket} other {# Tickets}}"`,
+  },
+  install: ["pnpm add @palamedes/core @palamedes/runtime @palamedes/waku waku"],
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de, es, fr]
+source-locale: en
+catalogs:
+  - path: src/locales/{locale}
+    include: [src]`,
+  },
+  guide: { label: "The Waku guide", href: docsHref("api/waku") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -181,5 +212,5 @@ export function meta() {
 }
 
 export default function WakuI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }

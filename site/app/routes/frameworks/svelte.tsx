@@ -1,5 +1,5 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import { SHOW_CATALOG, type FrameworkLanding, type FrameworkStory } from "~/data/framework-landing";
 import { docsHref, NPM } from "~/data/links";
 import { frameworkMeta } from "~/lib/meta";
 
@@ -175,6 +175,40 @@ const label = $derived(plural(quantity, { one: "# ticket", other: "# tickets" })
   },
 };
 
+// Commands follow docs/api/svelte.md; the entry is from examples/svelte/src/locales/de.po.
+const story: FrameworkStory = {
+  carved: "Svelte i18n,",
+  follow: "You picked one thread. This is where a component takes it.",
+  stops: [
+    { place: "Component", point: 0, holds: 2, show: "src/TicketPanel.svelte" },
+    { place: "Catalog", point: 1, holds: 0, show: SHOW_CATALOG },
+    { place: "Browser", point: 2, holds: 1 },
+  ],
+  mark: "# tickets",
+  visitor: { lang: "de", line: "2 Tickets", about: "after one click" },
+  catalog: {
+    name: "src/locales/de.po",
+    about: "the same message, for the translator",
+    code: `#: src/TicketPanel.svelte
+msgid "{quantity, plural, one {# ticket} other {# tickets}}"
++msgstr "{quantity, plural, one {# Ticket} other {# Tickets}}"`,
+  },
+  install: [
+    "pnpm add @palamedes/core @palamedes/runtime",
+    "pnpm add -D @palamedes/svelte @palamedes/cli @sveltejs/vite-plugin-svelte",
+  ],
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de, fr, es]
+source-locale: en
+catalogs:
+  - path: src/locales/{locale}
+    include: [src]`,
+  },
+  guide: { label: "The full Svelte guide", href: docsHref("api/svelte") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -188,5 +222,5 @@ export function meta() {
 }
 
 export default function SvelteI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }

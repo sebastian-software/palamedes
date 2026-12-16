@@ -1,6 +1,7 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import type { FrameworkLanding, FrameworkStory } from "~/data/framework-landing";
 import { docsHref, repoHref } from "~/data/links";
+import { installCommands } from "~/data/steps";
 import { frameworkMeta } from "~/lib/meta";
 
 const page: FrameworkLanding = {
@@ -161,6 +162,36 @@ export default async function Page() {
   },
 };
 
+// The German line and the commands follow docs/nextjs-first-run.md and the quickstart data.
+const story: FrameworkStory = {
+  carved: "Next.js i18n",
+  follow: "You picked one thread. This is where a request takes it.",
+  stops: [
+    { place: "Component", point: 2, holds: 1, show: "app/page.tsx" },
+    { place: "Build", point: 0, holds: 2, show: "next.config.ts" },
+    { place: "Request", point: 1, holds: 0 },
+  ],
+  mark: "Welcome to Palamedes",
+  visitor: { lang: "de", line: "Willkommen bei Palamedes", about: "in the first response" },
+  catalog: {
+    name: "src/locales/de.po",
+    about: "one line to fill in",
+    code: `msgid "Welcome to Palamedes"
++msgstr "Willkommen bei Palamedes"`,
+  },
+  install: installCommands("next"),
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de]
+source-locale: en
+catalogs:
+  - path: src/locales/{locale}
+    include: [app, src]`,
+  },
+  guide: { label: "The full App Router guide", href: docsHref("nextjs-first-run") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -174,5 +205,5 @@ export function meta() {
 }
 
 export default function NextjsI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }

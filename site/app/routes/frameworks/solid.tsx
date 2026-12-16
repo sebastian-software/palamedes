@@ -1,6 +1,7 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import { SHOW_CATALOG, type FrameworkLanding, type FrameworkStory } from "~/data/framework-landing";
 import { docsHref, NPM, repoHref } from "~/data/links";
+import { installCommands } from "~/data/steps";
 import { frameworkMeta } from "~/lib/meta";
 
 const page: FrameworkLanding = {
@@ -176,6 +177,41 @@ export default function LocalePage() {
   },
 };
 
+// Commands follow the Solid quickstart data; config and entry are from examples/solid-route.
+const story: FrameworkStory = {
+  carved: "Solid i18n",
+  follow: "You picked one thread. This is where a request takes it.",
+  stops: [
+    { place: "Component", point: 0, holds: 2, show: "routes/[locale].tsx" },
+    { place: "Catalog", point: 2, holds: 0, show: SHOW_CATALOG },
+    { place: "Document", point: 1, holds: 1 },
+  ],
+  mark: "Welcome to Palamedes",
+  visitor: {
+    lang: "de",
+    line: "Server-Query bestätigte Sprache de.",
+    about: "from a server function",
+  },
+  catalog: {
+    name: "src/locales/de.po",
+    about: "the entry the visitor sees",
+    code: `#: src/lib/server.ts
+msgid "Server query confirmed locale {locale}."
++msgstr "Server-Query bestätigte Sprache {locale}."`,
+  },
+  install: installCommands("solid"),
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de, es, fr]
+source-locale: en
+catalogs:
+  - path: src/locales/{locale}
+    include: [src]`,
+  },
+  guide: { label: "The Solid API guide", href: docsHref("api/solid") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -189,5 +225,5 @@ export function meta() {
 }
 
 export default function SolidI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }

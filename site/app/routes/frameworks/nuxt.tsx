@@ -1,5 +1,5 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import type { FrameworkLanding, FrameworkStory } from "~/data/framework-landing";
 import { docsHref, NPM } from "~/data/links";
 import { frameworkMeta } from "~/lib/meta";
 
@@ -181,6 +181,44 @@ export default defineEventHandler((event) =>
   },
 };
 
+// Commands follow docs/api/nuxt.md; the entry is from examples/nuxt/locales/de.po.
+const story: FrameworkStory = {
+  carved: "Nuxt i18n",
+  follow: "You picked one thread. This is where a request takes it.",
+  stops: [
+    { place: "Build", point: 0, holds: 2, show: "nuxt.config.ts" },
+    { place: "Request", point: 1, holds: 0, show: "server/api/proof.get.ts" },
+    { place: "Browser", point: 2, holds: 1 },
+  ],
+  mark: "Server query confirmed locale",
+  visitor: {
+    lang: "de",
+    line: "Server-Query bestätigte Sprache de.",
+    about: "from a Nitro handler",
+  },
+  catalog: {
+    name: "locales/de.po",
+    about: "the entry the visitor sees",
+    code: `#: server/api/proof.get.ts
+msgid "Server query confirmed locale {locale}."
++msgstr "Server-Query bestätigte Sprache {locale}."`,
+  },
+  install: [
+    "pnpm add @palamedes/core @palamedes/nuxt @palamedes/runtime",
+    "pnpm add -D @palamedes/cli",
+  ],
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de, fr, es]
+source-locale: en
+catalogs:
+  - path: locales/{locale}
+    include: [app, server]`,
+  },
+  guide: { label: "The full Nuxt guide", href: docsHref("api/nuxt") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -194,5 +232,5 @@ export function meta() {
 }
 
 export default function NuxtI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }

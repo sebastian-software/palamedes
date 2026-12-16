@@ -203,3 +203,9 @@ msgstr "Willkommen bei Palamedes"`,
 };
 
 export const PIPELINE = ["write", "extract", "translate", "render"];
+
+/** The install commands of a quickstart, one per line. */
+export function installCommands(stack: StackId): string[] {
+  const step = QUICKSTART_STEPS[stack][0];
+  return step && step.kind === undefined && step.code ? step.code.split("\n") : [];
+}

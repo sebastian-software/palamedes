@@ -1,5 +1,5 @@
-import { FrameworkLandingPage } from "~/components/frameworks/FrameworkLandingPage";
-import type { FrameworkLanding } from "~/data/framework-landing";
+import { FrameworkPage } from "~/components/frameworks/FrameworkPage";
+import type { FrameworkLanding, FrameworkStory } from "~/data/framework-landing";
 import { docsHref, NPM, repoHref } from "~/data/links";
 import { frameworkMeta } from "~/lib/meta";
 
@@ -192,6 +192,43 @@ export const getStatus = createServerFn({ method: "GET" })
   },
 };
 
+// Commands follow docs/api/tanstack.md; config and entry are from examples/tanstack-route.
+const story: FrameworkStory = {
+  carved: "TanStack Start i18n",
+  follow: "You picked one thread. This is where a request takes it.",
+  stops: [
+    { place: "Build", point: 0, holds: 0, show: "vite.config.ts" },
+    { place: "Server function", point: 1, holds: 1, show: "src/lib/server-functions.ts" },
+    { place: "Route", point: 2, holds: 2 },
+  ],
+  mark: "Server function confirmed locale",
+  visitor: {
+    lang: "de",
+    line: "Serverfunktion bestätigte Sprache de.",
+    about: "from a server function",
+  },
+  catalog: {
+    name: "src/locales/de.po",
+    about: "the entry the visitor sees",
+    code: `#: src/lib/server-functions.ts
+msgid "Server function confirmed locale {locale}."
++msgstr "Serverfunktion bestätigte Sprache {locale}."`,
+  },
+  install: [
+    "pnpm add @palamedes/core @palamedes/runtime @palamedes/tanstack @tanstack/react-start",
+  ],
+  config: {
+    name: "palamedes.yaml",
+    about: "your languages, and where the catalogs live",
+    code: `locales: [en, de, es, fr]
+source-locale: en
+catalogs:
+  - path: src/locales/{locale}
+    include: [src]`,
+  },
+  guide: { label: "The TanStack Start guide", href: docsHref("api/tanstack") },
+};
+
 export const handle = { layout: "bare" };
 
 export function meta() {
@@ -205,5 +242,5 @@ export function meta() {
 }
 
 export default function TanstackStartI18n() {
-  return <FrameworkLandingPage page={page} />;
+  return <FrameworkPage page={page} story={story} />;
 }
