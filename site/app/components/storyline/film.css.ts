@@ -8,22 +8,117 @@ import { root } from "./storyline.css";
  */
 const NARROW = "(max-width: 59.9375em)";
 
-/* The quiet link at the top, under the facts */
-globalStyle(`${root} .filmlink`, { margin: "0.35rem 0 0", fontSize: "var(--step--1)" });
+/* At the top: a play mark under the actions, and the opening photograph as the poster */
+globalStyle(`${root} .filmlink`, {
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  columnGap: "0.9rem",
+  rowGap: "0.25rem",
+  margin: "1.15rem 0 0",
+});
 globalStyle(`${root} .filmlink a`, {
-  display: "inline-block",
-  padding: "0.2rem 0",
-  color: "var(--clay-deep)",
-  fontWeight: "500",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "0.7rem",
+  minHeight: "2.75rem",
+  color: "var(--ink)",
+  textDecoration: "none",
+});
+globalStyle(`${root} .filmlink__disc, ${root} .photoplay__disc`, {
+  position: "relative",
+  flex: "none",
+  width: "2.6rem",
+  height: "2.6rem",
+  borderRadius: "50%",
+  background: "var(--clay-tex), var(--clay)",
+  boxShadow: "0 6px 14px -8px rgba(40, 26, 12, 0.8)",
+  transition: "transform 160ms ease, background 160ms ease",
+});
+globalStyle(`${root} .filmlink__disc::before, ${root} .photoplay__disc::before`, {
+  content: '""',
+  position: "absolute",
+  left: "54%",
+  top: "50%",
+  width: "0.78rem",
+  height: "0.95rem",
+  translate: "-50% -50%",
+  background: "#fff8ef",
+  clipPath: "polygon(0 0, 100% 50%, 0 100%)",
+});
+globalStyle(`${root} .filmlink__say`, {
+  font: "600 var(--step-0)/1.2 var(--sans)",
   textDecorationLine: "underline",
   textDecorationColor: "rgba(138, 61, 34, 0.38)",
   textDecorationThickness: "1.5px",
-  textUnderlineOffset: "0.24em",
+  textUnderlineOffset: "0.28em",
 });
-globalStyle(`${root} .filmlink a:hover`, {
-  color: "var(--ink)",
-  textDecorationColor: "currentColor",
+globalStyle(`${root} .filmlink__time`, {
+  display: "inline-block",
+  marginLeft: "0.35rem",
+  color: "var(--clay-deep)",
+  fontVariantNumeric: "tabular-nums",
 });
+globalStyle(`${root} .filmlink__note`, { fontSize: "var(--step--1)", color: "var(--ink-2)" });
+globalStyle(
+  `${root} .filmlink a:hover .filmlink__disc, ${root} .photoplay:hover .photoplay__disc`,
+  {
+    background: "var(--clay-tex-deep), var(--clay-deep)",
+    transform: "scale(1.06)",
+  },
+);
+globalStyle(`${root} .filmlink a:hover .filmlink__say`, { textDecorationColor: "currentColor" });
+globalStyle(`${root} .filmlink + .fineprint`, { marginTop: "0.6rem" });
+
+/* The photo link covers the photograph; its label sits in the open sky above the wetland. */
+globalStyle(`${root} .photoplay`, {
+  position: "absolute",
+  inset: "0",
+  zIndex: "2",
+  display: "block",
+  color: "#fff8ef",
+  textDecoration: "none",
+});
+globalStyle(`${root} .photoplay__label`, {
+  position: "absolute",
+  right: "clamp(1rem, 5%, 3rem)",
+  top: "36%",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "0.9rem",
+  padding: "0.5rem 1.5rem 0.5rem 0.5rem",
+  borderRadius: "999px",
+  background: "rgba(33, 28, 20, 0.58)",
+  backdropFilter: "blur(6px)",
+  font: "600 var(--step-1)/1.2 var(--sans)",
+  boxShadow: "0 10px 24px -14px rgba(20, 14, 8, 0.9)",
+  "@media": {
+    "(prefers-reduced-transparency: reduce)": {
+      background: "rgb(46, 38, 28)",
+      backdropFilter: "none",
+    },
+  },
+});
+globalStyle(`${root} .photoplay__label`, {
+  "@media": {
+    [NARROW]: {
+      top: "auto",
+      right: "0.9rem",
+      bottom: "0.9rem",
+      gap: "0.7rem",
+      padding: "0.4rem 1.1rem 0.4rem 0.4rem",
+      fontSize: "var(--step-0)",
+    },
+  },
+});
+globalStyle(`${root} .photoplay__disc`, {
+  width: "3.4rem",
+  height: "3.4rem",
+  "@media": { [NARROW]: { width: "2.75rem", height: "2.75rem" } },
+});
+globalStyle(`${root} .photoplay__disc::before`, { width: "1rem", height: "1.2rem" });
+globalStyle(`${root} .photoplay:hover .photoplay__label`, { background: "rgba(33, 28, 20, 0.74)" });
+globalStyle(`${root} .photoplay:focus-visible`, { outlineOffset: "-6px" });
 
 /* Stop XII */
 globalStyle(`${root} .film`, {

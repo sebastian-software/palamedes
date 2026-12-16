@@ -1,4 +1,4 @@
-import { FilmLink } from "./Film";
+import { FilmLink, FilmPhotoPlay } from "./Film";
 import { StoryImage } from "./StoryImage";
 
 export function Opening() {
@@ -25,10 +25,10 @@ export function Opening() {
               <span aria-hidden="true">↓</span>
             </a>
           </p>
+          <FilmLink />
           <p className="fineprint">
             Palamedes 2.0 is out. MIT or Apache-2.0. No account, no hosted service.
           </p>
-          <FilmLink />
         </div>
         <figure className="opening__photo">
           <StoryImage
@@ -40,6 +40,7 @@ export function Opening() {
             height="1333"
             alt="An older scribe in a linen tunic and a faded blue mantle sits on a stone bench and writes into a wax tablet with a bronze stylus. Behind him an olive tree, a wetland, and cranes in the sky."
           />
+          <FilmPhotoPlay />
         </figure>
         <div className="slip" id="slip">
           <p className="slip__label">

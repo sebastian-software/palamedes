@@ -12,9 +12,10 @@ import "./film.css";
 const OpenFilm = createContext<() => boolean>(() => false);
 
 /*
- * The launch film. The page shows a still and a link; the dialog and, in it, the Bunny player
- * exist for someone who asked for the film, and closing the dialog removes the player. Without
- * JavaScript both links lead to the hosted player page, and the transcript stays readable.
+ * The launch film. The page shows three ways in: the opening photograph, a play link under the
+ * opening's actions, and a still at stop XII. The dialog and, in it, the Bunny player exist for
+ * someone who asked for the film, and closing the dialog removes the player. Without JavaScript
+ * every link leads to the hosted player page, and the transcript stays readable.
  */
 export function FilmProvider({ children }: { children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -113,12 +114,33 @@ function FilmNotes({ id }: { id: string }) {
   );
 }
 
-/** The quiet way in, for people who look for the film at the top of the page. */
+/** The way in under the opening's actions: a play mark, the film's length, and what it has. */
 export function FilmLink() {
   return (
     <p className="filmlink">
-      <a {...useFilmLink("homepage-film-open-top")}>Watch the film, {FILM.duration}</a>
+      <a {...useFilmLink("homepage-film-open-top")}>
+        <span className="filmlink__disc" aria-hidden="true" />
+        <span className="filmlink__say">
+          Watch the film <span className="filmlink__time">{FILM.duration}</span>
+        </span>
+      </a>
+      <span className="filmlink__note">Palamedes in 70 seconds, with sound and captions.</span>
     </p>
+  );
+}
+
+/**
+ * The opening photograph is the film's first picture, so it doubles as its poster: one click on
+ * the scribe plays the film. The link lies over the photo; the label says what it does.
+ */
+export function FilmPhotoPlay() {
+  return (
+    <a className="photoplay" {...useFilmLink("homepage-film-open-photo")}>
+      <span className="photoplay__label">
+        <span className="photoplay__disc" aria-hidden="true" />
+        Play the film, {FILM.duration}
+      </span>
+    </a>
   );
 }
 
