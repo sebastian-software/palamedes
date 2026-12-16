@@ -1,3 +1,5 @@
+import * as css from "./framework-identity.css";
+
 type FrameworkMark = {
   asset: string;
   width: number;
@@ -46,13 +48,10 @@ export function frameworkMarkAsset(slug: string): string | undefined {
 export function FrameworkIdentity({ slug, name }: { slug: string; name: string }) {
   const mark = MARKS[slug];
   return (
-    <span
-      className="inline-flex min-h-8 items-center align-middle text-[15px] font-semibold whitespace-nowrap"
-      style={{ gap: "var(--pmds-identity-gap, 1rem)" }}
-    >
+    <span className={css.identity}>
       {mark ? (
         <span
-          className="inline-flex size-8 shrink-0 items-center"
+          className={css.slot}
           style={{
             width: mark.slotWidth
               ? `var(--pmds-identity-wide-slot-width, ${mark.slotWidth}px)`
@@ -72,7 +71,7 @@ export function FrameworkIdentity({ slug, name }: { slug: string; name: string }
               maxWidth: "var(--pmds-identity-mark-max-width, none)",
               transform: `translateX(var(--pmds-identity-inset, ${mark.endInset ?? 0}px))`,
             }}
-            className="max-w-none shrink-0 object-contain object-right"
+            className={css.mark}
             loading="lazy"
             decoding="async"
           />

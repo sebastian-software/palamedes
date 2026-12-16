@@ -1,9 +1,14 @@
-import { ArdoLink as Link } from "ardo/runtime";
 import { FrameworkIdentity } from "~/components/FrameworkIdentity";
+import { SiteLink } from "~/components/frame/links";
+import * as chapters from "~/components/story/chapters.css";
+import { prose } from "~/components/story/kit";
+import * as kit from "~/components/story/kit.css";
 
 import { frameworkLandingHref } from "~/data/framework-landing";
 import { cellFor } from "~/data/matrix";
 import { repoHref } from "~/data/links";
+
+import * as css from "./hub.css";
 
 /* Setup guides and live variants for each integration. */
 
@@ -96,87 +101,64 @@ const PANELS: FwPanel[] = [
 
 export function FwPanels() {
   return (
-    <div className="border border-hair">
-      {PANELS.map((panel, index) => {
+    <ul className={chapters.entries}>
+      {PANELS.map((panel) => {
         const cookie = panel.matrixSlug ? cellFor(panel.matrixSlug, "cookie") : undefined;
         const route = panel.matrixSlug ? cellFor(panel.matrixSlug, "route") : undefined;
         const subdomain = panel.matrixSlug ? cellFor(panel.matrixSlug, "subdomain") : undefined;
         const tld = panel.matrixSlug ? cellFor(panel.matrixSlug, "tld") : undefined;
         const hasLiveDemos = Boolean(cookie?.demoLinks?.length);
         return (
-          <div
-            key={panel.slug}
-            className={`grid grid-cols-[180px_1fr] gap-8 px-6 py-6 max-grid:grid-cols-1 max-grid:gap-3 ${
-              index > 0 ? "border-t border-hair" : ""
-            }`}
-          >
+          <li key={panel.slug} className={chapters.entry}>
             <div>
-              <h3 className="text-[18px] font-bold">
-                <Link to={frameworkLandingHref(panel.slug)} className="hover:text-accent">
+              <h3 className={css.panelName}>
+                <SiteLink href={frameworkLandingHref(panel.slug)}>
                   <FrameworkIdentity slug={panel.slug} name={panel.name} />
-                </Link>
+                </SiteLink>
               </h3>
-              <p className="mono-nums mt-1 text-[10px] text-gray-spec">
+              <p className={chapters.entryMeta}>
                 {panel.sourcePath.startsWith("examples/")
                   ? `examples/${panel.matrixSlug}-*`
                   : panel.sourcePath}
               </p>
             </div>
-            <div>
-              <p className="max-w-[52em] text-[15.5px] leading-relaxed text-ink/85">{panel.body}</p>
-              <p className="mono-nums mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px]">
+            <div className={chapters.entryBody}>
+              <p>{prose(panel.body)}</p>
+              <p className={css.demos}>
                 {panel.slug === "vite" ? (
-                  <a
-                    href="https://vite-mdx.examples.palamedes.dev"
-                    className="text-accent hover:text-ink"
-                  >
-                    <span aria-hidden>● </span>MDX demo
-                  </a>
+                  <a href="https://vite-mdx.examples.palamedes.dev">MDX demo</a>
                 ) : null}
                 {cookie?.demoLinks?.map((link) => (
-                  <a key={link.href} href={link.href} className="text-accent hover:text-ink">
-                    <span aria-hidden>● </span>cookie
+                  <a key={link.href} href={link.href}>
+                    cookie
                   </a>
                 ))}
                 {panel.matrixSlug && !hasLiveDemos ? (
-                  <span className="text-gray-spec">◌ local / CI</span>
+                  <span className={css.pending}>◌ local / CI</span>
                 ) : null}
-                {route?.demoLinks?.[0] ? (
-                  <a href={route.demoLinks[0].href} className="text-accent hover:text-ink">
-                    <span aria-hidden>● </span>route
-                  </a>
-                ) : null}
+                {route?.demoLinks?.[0] ? <a href={route.demoLinks[0].href}>route</a> : null}
                 {subdomain?.demoLinks?.[0] ? (
-                  <a href={subdomain.demoLinks[0].href} className="text-accent hover:text-ink">
-                    <span aria-hidden>● </span>subdomain
-                  </a>
+                  <a href={subdomain.demoLinks[0].href}>subdomain</a>
                 ) : hasLiveDemos ? (
-                  <span className="text-gray-spec">◌ subdomain</span>
+                  <span className={css.pending}>◌ subdomain</span>
                 ) : null}
                 {tld?.demoLinks?.[0] ? (
-                  <a href={tld.demoLinks[0].href} className="text-accent hover:text-ink">
-                    <span aria-hidden>{tld.status === "live" ? "● " : "◌ "}</span>tld
+                  <a href={tld.demoLinks[0].href}>
+                    tld
                     {tld.status === "provisioning" ? (
-                      <span className="sr-only"> (host pending)</span>
+                      <span className={kit.hiddenText}> (host pending)</span>
                     ) : null}
                   </a>
                 ) : hasLiveDemos ? (
-                  <span className="text-gray-spec">◌ tld</span>
+                  <span className={css.pending}>◌ tld</span>
                 ) : null}
-                <Link to={frameworkLandingHref(panel.slug)} className="text-accent hover:text-ink">
-                  i18n guide →
-                </Link>
-                <a
-                  href={repoHref(panel.sourcePath, "tree")}
-                  className="text-gray-spec hover:text-accent"
-                >
-                  source →
-                </a>
+                <SiteLink href={frameworkLandingHref(panel.slug)}>i18n guide →</SiteLink>
+                <a href={repoHref(panel.sourcePath, "tree")}>source ↗</a>
               </p>
             </div>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

@@ -170,9 +170,12 @@ export function Tablet({
   children,
   className,
   bare,
+  wrap,
 }: {
   /** Without a caption, where a label beside it already names the code. */
   bare?: boolean;
+  /** Long lines wrap instead of scrolling, as for generated code on one line. */
+  wrap?: boolean;
   file?: CodeFile;
   /** A caption in place of the file's name. */
   children?: ReactNode;
@@ -184,7 +187,11 @@ export function Tablet({
       {bare ? null : (
         <figcaption className={css.caption}>{children ?? <FileName file={file} />}</figcaption>
       )}
-      <pre className={css.tabletCode} tabIndex={0} aria-label={file.name}>
+      <pre
+        className={wrap ? `${css.tabletCode} ${css.tabletWrap}` : css.tabletCode}
+        tabIndex={0}
+        aria-label={file.name}
+      >
         <code>{paint(file.code, file.mark)}</code>
       </pre>
     </figure>

@@ -1,36 +1,31 @@
-import { ArdoLink as Link } from "ardo/runtime";
-
 import { FrameworkIdentity } from "~/components/FrameworkIdentity";
+import { SiteLink } from "~/components/frame/links";
+import { TableScroll } from "~/components/story/chapters";
+import * as chapters from "~/components/story/chapters.css";
 import { frameworkLandingHref } from "~/data/framework-landing";
 import { cellFor, FRAMEWORKS, STRATEGIES, type MatrixCell } from "~/data/matrix";
 
+import * as css from "./hub.css";
+
 function CellContent({ cell }: { cell: MatrixCell }) {
   return (
-    <div className="min-w-[9em]">
-      <div className="flex items-center gap-2">
-        <span className={cell.status === "live" ? "text-accent" : "text-gray-spec"} aria-hidden>
-          {cell.status === "live" ? "●" : "◌"}
-        </span>
-        <span className="mono-nums text-[10px] tracking-label text-gray-spec uppercase">
-          ✓ verified{cell.status === "provisioning" ? " · host pending" : ""}
-        </span>
-      </div>
-      <div className="mono-nums mt-2 text-[12px]">
+    <>
+      <span className={css.status}>
+        <span className={cell.status === "live" ? css.dot : css.dotPending} aria-hidden="true" />✓
+        verified{cell.status === "provisioning" ? " · host pending" : ""}
+      </span>
+      <span className={css.languages}>
         {cell.demoLinks ? (
           cell.demoLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="mr-1 inline-flex min-h-6 min-w-6 items-center justify-center text-accent underline decoration-transparent underline-offset-2 hover:text-ink hover:decoration-current"
-            >
+            <a key={link.href} href={link.href}>
               {link.label}
             </a>
           ))
         ) : (
-          <span className="text-gray-spec">public host pending</span>
+          <span className={css.pending}>public host pending</span>
         )}
-      </div>
-    </div>
+      </span>
+    </>
   );
 }
 
@@ -38,25 +33,14 @@ function CellContent({ cell }: { cell: MatrixCell }) {
 export function FrameworkMatrix() {
   return (
     <div>
-      <div
-        className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-        tabIndex={0}
-        aria-label="Verified framework and locale strategy matrix"
-      >
-        <table className="w-full min-w-[720px] border-collapse border border-hair">
+      <TableScroll label="Verified framework and locale strategy matrix">
+        <table className={`${chapters.table} ${css.matrix}`}>
           <thead>
             <tr>
-              <th className="micro border border-hair px-4 py-3 text-left text-[10px] tracking-th text-gray-spec">
-                Framework
-              </th>
+              <th scope="col">Framework</th>
               {STRATEGIES.map((strategy) => (
-                <th
-                  key={strategy.slug}
-                  className="border border-hair px-4 py-3 text-left align-top"
-                >
-                  <span className="micro block text-[10px] tracking-th text-ink">
-                    {strategy.name}
-                  </span>
+                <th key={strategy.slug} scope="col">
+                  {strategy.name}
                 </th>
               ))}
             </tr>
@@ -64,28 +48,24 @@ export function FrameworkMatrix() {
           <tbody>
             {FRAMEWORKS.map((framework) => (
               <tr key={framework.slug}>
-                <th
-                  scope="row"
-                  className="border border-hair px-4 py-4 text-left align-top text-[14px] font-bold"
-                >
-                  <Link to={frameworkLandingHref(framework.slug)} className="hover:text-accent">
+                <th scope="row">
+                  <SiteLink href={frameworkLandingHref(framework.slug)}>
                     <FrameworkIdentity slug={framework.slug} name={framework.name} />
-                  </Link>
-                  <div className="mt-2">
-                    <abbr
-                      title={
-                        framework.rendering === "ssr"
-                          ? "Server-side rendering"
-                          : "Client-side rendering"
-                      }
-                      className="mono-nums inline-block border border-hair px-1.5 py-0.5 text-[10px] leading-4 font-normal tracking-label text-ink no-underline"
-                    >
-                      {framework.rendering === "ssr" ? "SSR" : "CSR"}
-                    </abbr>
-                  </div>
+                  </SiteLink>
+                  <br />
+                  <abbr
+                    className={css.rendering}
+                    title={
+                      framework.rendering === "ssr"
+                        ? "Server-side rendering"
+                        : "Client-side rendering"
+                    }
+                  >
+                    {framework.rendering === "ssr" ? "SSR" : "CSR"}
+                  </abbr>
                 </th>
                 {STRATEGIES.map((strategy) => (
-                  <td key={strategy.slug} className="border border-hair px-4 py-4 align-top">
+                  <td key={strategy.slug}>
                     <CellContent cell={cellFor(framework.slug, strategy.slug)} />
                   </td>
                 ))}
@@ -93,14 +73,14 @@ export function FrameworkMatrix() {
             ))}
           </tbody>
         </table>
-      </div>
-      <p className="mono-nums mt-3 text-[11px] text-gray-spec">
-        <span className="text-accent">●</span> public demo · ✓ verified in CI.
+      </TableScroll>
+      <p className={css.legend}>
+        <span className={css.dot} style={{ display: "inline-block" }} aria-hidden="true" /> public
+        demo · ✓ verified in CI.
       </p>
-      <p className="mono-nums mt-2 max-w-[68em] text-[11px] text-gray-spec">
-        <span className="text-ink">SSR</span> = server-rendered HTML with hydration.{" "}
-        <span className="text-ink">CSR</span> = client-side rendering in the browser. Labels
-        describe these demos across all four locale strategies.
+      <p className={css.legend}>
+        SSR = server-rendered HTML with hydration. CSR = client-side rendering in the browser.
+        Labels describe these demos across all four locale strategies.
       </p>
     </div>
   );
