@@ -1,30 +1,31 @@
-import { createVar, globalKeyframes, globalStyle, style } from "@vanilla-extract/css";
+import { createVar, globalStyle, style } from "@vanilla-extract/css";
 import { media, vars } from "kerameikos/ui";
 
 /*
- * The pieces every page off the home page is built from: the running yarn, the stations beside
- * it, wax tablets, paper sheets, notes, and the green chapter with its uneven shore. Colors,
- * type, textures, and shadows are the family's tokens; the grid (rails at 6 % and 54 %) is the
- * home page's, so a reader who comes from there keeps the same lines.
+ * The pieces every page off the home page is built from: the stations with their labels, wax
+ * tablets, paper sheets, notes, and the green chapter with its uneven shore. Colors,
+ * type, textures, and shadows are the family's tokens. The yarn that runs with the scroll stays
+ * on the home page: these pages are still, and with no yarn to carry a margin, the text starts
+ * on the line the header's logo starts on.
  */
 
 const { color, font, step, surface, texture, shadow, weight, caps, layout } = vars;
 
-/** Distance between the thread and the text beside it. */
-export const gap = createVar();
-/** Where a station label sits on a thread that does not run down past the text. */
-export const dock = createVar();
-/** Where the thread of a section runs, from the left edge of the page measure. */
-export const rail = createVar();
+/**
+ * Where a stop label docks, from the text's left edge: half its numeral (1.35rem) in, so the
+ * label starts flush with the text.
+ */
+export const stopDock = "1.35rem";
+/** The line the text starts on: the header logo's, as wide as the page's inset. */
+export const line = layout.inset;
+/**
+ * The columns of a station: the inset, the text (or the left half), a gutter, the right half,
+ * and the inset again, which pictures may bleed into. The empty second column keeps the
+ * numbering of the home page's grid, whose yarn runs in it.
+ */
+export const tracks = `${line} 0 42fr 4fr 4fr 38fr ${line}`;
 /** How far the uneven upper edge of the green chapter reaches. */
 export const shore = createVar();
-
-const noMotion = "(prefers-reduced-motion: no-preference)";
-const scrollLinked =
-  "(animation-timeline: view()) and (animation-range: entry-crossing 0% entry-crossing 100%)";
-
-const yarn = (stroke: string) =>
-  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='260' viewBox='0 0 14 260'%3E%3Cpath d='M7 0C8.7 44 5.3 86 7 130s-1.700 86 0 130' fill='none' stroke='%23${stroke}' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")`;
 
 /* ---------------------------------------------------------------- page */
 
@@ -58,8 +59,6 @@ export const measure = style({
   maxWidth: layout.page,
   marginInline: "auto",
   containerType: "inline-size",
-  vars: { [gap]: "4cqw", [rail]: "6%" },
-  "@media": { [media.narrow]: { vars: { [gap]: "2.3529rem" } } },
 });
 
 export const hiddenText = style({
@@ -198,139 +197,27 @@ export const quietButton = style({
   ":hover": { color: surface.linkHover },
 });
 
-/* ---------------------------------------------------------------- yarn */
+/* ---------------------------------------------------------------- between sections */
 
-globalKeyframes("story-pull", {
-  from: { transform: "translateY(-100%)" },
-  to: { transform: "translateY(0)" },
-});
-globalKeyframes("story-hold", {
-  from: { transform: "translateY(100%)" },
-  to: { transform: "translateY(0)" },
-});
-
-/** A straight run of yarn; its place is given by the section. */
-export const run = style({ position: "absolute", width: 14, marginLeft: -7, overflow: "clip" });
-globalStyle(`${run} > i`, {
-  position: "absolute",
-  inset: 0,
-  background: `${yarn("b5522e")} repeat-y center top`,
-});
-globalStyle(`${run}[data-yarn="linen"] > i`, { backgroundImage: yarn("8a7658") });
-globalStyle(`[data-thread-ground] ${run} > i, ${run}[data-yarn="light"] > i`, {
-  backgroundImage: yarn("f3b793"),
-});
-
-/** The space between two sections, crossed by a curve. */
+/** The air between two sections, with the sentence that hands the reader on. */
 export const bridge = style({
   position: "relative",
-  height: "clamp(8rem, 13cqw, 10.5rem)",
-  "@media": { [media.narrow]: { height: "auto", minHeight: "3.4rem" } },
+  height: "clamp(5.4rem, 9cqw, 7.4rem)",
+  "@media": { [media.narrow]: { height: "auto", minHeight: "3rem" } },
 });
-export const bridgeTall = style({ height: "clamp(10.2222rem, 17cqw, 12.8889rem)" });
-export const bridgeDraw = style({
-  position: "absolute",
-  inset: 0,
-  overflow: "clip",
-  "@media": { [media.narrow]: { display: "none" } },
-});
-export const bridgeLine = style({
-  position: "absolute",
-  inset: 0,
-  width: "100%",
-  height: "100%",
-  overflow: "visible",
-});
-globalStyle(`${bridgeLine} path`, {
-  fill: "none",
-  stroke: surface.line,
-  strokeWidth: 2.2,
-  strokeLinecap: "round",
-});
-globalStyle(`${bridgeLine} path[data-yarn="linen"]`, { stroke: "#8a7658" });
-/** On narrow screens the yarn runs down the left margin instead. */
-export const bridgeRun = style({
-  display: "none",
-  "@media": {
-    [media.narrow]: {
-      display: "block",
-      left: `calc(${layout.edge} + 0.6rem)`,
-      top: 0,
-      bottom: 0,
-    },
-  },
-});
-export const bridgeRuns = style({
-  display: "none",
-  "@media": { [media.narrow]: { display: "contents" } },
-});
+export const bridgeTall = style({ height: "clamp(8rem, 13cqw, 10.2222rem)" });
 export const say = style({
   position: "absolute",
   bottom: "0.9rem",
-  left: `calc(6% + ${gap})`,
+  left: line,
   maxWidth: "27rem",
   font: `italic 400 ${step["1"]}/1.34 ${font.voice}`,
   "@media": {
     [media.narrow]: {
       position: "static",
-      padding: `2rem ${layout.edge} 1.8rem calc(${layout.edge} + ${gap} + 0.2rem)`,
+      padding: `2rem ${layout.edge} 1.8rem`,
     },
   },
-});
-
-globalStyle(`html:not(.is-still) ${page} :is(${bridge}, [data-thread-view])`, {
-  "@supports": {
-    [scrollLinked]: {
-      "@media": {
-        [`screen and ${noMotion}`]: {
-          viewTimeline: "--thread block",
-          viewTimelineInset: "0% 42%",
-        },
-      },
-    },
-  },
-});
-globalStyle(
-  `html:not(.is-still) ${page} ${run} > i, html:not(.is-still) ${page} ${bridgeDraw}, html:not(.is-still) ${page} ${bridgeDraw} > ${bridgeLine}`,
-  {
-    "@supports": {
-      [scrollLinked]: {
-        "@media": {
-          [`screen and ${noMotion}`]: {
-            animation: "story-pull linear both",
-            animationTimeline: "--thread",
-            animationRange: "entry-crossing 0% entry-crossing 100%",
-          },
-        },
-      },
-    },
-  },
-);
-globalStyle(`html:not(.is-still) ${page} ${bridgeDraw} > ${bridgeLine}`, {
-  "@supports": {
-    [scrollLinked]: {
-      "@media": { [`screen and ${noMotion}`]: { animationName: "story-hold" } },
-    },
-  },
-});
-
-/* The yarn drawn by the shader takes the place of the SVG strokes. */
-globalStyle(".faden-canvas", {
-  position: "absolute",
-  zIndex: 5,
-  left: 0,
-  top: 0,
-  display: "none",
-  pointerEvents: "none",
-  willChange: "transform",
-  "@media": { print: { display: "none" } },
-});
-globalStyle(
-  `html.faden-gl ${page} ${run} > i, html.faden-gl ${page} ${bridgeDraw}, html.faden-gl ${page} ${bridgeDraw} > ${bridgeLine}`,
-  { "@media": { screen: { animation: "none" } } },
-);
-globalStyle(`html.faden-gl ${page} ${run} > i, html.faden-gl ${page} ${bridgeLine}`, {
-  "@media": { screen: { visibility: "hidden" } },
 });
 
 /* ---------------------------------------------------------------- stations */
@@ -339,27 +226,20 @@ export const station = style({
   position: "relative",
   display: "grid",
   alignItems: "start",
-  gridTemplateColumns: "6% 4% 40% 4% 4% 38% 4%",
+  gridTemplateColumns: tracks,
   rowGap: "2.4rem",
   paddingBlock: "0.3556rem 2rem",
-  vars: { [rail]: "6%" },
   "@media": {
     [media.narrow]: {
       display: "block",
-      paddingInline: `calc(${layout.edge} + ${gap} + 0.2rem) ${layout.edge}`,
+      paddingInline: layout.edge,
       paddingBottom: "2.6rem",
     },
   },
 });
-/** The thread runs right of the middle. */
-export const stationRight = style({ vars: { [rail]: "54%" } });
-export const stationRun = style({
-  left: rail,
-  top: 0,
-  bottom: 0,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.6rem)` } },
-});
-/** Text beside the thread: left half, or the right half where the thread runs there. */
+/** The text stands right of the middle. */
+export const stationRight = style({});
+/** The text of a station: left half, or the right half on a station to the right. */
 export const stationText = style({
   position: "relative",
   zIndex: 2,
@@ -379,7 +259,7 @@ export const stationShow = style({
   },
   "@media": { [media.narrow]: { marginRight: 0, marginTop: "1.7rem" } },
 });
-/** The whole width right of the left-hand thread. */
+/** The whole width right of the margin column. */
 export const stationWide = style({
   position: "relative",
   zIndex: 2,
@@ -525,14 +405,6 @@ globalStyle(`${green} :where(p, li, dd) > code`, {
   borderColor: "rgba(200, 212, 162, 0.42)",
 });
 
-/** The yarn between the uneven edge and the first section of the chapter. */
-export const shoreRun = style({
-  left: "6%",
-  top: `calc(-1 * ${shore})`,
-  height: `calc(${shore} + 1px)`,
-  "@media": { [media.narrow]: { left: `calc(${layout.edge} + 0.6rem)` } },
-});
-
 /* ---------------------------------------------------------------- questions */
 
 export const questions = style({ marginTop: "0.9rem", maxWidth: "39rem" });
@@ -549,13 +421,3 @@ export const question = style({
     "&&:hover": { color: color.clayDeep },
   },
 });
-
-/* ---------------------------------------------------------------- arrival */
-
-globalStyle(`html.has-motion ${page} .mv`, {
-  opacity: 0,
-  translate: "var(--mx, 0px) var(--my, 18px)",
-  transition: `opacity ${vars.motion.arrive} ease-out, translate 0.55s ${vars.motion.easeArrive}`,
-  transitionDelay: "var(--md, 0ms)",
-});
-globalStyle(`html.has-motion ${page} .mv.is-in`, { opacity: 1, translate: "0px 0px" });

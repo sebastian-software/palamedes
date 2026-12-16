@@ -25,10 +25,8 @@
     "@palamedes/config": "workspace:*",
     "@palamedes/core-node": "workspace:*",
     "@palamedes/vite-plugin": "workspace:*",
-    "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.0.0",
     "oxc-parser": "^0.156.0",
-    "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
     "vitest": "^4.1.11"
   }

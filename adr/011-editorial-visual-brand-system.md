@@ -19,8 +19,9 @@ small local marketing layer for product specimens and editorial sections.
   maintain a parallel palette or restyle Ardo's internal selectors.
 - Pin `kerameikos` to a full commit. Load the licensed Elena face by URL from
   the family's font host; its files never enter this repository.
-- Write new styling in Vanilla Extract against the family's `vars`. Tailwind
-  remains only for existing marketing utilities until those pages are rebuilt.
+- Write new styling in Vanilla Extract against the family's `vars`. The
+  rebuilt marketing pages no longer use Tailwind; the site keeps only its
+  element reset as local CSS.
 - Keep product specimens and licensed artwork local.
 - Keep inscription-style marketing headings, fine rules, and square bronze
   marketing actions. Ardo retains its own document typography, component corners,

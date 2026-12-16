@@ -23,9 +23,10 @@ export const PALAMEDES_THEME = {
     mono: FONT_CODE,
   },
   tokens: {
-    // The family header stands in the page flow instead of Ardo's fixed bar,
-    // so nothing has to be kept clear above the page or the sticky sidebar.
-    layout: { headerHeight: "0px" },
+    // The site's header floats over the page (components/frame/frame.css.ts,
+    // HEADER_ROOM): Ardo keeps this much clear above the page and its sticky
+    // sidebar and outline, and scrolls anchors below it.
+    layout: { headerHeight: "5.3rem" },
   },
   light: {
     color: {

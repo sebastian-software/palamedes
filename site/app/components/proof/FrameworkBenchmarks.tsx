@@ -108,7 +108,6 @@ export function FrameworkBenchmarks() {
             key={framework.id}
             aria-labelledby={`benchmark-${framework.id}`}
             className={css.frameworkTile}
-            data-covers=""
           >
             <h4 id={`benchmark-${framework.id}`} className={css.frameworkName}>
               {framework.label}

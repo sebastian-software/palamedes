@@ -78,7 +78,7 @@ function sameScopeRange(corpus: BenchCorpus) {
 
 function CorpusLedger() {
   return (
-    <div className={`${surface.clay} ${css.clay}`} data-covers="">
+    <div className={`${surface.clay} ${css.clay}`}>
       <div className={css.clayHead}>
         <div>
           <p className={kit.eyebrow}>End-to-end extract + catalog update</p>
