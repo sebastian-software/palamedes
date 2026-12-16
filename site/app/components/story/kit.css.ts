@@ -2,19 +2,28 @@ import { createVar, globalStyle, style } from "@vanilla-extract/css";
 import { media, vars } from "kerameikos/ui";
 
 /*
- * The pieces every page off the home page is built from: the stations with their labels in the
- * margin, wax tablets, paper sheets, notes, and the green chapter with its uneven shore. Colors,
- * type, textures, and shadows are the family's tokens; the grid (columns at 6 % and 54 %) is the
- * home page's, so a reader who comes from there keeps the same lines. The yarn that runs with
- * the scroll stays on the home page: these pages are still.
+ * The pieces every page off the home page is built from: the stations with their labels, wax
+ * tablets, paper sheets, notes, and the green chapter with its uneven shore. Colors,
+ * type, textures, and shadows are the family's tokens. The yarn that runs with the scroll stays
+ * on the home page: these pages are still, and with no yarn to carry a margin, the text starts
+ * on the line the header's logo starts on.
  */
 
 const { color, font, step, surface, texture, shadow, weight, caps, layout } = vars;
 
-/** Distance between the margin column and the text; the stop labels hang into it. */
-export const gap = createVar();
-/** Where a stop label docks, from the text's left edge: in the margin on wide screens. */
-export const stopDock = createVar();
+/**
+ * Where a stop label docks, from the text's left edge: half its numeral (1.35rem) in, so the
+ * label starts flush with the text.
+ */
+export const stopDock = "1.35rem";
+/** The line the text starts on: the header logo's, as wide as the page's inset. */
+export const line = layout.inset;
+/**
+ * The columns of a station: the inset, the text (or the left half), a gutter, the right half,
+ * and the inset again, which pictures may bleed into. The empty second column keeps the
+ * numbering of the home page's grid, whose yarn runs in it.
+ */
+export const tracks = `${line} 0 42fr 4fr 4fr 38fr ${line}`;
 /** How far the uneven upper edge of the green chapter reaches. */
 export const shore = createVar();
 
@@ -50,10 +59,6 @@ export const measure = style({
   maxWidth: layout.page,
   marginInline: "auto",
   containerType: "inline-size",
-  vars: { [gap]: "4cqw", [stopDock]: `calc(-1 * ${gap})` },
-  // On a phone the text takes the width between the page edges, and a stop label starts flush
-  // with it: half its numeral (1.35rem) right of the text's edge.
-  "@media": { [media.narrow]: { vars: { [gap]: "0rem", [stopDock]: "1.35rem" } } },
 });
 
 export const hiddenText = style({
@@ -204,13 +209,13 @@ export const bridgeTall = style({ height: "clamp(8rem, 13cqw, 10.2222rem)" });
 export const say = style({
   position: "absolute",
   bottom: "0.9rem",
-  left: `calc(6% + ${gap})`,
+  left: line,
   maxWidth: "27rem",
   font: `italic 400 ${step["1"]}/1.34 ${font.voice}`,
   "@media": {
     [media.narrow]: {
       position: "static",
-      padding: `2rem ${layout.edge} 1.8rem calc(${layout.edge} + ${gap})`,
+      padding: `2rem ${layout.edge} 1.8rem`,
     },
   },
 });
@@ -221,13 +226,13 @@ export const station = style({
   position: "relative",
   display: "grid",
   alignItems: "start",
-  gridTemplateColumns: "6% 4% 40% 4% 4% 38% 4%",
+  gridTemplateColumns: tracks,
   rowGap: "2.4rem",
   paddingBlock: "0.3556rem 2rem",
   "@media": {
     [media.narrow]: {
       display: "block",
-      paddingInline: `calc(${layout.edge} + ${gap}) ${layout.edge}`,
+      paddingInline: layout.edge,
       paddingBottom: "2.6rem",
     },
   },

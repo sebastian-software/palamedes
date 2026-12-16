@@ -22,7 +22,7 @@ export const openingText = style({
   position: "relative",
   zIndex: 2,
   width: "42%",
-  marginLeft: "6%",
+  marginLeft: kit.line,
   paddingTop: "clamp(2.4rem, 5.6vw, 5rem)",
   "@media": {
     [media.narrow]: { width: "auto", margin: 0, padding: `1.5rem ${layout.edge} 0` },
@@ -128,13 +128,13 @@ export const dated = style({
 export const pair = style({
   position: "relative",
   display: "grid",
-  gridTemplateColumns: "6% 4% 40% 4% 4% 38% 4%",
+  gridTemplateColumns: kit.tracks,
   rowGap: "0.2rem",
   alignItems: "start",
   "@media": {
     [media.narrow]: {
       display: "flow-root",
-      paddingInline: `calc(${layout.edge} + ${kit.gap}) ${layout.edge}`,
+      paddingInline: layout.edge,
     },
   },
 });
@@ -213,21 +213,21 @@ globalStyle(`${ledger} thead`, {
 export const ledgerRow = style({
   position: "relative",
   display: "grid",
-  gridTemplateColumns: "6% 4% 40% 4% 4% 38% 4%",
+  gridTemplateColumns: kit.tracks,
   padding: "0.95rem 0 1rem",
   "::before": {
     content: '""',
     position: "absolute",
-    left: "10%",
-    right: "4%",
+    left: kit.line,
+    right: kit.line,
     top: 0,
     borderTop: "1.5px dotted rgba(68, 81, 90, 0.4)",
   },
   "@media": {
     [media.narrow]: {
       display: "block",
-      padding: `1rem ${layout.edge} 1.05rem calc(${layout.edge} + ${kit.gap})`,
-      "::before": { left: `calc(${layout.edge} + ${kit.gap})`, right: layout.edge },
+      padding: `1rem ${layout.edge} 1.05rem`,
+      "::before": { left: layout.edge, right: layout.edge },
     },
   },
 });
@@ -373,11 +373,11 @@ export const close = style({
   gridTemplateColumns: "minmax(0, 46fr) minmax(0, 32fr)",
   gap: "2.4rem 8cqw",
   alignItems: "start",
-  padding: "2.4rem 4% 0 10%",
+  padding: `2.4rem ${kit.line} 0`,
   "@media": {
     [media.narrow]: {
       display: "block",
-      padding: `2rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap})`,
+      padding: `2rem ${layout.edge} 0`,
     },
   },
 });

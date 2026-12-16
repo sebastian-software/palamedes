@@ -12,16 +12,26 @@ import * as kit from "./kit.css";
 
 const { color, font, step, surface, weight, caps, layout } = vars;
 
-const narrowPad = `calc(${layout.edge} + ${kit.gap})`;
-
 /* ---------------------------------------------------------------- opening */
 
+/**
+ * The opening is a station too; its own room above wins over the station's. The carved name
+ * starts as far below the header as the inscriptions on the framework and comparison pages,
+ * whose opening line is the small eyebrow above the name.
+ */
 export const opening = style({
-  paddingTop: "clamp(2.4rem, 5.6vw, 5rem)",
-  paddingBottom: "1rem",
   vars: { "--title-width": "44cqw" },
+  selectors: {
+    [`${kit.station}&`]: {
+      paddingTop: "calc(clamp(2.4rem, 5.6vw, 5rem) + 1.1rem)",
+      paddingBottom: "1rem",
+    },
+  },
   "@media": {
-    [media.narrow]: { vars: { "--title-width": `calc(100cqw - ${narrowPad} - ${layout.edge})` } },
+    [media.narrow]: {
+      vars: { "--title-width": `calc(100cqw - 2 * ${layout.edge})` },
+      selectors: { [`${kit.station}&`]: { paddingTop: "2.6rem" } },
+    },
   },
 });
 /** The opening's text: a little wider than a station's, since nothing stands beside it. */
@@ -298,9 +308,9 @@ export const close = style({
   gridTemplateColumns: "minmax(0, 46fr) minmax(0, 30fr)",
   gap: "2.4rem 8cqw",
   alignItems: "start",
-  padding: "2.6rem 4% 0 10%",
+  padding: `2.6rem ${kit.line} 0`,
   "@media": {
-    [media.narrow]: { display: "block", padding: `1.6rem ${layout.edge} 0 ${narrowPad}` },
+    [media.narrow]: { display: "block", padding: `1.6rem ${layout.edge} 0` },
   },
 });
 export const closeFull = style({ gridColumn: "1 / -1", minWidth: 0 });

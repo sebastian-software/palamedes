@@ -28,7 +28,7 @@ export const openingText = style({
   position: "relative",
   zIndex: 2,
   width: "35%",
-  marginLeft: "6%",
+  marginLeft: kit.line,
   paddingTop: "clamp(2.4rem, 5.6vw, 5rem)",
   vars: { "--title-width": "35cqw" },
   "@media": {
@@ -388,7 +388,7 @@ export const weft = style({
       flexWrap: "wrap",
       gap: "0.35rem 1rem",
       margin: `0 0.4rem`,
-      padding: `0.6rem 0.7rem 0.6rem calc(${layout.edge} + ${kit.gap} - 0.2rem)`,
+      padding: `0.6rem 0.7rem 0.6rem calc(${layout.edge} - 0.2rem)`,
     },
   },
 });
@@ -455,14 +455,14 @@ export const weftText = style({
   display: "flex",
   justifyContent: "space-between",
   gap: "0.3rem 2rem",
-  margin: "0.65rem 3.5% 0 10%",
+  margin: `0.65rem ${kit.line} 0`,
   fontSize: step["-1"],
   lineHeight: 1.5,
   color: surface.inkSoft,
   "@media": {
     [media.narrow]: {
       display: "block",
-      margin: `0.6rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap})`,
+      margin: `0.6rem ${layout.edge} 0`,
     },
   },
 });
@@ -476,11 +476,11 @@ export const finish = style({
   gridTemplateColumns: "minmax(0, 46fr) minmax(0, 30fr)",
   gap: "2.4rem 8cqw",
   alignItems: "start",
-  padding: "2.6rem 4% 0 10%",
+  padding: `2.6rem ${kit.line} 0`,
   "@media": {
     [media.narrow]: {
       display: "block",
-      padding: `1.6rem ${layout.edge} 0 calc(${layout.edge} + ${kit.gap})`,
+      padding: `1.6rem ${layout.edge} 0`,
     },
   },
 });
