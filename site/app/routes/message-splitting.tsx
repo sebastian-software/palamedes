@@ -1,8 +1,17 @@
-import { ButtonLink, Page, Section } from "~/components/marketing/primitives";
+import { Card, Cards } from "kerameikos/ui";
+
 import { FragmentDemo } from "~/components/FragmentDemo";
-import { PageHero } from "~/components/marketing/PageHero";
-import { PlainWords } from "~/components/marketing/PlainWords";
-import { V2ReleaseNotice } from "~/components/V2ReleaseNotice";
+import {
+  Chapter,
+  ChapterPage,
+  Chapters,
+  Close,
+  Note,
+  Opening,
+  Pass,
+} from "~/components/story/chapters";
+import * as css from "~/components/story/chapters.css";
+import { ReleaseNotice } from "~/components/V2ReleaseNotice";
 import { pageMeta } from "~/lib/meta";
 import { repoHref } from "~/data/links";
 
@@ -18,75 +27,66 @@ export function meta() {
 
 export default function MessageSplitting() {
   return (
-    <Page>
-      <PageHero
-        kicker="Message splitting"
+    <ChapterPage>
+      <Opening
+        name="Message splitting"
         title="Load the view. Load its messages."
         lede="Your first screen doesn’t need every translation in the application. Open the small workspace below and watch the translations for each view arrive together with its code — and not a moment earlier."
-        aside={
-          <PlainWords
-            question="What is message splitting?"
-            answer="Modern apps are already split into pieces that load when needed — a route, a dialog, a settings screen. Palamedes splits the translations along the same lines: each piece carries the messages it uses, in the visitor’s language only. The first screen gets lighter, and nobody downloads text for screens they never open."
-          />
+        side={
+          <Note label="In plain words" head="What is message splitting?">
+            <p>
+              Modern apps are already split into pieces that load when needed — a route, a dialog, a
+              settings screen. Palamedes splits the translations along the same lines: each piece
+              carries the messages it uses, in the visitor’s language only. The first screen gets
+              lighter, and nobody downloads text for screens they never open.
+            </p>
+          </Note>
         }
       >
-        <V2ReleaseNotice className="mt-7 max-w-[40rem]" />
-      </PageHero>
-      <Section
-        num="01 — Live demo"
-        eyebrow="Real compiled fragments"
-        title="Start small. Add a view."
-        lede="Overview is part of the entry module. Projects and Billing are ordinary dynamic imports. Open either view, return to Overview, then change language or restart the document."
-      >
-        <FragmentDemo />
-      </Section>
-      <Section
-        num="02 — What changes"
-        eyebrow="The useful difference"
+        <ReleaseNotice />
+      </Opening>
+      <Chapters>
+        <Pass />
+        <Chapter
+          number={1}
+          name="Live demo"
+          title="Start small. Add a view."
+          lede="Overview is part of the entry module. Projects and Billing are ordinary dynamic imports. Open either view, return to Overview, then change language or restart the document."
+        >
+          <FragmentDemo />
+        </Chapter>
+      </Chapters>
+      <Close
         title="Defer translations with the code that uses them."
+        primary={{ label: "Set up your framework", href: "/get-started#install" }}
+        secondary={{ label: "Read the adapter guide", href: "/docs/api/vite-plugin" }}
+        onward={[
+          { label: "Inspect the demo source", href: repoHref("site/fragment-demo", "tree") },
+        ]}
+        onwardHead="The demo"
       >
-        <div className="grid grid-cols-3 gap-10 text-[16px] leading-relaxed text-ink/85 max-grid:grid-cols-1">
-          <div>
-            <h3 className="text-[18px] font-bold text-ink">On entry</h3>
-            <p className="mt-3">
-              The adapter supplies the first view's compiled messages before it runs. Unopened views
-              keep their translations deferred.
-            </p>
-          </div>
-          <div>
-            <h3 className="text-[18px] font-bold text-ink">On navigation</h3>
-            <p className="mt-3">
-              An ordinary lazy module brings its active-locale fragment. Return to a loaded view and
-              the document reuses the module.
-            </p>
-          </div>
-          <div>
-            <h3 className="text-[18px] font-bold text-ink">In your application</h3>
-            <p className="mt-3">
-              Write messages beside the UI. The adapter wires the catalog dependencies; your
-              application keeps its usual code-splitting boundaries.
-            </p>
-          </div>
-        </div>
-        <p className="mt-8 max-w-[60em] text-[14px] leading-relaxed text-ink/80">
-          This is a browser-delivery demonstration of the workspace's Vite adapter, not an SSR,
+        <Cards className={css.cards3}>
+          <Card title="On entry">
+            The adapter supplies the first view&apos;s compiled messages before it runs. Unopened
+            views keep their translations deferred.
+          </Card>
+          <Card title="On navigation">
+            An ordinary lazy module brings its active-locale fragment. Return to a loaded view and
+            the document reuses the module.
+          </Card>
+          <Card title="In your application">
+            Write messages beside the UI. The adapter wires the catalog dependencies; your
+            application keeps its usual code-splitting boundaries.
+          </Card>
+        </Cards>
+        <p className={css.fine}>
+          This is a browser-delivery demonstration of the workspace&apos;s Vite adapter, not an SSR,
           server-memory, or timing benchmark. Eagerly imported application code still brings its
           messages on entry. Fragment and import-map overhead matters, especially in small apps. The
           Next.js adapter follows the same graph-delivery contract; its host behavior has separate
           integration checks.
         </p>
-        <div className="mt-6 flex flex-wrap gap-4">
-          <ButtonLink variant="small" href="/get-started#install">
-            Set up your framework
-          </ButtonLink>
-          <ButtonLink variant="outline" href={repoHref("site/fragment-demo", "tree")}>
-            Inspect the demo source
-          </ButtonLink>
-          <ButtonLink variant="outline" href="/docs/api/vite-plugin">
-            Read the adapter guide
-          </ButtonLink>
-        </div>
-      </Section>
-    </Page>
+      </Close>
+    </ChapterPage>
   );
 }

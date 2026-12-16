@@ -1,12 +1,21 @@
-import { ButtonLink, EditorialRail, Page, Section } from "~/components/marketing/primitives";
-import { PageHero } from "~/components/marketing/PageHero";
-import { PlainWords } from "~/components/marketing/PlainWords";
-import { V2ReleaseNotice } from "~/components/V2ReleaseNotice";
-import { pageMeta } from "~/lib/meta";
+import { Fragment } from "ardo/react";
+import { Card, Cards, Sign, Signs } from "kerameikos/ui";
+
+import { SiteLink } from "~/components/frame/links";
 import { PipelineDiagram } from "~/components/get-started/PipelineDiagram";
 import { StackPicker } from "~/components/get-started/StackPicker";
-import { CtaBand } from "~/components/home/CtaBand";
-import { FeatureGrid } from "~/components/home/FeatureGrid";
+import {
+  Chapter,
+  ChapterPage,
+  Chapters,
+  Close,
+  Note,
+  Opening,
+  Pass,
+} from "~/components/story/chapters";
+import * as css from "~/components/story/chapters.css";
+import { ReleaseNotice } from "~/components/V2ReleaseNotice";
+import { pageMeta } from "~/lib/meta";
 import { NEXT_STEP_CARDS } from "~/data/features";
 import { frameworkLandingHref } from "~/data/framework-landing";
 import { docsHref } from "~/data/links";
@@ -61,101 +70,100 @@ const OUTCOMES = [
 
 export default function GetStarted() {
   return (
-    <Page>
-      <PageHero
-        kicker="Get started"
+    <ChapterPage>
+      <Opening
+        name="Get started"
         title="Your first working translation."
         lede="Pick your framework, write one sentence, and watch it render in a second language. Follow the steps yourself — or hand them to your coding agent with the Palamedes setup skill."
-        actions={
-          <>
-            <ButtonLink href="#install">Choose your framework</ButtonLink>
-            <ButtonLink variant="outline" href={docsHref("agent-skill")}>
-              Set up with your agent
-            </ButtonLink>
-          </>
-        }
-        aside={
-          <div className="border border-ink bg-paper px-7 py-7">
-            <p className="micro text-[11px] tracking-label text-accent">
-              What you will have at the end
-            </p>
-            <ul className="mt-5 space-y-4">
+        primary={{ label: "Choose your framework", href: "#install" }}
+        more={[{ label: "Set up with your agent", href: docsHref("agent-skill") }]}
+        side={
+          <Note label="What you will have at the end">
+            <ul className={css.symptoms}>
               {OUTCOMES.map((outcome) => (
-                <li key={outcome} className="flex gap-3 text-[16px] leading-snug">
-                  <span aria-hidden className="mt-2 size-1.5 shrink-0 rotate-45 bg-accent" />
-                  {outcome}
-                </li>
+                <li key={outcome}>{outcome}</li>
               ))}
             </ul>
-            <p className="mt-6 border-t border-hair pt-4 text-[14px] leading-relaxed text-ink/75">
+            <p className={css.fine}>
               The same loop then carries every message your application adds.
             </p>
-          </div>
+          </Note>
         }
       >
-        <V2ReleaseNotice className="mt-7 max-w-[40rem]" />
-      </PageHero>
-
-      <Section
-        num="01 — The loop"
-        title="Four steps you will keep using."
-        lede="Write a message, extract it, translate it, render it. The first translation follows the same loop as every one after it — so learning it once is enough."
-        id="loop"
-      >
-        <PipelineDiagram />
-        <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {WORDS.map((word) => (
-            <PlainWords key={word.question} question={word.question} answer={word.answer} />
-          ))}
-        </div>
-      </Section>
-
-      <Section
-        num="02 — Choose a host"
-        title="Pick your stack. Follow seven short steps."
-        lede="Each path goes from installation to a rendered translation. Your application keeps deciding which language a visitor gets; the adapter delivers the compiled messages for it."
-        id="install"
-      >
-        <StackPicker />
-        <p className="mt-6 max-w-[48rem] text-[16px] leading-relaxed text-ink/80">
-          Using another framework? TanStack Start, React Router, Waku, and Remix each have their own
-          setup page:{" "}
-          {OTHER_FRAMEWORKS.map((framework, index) => (
-            <span key={framework.href}>
-              <a href={framework.href} className="text-accent underline underline-offset-4">
-                {framework.label}
-              </a>
-              {index < OTHER_FRAMEWORKS.length - 1 ? ", " : "."}
-            </span>
-          ))}
-        </p>
-        <EditorialRail className="mt-8">
-          <h3 className="text-[15px] font-bold">Prefer to work with your coding agent?</h3>
-          <p className="mt-2 max-w-[48em] text-[15.5px] leading-relaxed">
-            The Palamedes skill covers Next.js App Router and Vite/React, including migration from
-            Lingui. It checks the target version, preserves your translations and locale policy, and
-            verifies a working result in both languages.
+        <ReleaseNotice />
+      </Opening>
+      <Chapters>
+        <Pass />
+        <Chapter
+          id="loop"
+          number={1}
+          name="The loop"
+          title="Four steps you will keep using."
+          lede="Write a message, extract it, translate it, render it. The first translation follows the same loop as every one after it — so learning it once is enough."
+        >
+          <PipelineDiagram />
+          <Cards className={css.cards4}>
+            {WORDS.map((word) => (
+              <Card key={word.question} title={word.question}>
+                {word.answer}
+              </Card>
+            ))}
+          </Cards>
+        </Chapter>
+        <Pass />
+        <Chapter
+          id="install"
+          number={2}
+          name="Choose a host"
+          title="Pick your stack. Follow seven short steps."
+          lede="Each path goes from installation to a rendered translation. Your application keeps deciding which language a visitor gets; the adapter delivers the compiled messages for it."
+        >
+          <StackPicker />
+          <p className={css.text}>
+            Using another framework? TanStack Start, React Router, Waku, and Remix each have their
+            own setup page:{" "}
+            {OTHER_FRAMEWORKS.map((framework, index) => (
+              <Fragment key={framework.href}>
+                <a href={framework.href}>{framework.label}</a>
+                {index < OTHER_FRAMEWORKS.length - 1 ? ", " : "."}
+              </Fragment>
+            ))}
           </p>
-          <ButtonLink variant="small" className="mt-4" href={docsHref("agent-skill")}>
-            Install and use the skill
-          </ButtonLink>
-        </EditorialRail>
-      </Section>
-
-      <Section
-        num="03 — Next"
-        title="Where to go after the first sentence."
-        lede="Plurals and dates, a URL strategy, backend messages, a migration, or help when something breaks — pick what your application needs next."
-      >
-        <FeatureGrid cards={NEXT_STEP_CARDS} />
-      </Section>
-
-      <CtaBand
-        headline="Ready for production? Choose its shape."
+          <Note head="Prefer to work with your coding agent?">
+            <p>
+              The Palamedes skill covers Next.js App Router and Vite/React, including migration from
+              Lingui. It checks the target version, preserves your translations and locale policy,
+              and verifies a working result in both languages.
+            </p>
+            <Signs className={css.signs}>
+              <Sign href={docsHref("agent-skill")} linkAs={SiteLink}>
+                Install and use the skill
+              </Sign>
+            </Signs>
+          </Note>
+        </Chapter>
+        <Pass />
+        <Chapter
+          number={3}
+          name="Next"
+          title="Where to go after the first sentence."
+          lede="Plurals and dates, a URL strategy, backend messages, a migration, or help when something breaks — pick what your application needs next."
+        >
+          <Cards className={css.cards3}>
+            {NEXT_STEP_CARDS.map((card) => (
+              <Card key={card.title} title={card.title} href={card.href} linkAs={SiteLink}>
+                {card.body}
+              </Card>
+            ))}
+          </Cards>
+        </Chapter>
+      </Chapters>
+      <Close
+        title="Ready for production? Choose its shape."
         lede="Pick the framework integration and the way languages appear in your URLs. Each combination already runs as a checked example app."
         primary={{ label: "Choose your framework", href: "/frameworks" }}
         secondary={{ label: "Explore locale architecture", href: "/locale-routing" }}
       />
-    </Page>
+    </ChapterPage>
   );
 }

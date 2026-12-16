@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 
-import tailwindcss from "@tailwindcss/vite";
 import { ardo, defineConfig } from "ardo/vite";
 
 function gitHash(): string {
@@ -35,7 +34,6 @@ export default defineConfig({
     include: ["@base-ui/react/tabs"],
   },
   plugins: [
-    tailwindcss(),
     ardo({
       title: "Palamedes",
       description: "Rust-powered i18n tooling for TypeScript with source-string-first catalogs.",
@@ -82,7 +80,6 @@ export default defineConfig({
       // pnpm stores these installed CSS and asset packages outside the documentation root.
       allow: [
         import.meta.dirname,
-        realpathSync(resolve(import.meta.dirname, "node_modules/tailwindcss")),
         realpathSync(resolve(import.meta.dirname, "node_modules/kerameikos")),
       ],
     },

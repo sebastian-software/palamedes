@@ -38,7 +38,6 @@ export const RELEASE_WORDING_FILES = Object.freeze([
   "README.md.src",
   "PRODUCT.md",
   "site/app/components/V2ReleaseNotice.tsx",
-  "site/app/components/home/HomeFaq.tsx",
   "docs/stability.md",
   "docs/api/waku.md",
   "packages/waku/README.md",

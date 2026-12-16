@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "ardo/react";
+import { vars } from "kerameikos/ui";
+
+import * as kit from "~/components/story/kit.css";
 import { enableAnalytics } from "~/lib/analytics-bootstrap";
 import { installInteractions, trackEvent } from "~/lib/analytics";
 
@@ -55,17 +58,18 @@ export function FragmentDemo() {
         ref={frame}
         src="/fragment-demo/en.html"
         title="Live message splitting demo"
-        className="w-full border border-hair"
-        style={{ height }}
+        style={{
+          display: "block",
+          width: "100%",
+          height,
+          border: `1px solid ${vars.surface.rule}`,
+          borderRadius: vars.radius.plate,
+          background: "#fff",
+        }}
       />
-      <p className="mt-4 text-[13px] text-ink/80">
+      <p className={kit.small} style={{ marginTop: "0.9rem" }}>
         JavaScript is required for the interactive demo. You can also{" "}
-        <a
-          className="text-accent underline"
-          href="/fragment-demo/en.html"
-          target="_blank"
-          rel="noreferrer"
-        >
+        <a href="/fragment-demo/en.html" target="_blank" rel="noreferrer">
           open it in its own tab
         </a>{" "}
         to follow the fragment requests in your browser's Network panel.

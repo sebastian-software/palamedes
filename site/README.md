@@ -58,9 +58,10 @@ roles, and the fluid root font size; `app/ardo-theme.ts` maps the family
 palette and fonts onto Ardo's typed theme options. The Elena display face is
 loaded by URL from `assets.sebastian-software.com`; its files never enter this
 repository. New styling uses Vanilla Extract (`*.css.ts`) with the family's
-`vars`. Tailwind remains only for existing marketing utilities in `app/app.css`
-until those pages are rebuilt. Do not target generated Ardo classes or import
-`@palamedes/site-ui` into this site.
+`vars`; the marketing pages share the story kit in `app/components/story/`.
+`app/app.css` keeps only the label rule the generated documentation index uses.
+Do not target generated Ardo classes or import `@palamedes/site-ui` into this
+site.
 
 The site currently forces light mode. The local palette, specimens, and licensed
 illustrations need a separate dark-mode review before exposing the theme toggle.
