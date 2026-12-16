@@ -439,8 +439,10 @@ async function checkRoutes(context, label, { expectHydration }) {
     await gotoAndSettle(page, "/", { settleMs: 1500 });
     await checkHomeStory(page, label, { expectHydration: true });
     // Comparison pages distinguish measured workflows from dated research.
-    // The rival template leads with a verdict; the native-toolchain argument
-    // belongs on the hub, not repeated on every rival page.
+    // The rival template follows two yarns through four stops, from what the
+    // other tool earned to the decision; the opening links straight to that
+    // decision. The native-toolchain argument belongs on the hub, not repeated
+    // on every rival page.
     const comparePage = await context.newPage();
     trackPageErrors(comparePage, () => "/compare", consoleErrors);
     await gotoAndSettle(comparePage, "/compare", { settleMs: 1500 });
@@ -478,21 +480,22 @@ async function checkRoutes(context, label, { expectHydration }) {
     ];
     for (const path of rivalPaths) {
       await gotoAndSettle(comparePage, path, { settleMs: 1500 });
-      const sectionNumbers = await comparePage.locator(".pmds-section-number").allTextContents();
-      if (
-        sectionNumbers[0]?.trim() !== "01 — Decide" ||
-        sectionNumbers[1]?.trim() !== "02 — Daily work"
-      ) {
-        fail(
-          `${path}: decision and workflow outcomes must precede supporting detail (${sectionNumbers.join(", ")})`,
-        );
+      const stops = (await comparePage.locator("[data-stop]").allTextContents()).map((text) =>
+        text.replace(/^[IVX]+(?:Stop \d+: )?/u, "").trim(),
+      );
+      if (stops.join("|") !== "Earned|Parted|Daily work|Weighed") {
+        fail(`${path}: comparison stops drifted (${stops.join(", ")})`);
+      }
+      const decisionLink = await comparePage.locator('a[href="#decide"]').count();
+      if (decisionLink === 0 || (await comparePage.locator("#decide").count()) !== 1) {
+        fail(`${path}: the opening must link to the decision`);
       }
       if (
         (await comparePage.getByRole("heading", { name: /Pick Palamedes when/u }).count()) !== 1
       ) {
         fail(`${path}: missing Palamedes decision path`);
       }
-      if ((await comparePage.locator("[data-faq-list] details").count()) !== 5) {
+      if ((await comparePage.locator("[data-faq-list] li").count()) !== 5) {
         fail(`${path}: expected five comparison-specific FAQs`);
       }
       const faqSchemaCount = await comparePage

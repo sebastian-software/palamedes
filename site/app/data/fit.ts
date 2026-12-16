@@ -3,7 +3,7 @@ export const NOT_FOR_YOU = [
   {
     case: "You build with Angular",
     answer:
-      "There is no Angular adapter here. React, Solid, Remix, Vue, and Svelte have packages and working demos; the framework guides describe the setup for each host.",
+      "There is no Angular adapter here. Ten frameworks have packages and live demos, from Next.js and Remix to Nuxt and SvelteKit; the framework guides describe the setup for each host.",
   },
   {
     case: "You ship React Native",

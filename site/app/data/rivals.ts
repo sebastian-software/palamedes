@@ -19,6 +19,7 @@
  *    as a deliberate tradeoff, because that is what it is, not as an apology.
  */
 
+import { FRAMEWORKS } from "./matrix";
 import {
   BENCH_REALISTIC,
   displayFactorRange,
@@ -27,14 +28,30 @@ import {
 } from "./bench";
 
 /*
- * Keep comparison data importable by its contract test without a site
- * prebuild. The generated content statistics are for page-level proof
- * surfaces; these named, supported hosts are the durable comparison fact.
+ * Every framework with a first-party package and four live demos, read from the demo matrix so
+ * a comparison cannot fall behind it. The matrix needs no site prebuild, so the contract test
+ * can still import this module.
  */
-const SUPPORTED_SERVER_FRAMEWORKS = "Next.js, TanStack Start, Solid, Waku, React Router and Remix";
-// These four take messages in component scripts and have no rich-text component.
-const COMPONENT_SCRIPT_FRAMEWORKS =
-  "Vue, Nuxt, Svelte, and SvelteKit with macros in component scripts";
+const FRAMEWORK_NAMES = FRAMEWORKS.map((framework) => framework.name);
+const FRAMEWORK_LIST = `${FRAMEWORK_NAMES.slice(0, -1).join(", ")} and ${FRAMEWORK_NAMES.at(-1)}`;
+const NUMBER_WORDS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+];
+const FRAMEWORK_COUNT = NUMBER_WORDS[FRAMEWORK_NAMES.length] ?? String(FRAMEWORK_NAMES.length);
+// Vue, Nuxt, Svelte and SvelteKit take messages in component scripts and have no rich-text component.
+const COVERAGE = `${FRAMEWORK_LIST}, each a live demo in four locale strategies; in Vue, Nuxt, Svelte and SvelteKit, messages are written in component scripts`;
 
 export interface RivalFact {
   label: string;
@@ -155,7 +172,7 @@ const RIVAL_SOURCE: RivalSource[] = [
       "Lingui and Palamedes share the same authoring instinct: macros in your components, source strings as identity, .po catalogs. Palamedes rebuilds the machinery underneath in Rust — and runs the checked benchmark an order of magnitude faster.",
     eyebrow: "Compare · Lingui",
     headline: `The same idea, on an engine ${publicFactor("lingui")} faster.`,
-    lede: "Lingui got the authoring model right, and we are not going to pretend otherwise — write the message where the UI happens, let the source string be the identity, keep catalogs translators already know. Palamedes agrees with every part of that, then replaces the machinery underneath: one Rust core instead of a JS plugin stack, one runtime access model instead of several.",
+    lede: "Lingui got the authoring model right: write the message where the UI happens, let the source string be the identity, keep catalogs translators already know. Palamedes agrees, then replaces the machinery underneath: one Rust core instead of a JS plugin stack, one runtime access model instead of several.",
     card: `The closest relative — and the checked benchmark says ${publicFactor("lingui")} faster on the same workflow.`,
     facts: [
       { label: "License", value: "MIT" },
@@ -223,7 +240,7 @@ const RIVAL_SOURCE: RivalSource[] = [
       {
         criterion: "Framework coverage",
         rival: "React, React Native, Vue, Solid, vanilla",
-        palamedes: `React and Solid across ${SUPPORTED_SERVER_FRAMEWORKS}; ${COMPONENT_SCRIPT_FRAMEWORKS}; no React Native`,
+        palamedes: `${COVERAGE}; no React Native`,
       },
       {
         criterion: "Verified host coverage",
@@ -256,10 +273,10 @@ function checkoutLabel(seats) {
       `Extraction has become a real cost in CI or your pre-commit hook — ${publicFactor("lingui")} on the checked realistic extract + catalog-update workflow is the difference between a pause and a coffee break.`,
       "You want exactly one runtime access model across server components, client islands and backend code.",
       "You want catalog semantics, audits and ICU diagnostics from one engine instead of several layers that can disagree.",
-      "You are on React or Solid and expect to change meta-framework at some point.",
+      `You expect to change meta-framework at some point. The same messages and catalogs run in ${FRAMEWORK_COUNT} frameworks.`,
     ],
     honest:
-      "Lingui covers Vue and React Native, and its plugin surface is broader. Palamedes supports Vue and Nuxt through macros in component scripts, without template or rich-text messages, and has no React Native support. Its established React and Solid hosts share one runtime model and native catalog engine. If an unsupported UI feature or Lingui-specific plugin is required, Lingui is the technical fit.",
+      "Lingui covers React Native, translates Vue templates, and its plugin surface is broader. Palamedes supports Vue, Nuxt, Svelte and SvelteKit through macros in component scripts, without template or rich-text messages, and has no React Native support. All of its hosts share one runtime model and native catalog engine. If an unsupported UI feature or Lingui-specific plugin is required, Lingui is the technical fit.",
     migration: {
       body: "Source-string-first .po catalogs usually survive a migration after one extraction pass. Explicit-ID-heavy projects need a cleanup pass first — the playbook covers both routes, including the runtime wiring and the macro scope rules that differ.",
       label: "Migration playbook",
@@ -475,7 +492,7 @@ function checkoutLabel(seats) {
       {
         criterion: "Framework reach",
         rival: "React, Vue, Angular, Node, Deno, and more",
-        palamedes: "React and Solid, plus request-local i18n on Node servers",
+        palamedes: `${FRAMEWORK_LIST}, plus request-local i18n on Node servers`,
       },
       {
         criterion: "Ecosystem",
@@ -519,11 +536,11 @@ plural(seats, {
     name: "next-intl",
     subject: "next-intl 4.13.1",
     researched: "July 2026",
-    metaTitle: "Palamedes vs next-intl — one framework deep, or six frameworks wide",
+    metaTitle: `Palamedes vs next-intl — one framework deep, or ${FRAMEWORK_COUNT} frameworks wide`,
     metaDescription:
       "next-intl is the most Next.js-idiomatic i18n library there is, routing included. Palamedes trades that depth for one runtime and message model across supported hosts — and ships source-string extraction as the stable path, not an experiment.",
     eyebrow: "Compare · next-intl",
-    headline: "One framework deep, or six frameworks wide.",
+    headline: `One framework deep, or ${FRAMEWORK_COUNT} frameworks wide.`,
     lede: "next-intl is built into Next.js as far as a library can be — localized pathnames, domain routing and RSC integration are the product, not add-ons. That depth is genuinely valuable and it is also the shape of the lock-in. Palamedes draws the boundary differently: your framework keeps routing, while Palamedes carries the same authoring, catalog, validation, and runtime model across supported hosts.",
     card: "Next-native depth including routing, against one shared model across supported hosts.",
     facts: [
@@ -553,7 +570,7 @@ plural(seats, {
       },
       {
         title: "The model outlives the framework choice",
-        body: `Palamedes runs the same runtime and identity model across ${SUPPORTED_SERVER_FRAMEWORKS}. Its examples are smoke-checked on relevant PRs and main pushes across four locale strategies; browser-capable examples run the Playwright contract weekly or on manual dispatch. That is not a compatibility table — it is a test suite. Changing meta-framework changes your routing layer and nothing about your messages.`,
+        body: `Palamedes runs the same runtime and identity model across ${FRAMEWORK_LIST}. Its examples are smoke-checked on relevant PRs and main pushes across four locale strategies; browser-capable examples run the Playwright contract weekly or on manual dispatch. That is not a compatibility table — it is a test suite. Changing meta-framework changes your routing layer and nothing about your messages.`,
       },
       {
         title: "Source strings as the stable path, not the experiment",
@@ -564,7 +581,7 @@ plural(seats, {
       {
         criterion: "Framework scope",
         rival: "Next.js, deeply",
-        palamedes: "Next.js, TanStack Start, Solid, Waku, React Router, Remix",
+        palamedes: FRAMEWORK_LIST,
       },
       {
         criterion: "Locale routing",
@@ -815,7 +832,7 @@ function buyLabel(seats) {
       {
         criterion: "Framework coverage",
         rival: "Broad, via one Vite plugin",
-        palamedes: `React and Solid across ${SUPPORTED_SERVER_FRAMEWORKS}; ${COMPONENT_SCRIPT_FRAMEWORKS}`,
+        palamedes: COVERAGE,
       },
       {
         criterion: "Extract + update speed",
@@ -845,7 +862,7 @@ function buyLabel(seats) {
       "Bundle size is the number you are judged on. Paraglide wins that axis, clearly and by construction.",
       "You prefer independently generated message functions over a shared runtime lookup.",
       "You want the .inlang ecosystem: Sherlock in VS Code, Fink for translators.",
-      "You need framework coverage beyond React and Solid from a single plugin.",
+      "You want message functions that any framework can import, including frameworks Palamedes has no package for.",
     ],
     pickPalamedes: [
       "Your localization workflow consumes .po and you want first-class catalogs without a custom plugin or conversion step.",
@@ -899,7 +916,7 @@ function buyLabel(seats) {
       },
       {
         title: "Adapters follow the host boundary",
-        body: "Tolgee offers a broader set of first-party client bindings. Palamedes currently focuses on React and Solid, then verifies those adapters across supported meta-frameworks and server hosts instead of claiming equivalent breadth.",
+        body: `Tolgee has first-party bindings for React, Vue, Angular and Svelte. Palamedes has packages for ${FRAMEWORK_LIST}, and verifies each one as a running app in four locale strategies rather than counting bindings. There is no Angular package.`,
       },
     ],
     rows: [
@@ -926,7 +943,7 @@ function buyLabel(seats) {
       {
         criterion: "Framework bindings",
         rival: "React, Vue, Angular and Svelte",
-        palamedes: `React and Solid across ${SUPPORTED_SERVER_FRAMEWORKS}; ${COMPONENT_SCRIPT_FRAMEWORKS}`,
+        palamedes: COVERAGE,
       },
       {
         criterion: "Extract + update speed",
@@ -961,7 +978,7 @@ function buyLabel(seats) {
       "You want source strings as identity instead of designing and maintaining a key namespace.",
       "Extraction, PO updates, audits and compilation should be one local workflow.",
       "Catalog changes should be produced and reviewed alongside source changes.",
-      "You need checked React and Solid integrations across supported server and meta-framework hosts.",
+      `You want integrations that are checked as running apps: ${FRAMEWORK_COUNT} frameworks, four locale strategies each.`,
     ],
     honest:
       "The Tolgee JS SDK has first-party Vue, Angular and Svelte bindings. Palamedes has React and Solid packages with rich-text components, and Vue, Nuxt, Svelte, and SvelteKit packages for messages written in component scripts; it has no Angular support. If client-framework breadth is the deciding constraint, that difference matters. Tolgee's connected platform also offers contextual AI translation, prompt and model controls, MCP, in-context collaboration, content delivery and self-hosting. Those are meaningful product advantages, but they are deliberately outside this technical comparison of the MIT client SDK.",
@@ -1045,7 +1062,7 @@ function buyLabel(seats) {
       {
         criterion: "Framework coverage",
         rival: "The widest here — ~19 first-party adapters",
-        palamedes: `React and Solid across ${SUPPORTED_SERVER_FRAMEWORKS}, with examples smoke-checked in CI`,
+        palamedes: `${FRAMEWORK_LIST}, each a live demo in four locale strategies`,
       },
       {
         criterion: "Extract + update speed",
@@ -1082,7 +1099,7 @@ function buyLabel(seats) {
       "You need Angular, Lit, or React Native, or Vue or Svelte messages in templates rather than in component scripts. Their adapter matrix is wider than ours.",
       "You want no extraction step in your build under any circumstances.",
       "Co-located, hand-written dictionaries match how your team already thinks about component ownership.",
-      "You need first-party bindings beyond React and Solid.",
+      "You need first-party bindings for Preact or Astro.",
     ],
     pickPalamedes: [
       "You would rather write a sentence than a sentence plus a dictionary entry plus a key.",
@@ -1103,18 +1120,18 @@ function buyLabel(seats) {
 const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   lingui: {
     audience:
-      "React or Solid teams already committed to source-derived messages and PO catalogs, but now feeling the drag of their extraction and catalog workflow.",
+      "teams already committed to source-derived messages and PO catalogs, but now feeling the drag of their extraction and catalog workflow.",
     outcomeProof: { label: "Inspect the checked extract-and-update result", href: "/proof" },
     evaluation: {
       title: "Migrate one catalog boundary first",
-      body: "Keep the first change small: select one bounded feature, run the documented catalog and runtime migration there, then review the generated PO diff before changing the rest of the application. Explicit-ID-heavy catalogs need the guide's cleanup path; do not promise a mechanical import where one is not documented.",
+      body: "Keep the first change small: select one bounded feature, run the documented catalog and runtime migration there, then review the generated PO diff before changing the rest of the application. Explicit-ID-heavy catalogs need the guide's cleanup path first.",
       label: "Read the Lingui migration playbook",
       href: "/docs/migrate-from-lingui",
     },
   },
   fbtee: {
     audience:
-      "React or Solid teams deciding whether a grammar-specific FBT surface or a portable PO and ICU workflow is the better long-term boundary.",
+      "React teams deciding whether a grammar-specific FBT surface or a portable PO and ICU workflow is the better long-term boundary.",
     outcomeProof: { label: "Inspect the checked local workflow result", href: "/proof" },
     evaluation: {
       title: "Evaluate one disposable feature boundary",
@@ -1125,7 +1142,7 @@ const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   },
   i18next: {
     audience:
-      "React or Solid teams for whom key naming, JSON namespace maintenance, or raw-key fallbacks have become recurring workflow cost.",
+      "teams for whom key naming, JSON namespace maintenance, or raw-key fallbacks have become recurring workflow cost.",
     outcomeProof: { label: "Inspect source-to-catalog and ICU proof", href: "/proof" },
     evaluation: {
       title: "Test the source-string boundary before planning migration",
@@ -1161,7 +1178,7 @@ const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   },
   paraglide: {
     audience:
-      "Teams for whom PO catalog ownership, catalog diagnostics, and a shared server/client contract matter more than eliminating every runtime byte.",
+      "teams for whom PO catalog ownership, catalog diagnostics, and a shared server/client contract matter more than eliminating every runtime byte.",
     outcomeProof: { label: "Inspect PO ownership and workflow evidence", href: "/proof" },
     evaluation: {
       title: "Keep the bundle-size decision explicit",
@@ -1172,7 +1189,7 @@ const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   },
   tolgee: {
     audience:
-      "React or Solid teams choosing between an explicit-key runtime client and a repository-owned source-to-catalog workflow.",
+      "teams choosing between an explicit-key runtime client and a repository-owned source-to-catalog workflow.",
     outcomeProof: { label: "Inspect the checked catalog and ICU proof", href: "/proof" },
     evaluation: {
       title: "Evaluate the local workflow, not the connected platform",
@@ -1183,7 +1200,7 @@ const RIVAL_SUPPORT: Record<string, Omit<Rival, keyof RivalSource | "faq">> = {
   },
   intlayer: {
     audience:
-      "Teams deciding whether hand-authored, co-located dictionaries are worth the repeated key and declaration work for each new message.",
+      "teams deciding whether hand-authored, co-located dictionaries are worth the repeated key and declaration work for each new message.",
     outcomeProof: { label: "Inspect the catalog and ICU proof", href: "/proof" },
     evaluation: {
       title: "Test one-edit authoring on a representative feature",

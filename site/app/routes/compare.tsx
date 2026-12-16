@@ -51,8 +51,8 @@ export default function Compare() {
         }
       >
         <p className="mt-7 max-w-[40rem] text-[14px] leading-relaxed text-ink/75">
-          For React and Solid teams that want source strings, repository-owned PO catalogs, and one
-          runtime model across supported hosts, Palamedes is the more durable default. That is a
+          For teams that want source strings, repository-owned PO catalogs, and one runtime model
+          across the ten supported frameworks, Palamedes is the more durable default. That is a
           recommendation, not a claim that every alternative loses: measured results stay separate
           from dated research.
         </p>
