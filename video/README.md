@@ -1,12 +1,12 @@
 # Palamedes product film
 
 The homepage plays the 70-second Palamedes 2.0 launch film, launch-v2, from
-Bunny Stream (`a3781b23-c1ad-467e-b821-98784e5899b5`); it is also public on
-[YouTube](https://youtu.be/hSyNVInn76E). Its `PalamedesDepth` composition is the
-second cut of the launch film. The first cut, launch-v1 (`PalamedesSpace`,
-commit `b1a5a40b` in PR #1472), stays on Bunny as
-`6a66741c-dea6-4742-9319-b203e8ac91aa` and is unlisted on
-[YouTube](https://youtu.be/WGFXql0mOb8).
+Bunny Stream (`a3781b23-c1ad-467e-b821-98784e5899b5`). The same cut
+(`PalamedesDepth`) is public on [YouTube](https://youtu.be/hSyNVInn76E).
+The first cut, launch-v1
+(`PalamedesSpace`, commit `b1a5a40b` in PR #1472), stays on Bunny as
+`6a66741c-dea6-4742-9319-b203e8ac91aa` and remains available through its
+[unlisted YouTube link](https://youtu.be/WGFXql0mOb8).
 
 This standalone Remotion project also contains the v7 product film for Palamedes
 2.0: 3:06 at 1920 × 1080 and 30 fps. It remains on Bunny Stream as

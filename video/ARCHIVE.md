@@ -31,13 +31,12 @@ Each cut has a folder named `<date> v<N>` with its own `README.md` and a
 | launch-v2 | `2026-12-16 launch v2 (Palamedes 2.0)` | 1:10   | `a05da09f` (#1610) | `a3781b23-c1ad-467e-b821-98784e5899b5` | https://youtu.be/hSyNVInn76E (public)   |
 | launch-v1 | `2026-10-29 launch v1 (Palamedes 2.0)` | 1:10   | `b1a5a40b` (#1472) | `6a66741c-dea6-4742-9319-b203e8ac91aa` | https://youtu.be/WGFXql0mOb8 (unlisted) |
 
-The launch film replaces v7 in the existing homepage Bunny player, configured in
-`site/app/data/film.ts`; launch-v2 replaces launch-v1 there, which stays on Bunny for rollback. The launch-v2 folder passed `shasum -a 256 -c SHA256SUMS` on the NAS (42 files) on December 16, 2026; its `youtube/` folder holds the package that was uploaded to YouTube by hand (#1616). Bunny carries its WebP poster and English WebVTT captions;
-the public YouTube upload carries the PNG thumbnail and English SRT captions.
-The source package's `SHA256SUMS` passed verification. The complete package was
-copied to the NAS with Finder, and all 42 files passed `shasum -a 256 -c
-SHA256SUMS` on the NAS on December 16, 2026. Both v7 and v6 remain in Bunny as
-rollback copies.
+The homepage player uses launch-v2. Bunny keeps launch-v1, v7, and v6 for
+rollback. See `site/app/data/film.ts` for the current player configuration.
+Bunny uses a WebP poster and English WebVTT captions. The YouTube upload
+uses the JPEG thumbnail and timed English SRT captions from `youtube/`.
+All 42 files in the launch-v2 archive passed `shasum -a 256 -c SHA256SUMS`
+on the NAS on December 16, 2026.
 
 The v7 archive holds everything needed to rebuild the cut without
 ElevenLabs: the 15 chosen takes (`takes/`), every delivered take
