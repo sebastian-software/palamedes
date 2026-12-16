@@ -33,23 +33,23 @@ export function isDocumentRoute(pathname: string): boolean {
   return DOCUMENT_ROUTE.test(pathname);
 }
 
-/** How far the home page scrolls before its full-size header becomes the island. */
-const UNDOCK_AT = 40;
+/** How far the home page scrolls before its bold island shrinks to the compact one. */
+const SHRINK_AT = 40;
 
-/** Whether the home page is still at its top, where the header stands at full size. */
-function useDocked(home: boolean): boolean {
-  const [docked, setDocked] = useState(home);
+/** Whether the home page is still at its top, where the island stands bold. */
+function useBold(home: boolean): boolean {
+  const [bold, setBold] = useState(home);
   useEffect(() => {
     if (!home) {
-      setDocked(false);
+      setBold(false);
       return;
     }
-    const update = () => setDocked(window.scrollY < UNDOCK_AT);
+    const update = () => setBold(window.scrollY < SHRINK_AT);
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, [home]);
-  return docked;
+  return bold;
 }
 
 interface SiteHeaderProps {
@@ -61,25 +61,25 @@ export function SiteHeader({ sidebar }: SiteHeaderProps) {
   const pathname = useArdoPath();
   const home = pathname === "/";
   const documentPage = isDocumentRoute(pathname);
-  const docked = useDocked(home);
+  const bold = useBold(home);
 
   return (
     <>
-      <div className={css.island} data-docked={docked ? "" : undefined}>
+      <div className={css.island} data-bold={bold ? "" : undefined}>
         <div className={css.sheet}>
           <Header
             className={css.header}
             navLabel="Palamedes"
             lockup={
               <Lockup
-                size={docked ? "header" : "footer"}
+                size="footer"
                 name="Palamedes"
                 label="Palamedes, home"
-                emblem={docked ? emblem : compactEmblem}
+                emblem={home ? emblem : compactEmblem}
                 wordmark={wordmark}
                 href="/"
                 linkAs={SiteLink}
-                className={docked ? undefined : css.compactLockup}
+                className={css.lockup}
               />
             }
             links={PRIMARY_NAVIGATION_LINKS.map(({ label, href }) => ({ label, href }))}

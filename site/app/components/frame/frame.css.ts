@@ -6,7 +6,7 @@ import { media, vars } from "kerameikos/ui";
  * the reader scrolls. The family header sits inside it unchanged; this file only sizes it.
  *
  * Every page except the home page shows the compact island from the start. The home page opens
- * with the family header at full size on the page's ground, and turns into the same island once
+ * with a bolder island, the medallion in it, and lets it shrink to the same compact island once
  * the reader scrolls.
  */
 
@@ -75,37 +75,54 @@ export const sheet = style({
   },
 });
 
-/* The home page at its top: no island yet, the family header as the page always had it. */
-globalStyle(`${island}[data-docked]`, { width: "100%", padding: 0 });
-globalStyle(`${island}[data-docked] ${sheet}::before`, { opacity: 0 });
+/**
+ * The home page opens with a bolder island: taller, with the full medallion. Once the reader
+ * scrolls it shrinks to the compact island every other page shows, so it stays at hand on the
+ * long page without taking its room.
+ */
+const boldBar = "5rem";
+const boldBarNarrow = "4.2rem";
+const ease = "260ms cubic-bezier(0.2, 0.7, 0.2, 1)";
 
 /** The family header, made to fit the island. */
 export const header = style({});
 
-globalStyle(`${island}:not([data-docked]) ${header}`, {
+globalStyle(`${island} ${header}`, {
   flex: "1 1 auto",
   minWidth: 0,
   padding: 0,
   containerType: "normal",
 });
-globalStyle(`${island}:not([data-docked]) ${header} > div`, {
+globalStyle(`${island} ${header} > div`, {
   height: bar,
   paddingInline: "1.1rem 1rem",
   gap: "0.9rem",
+  transition: `height ${ease}, padding ${ease}`,
   "@media": { "(max-width: 22em)": { paddingInline: "0.7rem 0.6rem", gap: "0.5rem" } },
 });
-globalStyle(`${island}[data-docked] ${header}`, { flex: "1 1 100%" });
-globalStyle(`${island}[data-docked] ${header} > div`, {
-  "@media": { "(max-width: 22em)": { gap: "0.5rem" } },
+globalStyle(`${island}[data-bold]`, { paddingTop: "1rem" });
+globalStyle(`${island}[data-bold] ${header} > div`, {
+  height: boldBar,
+  paddingInline: "1.4rem 1.3rem",
+  "@media": {
+    [media.narrow]: { height: boldBarNarrow, paddingInline: "1rem 0.9rem" },
+    "(max-width: 22em)": { paddingInline: "0.7rem 0.6rem" },
+  },
+});
+globalStyle(`${island}`, {
+  "@media": { "(prefers-reduced-motion: no-preference)": { transition: `padding ${ease}` } },
+});
+globalStyle(`${island} ${header} > div`, {
+  "@media": { "(prefers-reduced-motion: reduce)": { transition: "none" } },
 });
 
 /**
- * The room the home page's full-size header needs beyond the island's: the family header's
- * padding and row (1.7rem + 5.5556rem + 0.45rem on wide screens), less what Ardo already leaves.
+ * The room the home page's bold island needs beyond the compact island's, so the page's
+ * opening starts where it did under the full-size header.
  */
 export const homeRoom = style({
   height: `calc(7.7056rem - ${HEADER_ROOM})`,
-  "@media": { [media.narrow]: { height: 0 } },
+  "@media": { [media.narrow]: { height: "0.8rem" } },
 });
 
 /*
@@ -148,17 +165,41 @@ globalStyle(`html:has(${docsTools})`, {
   "@media": { [media.narrow]: { vars: { "--ardo-layout-headerHeight": "7.4rem" } } },
 });
 
-/** The compact lockup inside the island: the small mark, and the name at a size the bar holds. */
-export const compactLockup = style({
+/**
+ * The lockup inside the island: the small mark and the name at a size the bar holds, or, in the
+ * home page's bold island, the medallion and a larger name. Both sizes ease into each other.
+ */
+export const lockup = style({
   gap: "0.75rem",
-  "@media": { [media.narrow]: { gap: "0.6rem" } },
+  transition: `gap ${ease}`,
+  "@media": {
+    [media.narrow]: { gap: "0.6rem" },
+    "(prefers-reduced-motion: reduce)": { transition: "none" },
+  },
 });
-globalStyle(`${compactLockup} > img:first-child`, {
+globalStyle(`${lockup} > img`, {
+  transition: `width ${ease}, height ${ease}`,
+  "@media": { "(prefers-reduced-motion: reduce)": { transition: "none" } },
+});
+globalStyle(`${lockup} > img:first-child`, {
   width: "2.55rem",
   height: "2.55rem",
   "@media": { [media.narrow]: { width: "2.3rem", height: "2.3rem" } },
 });
-globalStyle(`${compactLockup} > img:last-child`, {
+globalStyle(`${lockup} > img:last-child`, {
   height: "0.95rem",
   "@media": { [media.narrow]: { height: "0.8rem" } },
+});
+globalStyle(`${island}[data-bold] ${lockup}`, {
+  gap: "1rem",
+  "@media": { [media.narrow]: { gap: "0.75rem" } },
+});
+globalStyle(`${island}[data-bold] ${lockup} > img:first-child`, {
+  width: "3.6rem",
+  height: "3.6rem",
+  "@media": { [media.narrow]: { width: "3rem", height: "3rem" } },
+});
+globalStyle(`${island}[data-bold] ${lockup} > img:last-child`, {
+  height: "1.2rem",
+  "@media": { [media.narrow]: { height: "0.95rem" } },
 });
