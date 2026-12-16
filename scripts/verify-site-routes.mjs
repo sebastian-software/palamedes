@@ -868,13 +868,13 @@ async function checkProofStructure(page, label) {
     fail(`proof ${label}: decision ledger has no numbered records`);
   }
 
-  const emphasisRails = page.locator(".pmds-editorial-rail--emphasis");
+  const emphasisRails = page.locator('[data-note="emphasis"]');
   if (
     (await emphasisRails.count()) !== 2 ||
     (await emphasisRails.getByText("Honest note", { exact: true }).count()) !== 1 ||
     (await emphasisRails.getByText("Exact boundary", { exact: true }).count()) !== 1
   ) {
-    fail(`proof ${label}: honest-note or exact-boundary editorial rail drifted`);
+    fail(`proof ${label}: honest-note or exact-boundary emphasis note drifted`);
   }
   if ((await page.getByText(/5[- ]minute/u).count()) > 0) {
     fail(`proof ${label}: completion-time promise returned`);
@@ -882,10 +882,11 @@ async function checkProofStructure(page, label) {
 }
 
 async function checkGetStartedStructure(page, label) {
-  const sectionNumbers = (await page.locator(".pmds-section-number").allTextContents()).map(
-    (text) => text.trim(),
+  // Each chapter stop reads "<numeral>Stop <n>: <name>"; compare the spoken part.
+  const sectionNumbers = (await page.locator("[data-stop]").allTextContents()).map((text) =>
+    text.replace(/^[IVX]+/u, "").trim(),
   );
-  const expectedSections = ["01 — The loop", "02 — Choose a host", "03 — Next"];
+  const expectedSections = ["Stop 1: The loop", "Stop 2: Choose a host", "Stop 3: Next"];
   if (sectionNumbers.join("|") !== expectedSections.join("|")) {
     fail(`get-started ${label}: numbered sections drifted (${sectionNumbers.join(", ")})`);
   }

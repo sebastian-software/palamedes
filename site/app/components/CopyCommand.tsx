@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "ardo/react";
 
+import * as kit from "~/components/story/kit.css";
+import * as css from "~/components/proof/proof.css";
+
 type CopyState = "copied" | "failed" | null;
 
 async function writeCommand(command: string) {
@@ -77,17 +80,17 @@ export function CopyCommand({
   }
 
   return (
-    <div className={className}>
-      <p className="micro text-[10px] tracking-label text-gray-spec">{label}</p>
-      <div className="mt-2 flex items-stretch border border-hair">
-        <code ref={commandRef} className="mono-nums min-w-0 grow bg-paper px-3 py-3 text-[12.5px]">
+    <div className={className ? `${css.copy} ${className}` : css.copy}>
+      <p className={css.copyLabel}>{label}</p>
+      <div className={css.copyRow}>
+        <code ref={commandRef} className={css.copyCode}>
           {command}
         </code>
         <button
           type="button"
           data-analytics-event="code_copy"
           data-analytics-id={`command-${label.toLowerCase().replace(/[^a-z0-9]+/gu, "-")}`}
-          className="micro min-h-11 shrink-0 border-l border-hair px-3 text-[10px] text-gray-spec transition-colors hover:bg-mist hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+          className={css.copyButton}
           aria-label={`Copy command: ${command}`}
           onClick={async () => {
             const activation = ++activationRef.current;
@@ -104,7 +107,7 @@ export function CopyCommand({
           {copyState === "copied" ? "copied" : copyState === "failed" ? "selected" : "copy"}
         </button>
       </div>
-      <span className="sr-only" role="status" aria-live="polite">
+      <span className={kit.hiddenText} role="status" aria-live="polite">
         {copyState === "copied"
           ? `Copied ${command}`
           : copyState === "failed"

@@ -6,6 +6,12 @@ import {
   type BenchCorpus,
   type BenchWarm,
 } from "~/data/bench";
+import { Sign, surface } from "kerameikos/ui";
+
+import { SiteLink } from "~/components/frame/links";
+import { TableScroll } from "~/components/story/chapters";
+import * as css from "~/components/story/chapters.css";
+import * as kit from "~/components/story/kit.css";
 import { decisionHref, docsHref } from "~/data/links";
 import { BenchmarkVersion } from "./BenchmarkVersion";
 
@@ -32,48 +38,30 @@ export function BenchmarkLedger({ corpus, warm }: { corpus: BenchCorpus; warm?: 
   const rows = [...corpus.rows].sort((left, right) => left.order - right.order);
 
   return (
-    <div className="border border-hair">
-      <div className="grid grid-cols-[1fr_auto] items-end gap-6 border-b border-hair px-6 py-5 max-tight:grid-cols-1">
+    <div className={`${surface.clay} ${css.clay}`} data-covers="">
+      <div className={css.clayHead}>
         <div>
-          <p className="micro text-[10px] tracking-label text-ink/70">
-            Checked result ledger · React
-          </p>
-          <h3 className="display-serif mt-2 text-[20px] uppercase">{corpus.title}</h3>
+          <p className={kit.eyebrow}>Checked result ledger · React</p>
+          <h3 className={css.clayTitle}>{corpus.title}</h3>
         </div>
-        <a href={docsHref("benchmark-e2e-workflow")} className="mono-nums text-[11px] text-accent">
-          Methodology →
-        </a>
+        <Sign href={docsHref("benchmark-e2e-workflow")} linkAs={SiteLink}>
+          Methodology
+        </Sign>
       </div>
 
-      <div
-        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-        role="region"
-        aria-label="Benchmark results; scroll horizontally when needed"
-        tabIndex={0}
-      >
-        <table className="w-full min-w-[700px] border-collapse">
-          <caption className="sr-only">
+      <TableScroll label="Benchmark results; scroll horizontally when needed">
+        <table className={css.table} style={{ minWidth: "34rem" }}>
+          <caption className={kit.hiddenText}>
             Rounded workflow times and relative factors for {corpus.corpus}. Exact values are
             available in the checked benchmark report.
           </caption>
           <thead>
-            <tr className="border-b border-hair">
-              <th
-                scope="col"
-                className="micro px-6 py-3 text-left text-[10px] tracking-th text-ink/70"
-              >
-                Workflow
-              </th>
-              <th
-                scope="col"
-                className="micro px-6 py-3 text-right text-[10px] tracking-th text-ink/70"
-              >
+            <tr>
+              <th scope="col">Workflow</th>
+              <th scope="col" className="is-number">
                 Result
               </th>
-              <th
-                scope="col"
-                className="micro px-6 py-3 text-right text-[10px] tracking-th text-ink/70"
-              >
+              <th scope="col" className="is-number">
                 Relative time
               </th>
             </tr>
@@ -83,55 +71,47 @@ export function BenchmarkLedger({ corpus, warm }: { corpus: BenchCorpus; warm?: 
               const accent = row.accent;
               const comparisonHref = COMPARISON_HREFS[row.tool];
               return (
-                <tr
-                  key={row.tool}
-                  className={`border-b border-hair last:border-b-0 ${accent ? "bg-hover-fill" : ""}`}
-                >
-                  <th scope="row" className="px-6 py-5 text-left text-[14px] font-semibold">
-                    {comparisonHref ? (
-                      <a className="hover:text-accent hover:underline" href={comparisonHref}>
-                        {row.displayName}
-                      </a>
-                    ) : (
-                      row.displayName
-                    )}{" "}
-                    <BenchmarkVersion version={BENCH_TOOL_VERSIONS[row.tool]} />
-                    <span className="mt-1 block text-[10px] font-normal text-gray-spec">
-                      {row.scope}
+                <tr key={row.tool} className={accent ? css.ours : undefined}>
+                  <th scope="row">
+                    <span className={css.rowName}>
+                      {comparisonHref ? (
+                        <a href={comparisonHref}>{row.displayName}</a>
+                      ) : (
+                        row.displayName
+                      )}{" "}
+                      <BenchmarkVersion version={BENCH_TOOL_VERSIONS[row.tool]} />
                     </span>
+                    <span className={css.rowNote}>{row.scope}</span>
                   </th>
-                  <td
-                    className={`mono-nums px-6 py-5 text-right text-[clamp(1.65rem,3vw,2.4rem)] leading-none ${accent ? "text-accent" : "text-ink"}`}
-                  >
-                    {accent && warm
-                      ? `${displayBenchmarkTime(warm.warmMs).replace(" ms", "")}–${displayBenchmarkTime(row.medianMs)}*`
-                      : displayBenchmarkTime(row.medianMs)}
+                  <td className="is-number">
+                    <span className={css.figure}>
+                      {accent && warm
+                        ? `${displayBenchmarkTime(warm.warmMs).replace(" ms", "")}–${displayBenchmarkTime(row.medianMs)}*`
+                        : displayBenchmarkTime(row.medianMs)}
+                    </span>
                   </td>
-                  <td className="mono-nums px-6 py-5 text-right text-[20px] text-ink">
-                    {displayBenchmarkFactor(row, baseline.medianMs)}
+                  <td className="is-number">
+                    <span className={css.figureSmall}>
+                      {displayBenchmarkFactor(row, baseline.medianMs)}
+                    </span>
                   </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {warm ? (
-        <p className="border-t border-hair px-6 py-4 text-[11px] leading-relaxed text-gray-spec">
+        <p className={css.clayFoot}>
           * {displayBenchmarkTime(warm.warmMs)} is Palamedes on a cached re-run after{" "}
           {warm.touchedFiles} changed source files; {displayBenchmarkTime(baseline.medianMs)} is the
           cold workflow result. No speedup factor is calculated for the non-comparable cached run.{" "}
-          <a
-            href={decisionHref("022-extraction-cache")}
-            className="text-accent underline underline-offset-2"
-          >
-            Cache details →
-          </a>
+          <a href={decisionHref("022-extraction-cache")}>Cache details</a>.
         </p>
       ) : null}
 
-      <p className="border-t border-hair px-6 py-4 text-[11px] leading-relaxed text-gray-spec">
+      <p className={css.clayFoot}>
         Times are rounded to display precision and relative factors are rounded down. Exact medians
         remain in the checked report. One run on one machine: {BENCH_META.machine}, Node{" "}
         {BENCH_META.node}, {BENCH_META.generated}, median of {BENCH_META.runs} runs.

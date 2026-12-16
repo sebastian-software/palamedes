@@ -424,6 +424,7 @@ export const tabletCode = style({
   "@media": { [media.narrow]: { borderWidth: 7, padding: "0.9rem 0.95rem" } },
 });
 globalStyle(`${tabletCode} code`, { fontFamily: "inherit" });
+export const tabletWrap = style({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" });
 /** Keywords and comments step back, strings stand out, the message is marked. */
 export const dim = style({ color: color.waxDim });
 export const str = style({ color: "#cdd3a6" });

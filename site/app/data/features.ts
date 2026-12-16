@@ -32,27 +32,6 @@ export interface StrategyCard extends FeatureCard {
   slug: StrategySlug;
 }
 
-export const RUNTIME_BENEFITS: FeatureCard[] = [
-  {
-    icon: "brackets",
-    title: "Compiled messages, no runtime ICU parser",
-    body: "ICU stays in your source and catalogs. Compilation checks it and emits executable messages for development and production, so application runtimes do not parse it during rendering.",
-    href: docsHref("migration-v2"),
-  },
-  {
-    icon: "arrows",
-    title: "Translation fragments follow your code",
-    body: "Browser adapters select the active document locale and load a module's message dependencies before it runs. Lazy application modules bring their additional translation fragments with them.",
-    href: "/frameworks",
-  },
-  {
-    icon: "server",
-    title: "Shared catalogs, isolated requests",
-    body: "Servers load a complete active-locale catalog on demand and share its immutable messages. Each request keeps its own locale and formatter state without rebuilding the full message map.",
-    href: docsHref("migration-v2"),
-  },
-];
-
 export const STRATEGY_CARDS: StrategyCard[] = [
   {
     slug: "cookie",

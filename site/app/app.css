@@ -1,194 +1,204 @@
-/* Ardo owns document and chrome styles. Marketing rules stay local. */
+/* Ardo owns document and chrome styles; the marketing pages use the kerameikos kit. */
 @layer theme, base, ardo, components, utilities;
-@import "tailwindcss";
 
-@theme inline {
-  --color-paper: var(--ardo-color-bg);
-  --color-ink: var(--ardo-color-text);
-  --color-hair: var(--ardo-color-border);
-  --color-accent: var(--ardo-color-brand);
-  --color-gold: var(--ardo-color-brand);
-  --color-gray-spec: var(--ardo-color-textLight);
-  --color-accent-soft: var(--ardo-color-brandSubtle);
-  --color-hover-fill: var(--ardo-color-bgSoft);
-  --color-track: var(--ardo-color-bgMute);
-  --color-parchment: var(--ardo-color-bgSoft);
-  --color-mist: var(--ardo-color-bgMute);
-  --color-mist-deep: var(--ardo-color-bgMute);
-  --color-slate: var(--ardo-color-textLight);
-  --color-listing: var(--ardo-color-codeBg);
-  --font-sans: var(--ardo-font-family);
-  --font-mono: var(--ardo-font-mono);
-  --font-display: "Cinzel Hellenic", "Times New Roman", serif;
-  --text-display: clamp(1.75rem, 3.8vw, 3rem);
-  --text-h2: clamp(1.375rem, 3.2vw, 2rem);
-  --text-band: clamp(1.2rem, 2.8vw, 1.75rem);
-  --text-stat: 2.125rem;
-  --breakpoint-grid: 60rem;
-  --breakpoint-tight: 35rem;
-  --tracking-micro: 0.14em;
-  --tracking-eyebrow: 0.22em;
-  --tracking-label: 0.16em;
-  --tracking-th: 0.18em;
-}
-
-@utility micro {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-micro);
-}
-@utility mono-nums {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-@utility hairline-grid {
-  display: grid;
-  gap: 1px;
-  background: var(--color-hair);
-  border: 1px solid var(--color-hair);
-  > * {
-    min-width: 0;
+/*
+ * The element reset the site has always rendered with: the preflight of
+ * Tailwind CSS 4.3, kept after Tailwind left the site so the documentation and
+ * home layouts stay as they are. Theme lookups resolve to the Ardo fonts.
+ * Tailwind CSS, MIT License, Copyright (c) Tailwind Labs, Inc.
+ */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html,
+  :host {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--ardo-font-family);
+    font-feature-settings: normal;
+    font-variation-settings: normal;
+    -webkit-tap-highlight-color: transparent;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+  b,
+  strong {
+    font-weight: bolder;
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--ardo-font-mono);
+    font-feature-settings: normal;
+    font-variation-settings: normal;
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub,
+  sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  :-moz-focusring:where(:not(iframe)) {
+    outline: auto;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  summary {
+    display: list-item;
+  }
+  ol,
+  ul,
+  menu {
+    list-style: none;
+  }
+  img,
+  svg,
+  video,
+  canvas,
+  audio,
+  iframe,
+  embed,
+  object {
+    display: block;
+    vertical-align: middle;
+  }
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+  button,
+  input,
+  select,
+  optgroup,
+  textarea,
+  ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+  :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+  ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  @supports (not (-webkit-appearance: -apple-pay-button)) or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: color-mix(in oklab, currentcolor 50%, transparent);
+    }
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+  ::-webkit-datetime-edit,
+  ::-webkit-datetime-edit-year-field,
+  ::-webkit-datetime-edit-month-field,
+  ::-webkit-datetime-edit-day-field,
+  ::-webkit-datetime-edit-hour-field,
+  ::-webkit-datetime-edit-minute-field,
+  ::-webkit-datetime-edit-second-field,
+  ::-webkit-datetime-edit-millisecond-field,
+  ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+  ::-webkit-calendar-picker-indicator {
+    line-height: 1;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  button,
+  input:where([type="button"], [type="reset"], [type="submit"]),
+  ::file-selector-button {
+    appearance: button;
+  }
+  ::-webkit-inner-spin-button,
+  ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
   }
 }
-@utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-eyebrow);
-  color: var(--color-gray-spec);
-}
-@utility display-serif {
-  font-family: var(--font-display);
-  font-weight: 400;
-}
 
-/* ArdoContentContainer owns horizontal measure and responsive gutters. */
-.pmds-page {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.pmds-band,
-.pmds-section,
-.pmds-page-hero {
-  padding-block: var(--ardo-space-section);
-  border-top: 1px solid var(--color-hair);
-}
-.pmds-band--parchment {
-  background: var(--color-parchment);
-}
-.pmds-band--mist {
-  background: var(--color-mist);
-}
-.pmds-code {
-  border: 1px solid var(--color-hair);
-  background: var(--color-listing);
-  color: var(--color-ink);
-}
-.pmds-code-label {
-  border-bottom: 1px solid var(--color-hair);
-}
-.pmds-band-header {
-  max-width: 54rem;
-}
-.pmds-band-header--center {
-  margin-inline: auto;
-  text-align: center;
-}
-.pmds-band-header--center .pmds-lede {
-  margin-inline: auto;
-}
-.pmds-kicker,
+/* The generated documentation index carries this label. */
 .pmds-docs-micro-label {
-  font-family: var(--font-mono);
+  font-family: var(--ardo-font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-accent);
-}
-.pmds-title,
-.pmds-page-title,
-.pmds-hero-title {
-  margin-top: 1rem;
-  font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3.7vw, 3.1rem);
-  font-weight: 400;
-  line-height: 1.15;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.pmds-hero-title {
-  font-size: clamp(2.45rem, 6.2vw, 4.75rem);
-}
-.pmds-page-title {
-  font-size: clamp(2.35rem, 5.2vw, 4rem);
-}
-.pmds-lede,
-.pmds-page-lede,
-.pmds-hero-lede {
-  max-width: 42rem;
-  margin-top: 1.5rem;
-  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.3125rem);
-  line-height: 1.65;
-  color: var(--ardo-color-textLight);
-}
-.pmds-hero {
-  padding-block: var(--ardo-space-section);
-}
-.pmds-hero-lede {
-  margin-inline: auto;
-}
-.pmds-journey {
-  display: grid;
-  gap: 3rem;
-}
-.pmds-journey-marker {
-  margin-bottom: 1rem;
-  font-family: var(--font-mono);
-  color: var(--color-accent);
-}
-.pmds-editorial-rail {
-  max-width: 56em;
-  border-inline-start: 1px solid var(--color-hair);
-  padding-inline-start: 1.25rem;
-}
-.pmds-editorial-rail--emphasis {
-  border-inline-start-color: var(--color-accent);
-}
-.pmds-button {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem 1.25rem;
-  border: 1px solid var(--color-ink);
-  border-radius: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.pmds-button--primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--ardo-color-brandInk);
-}
-.pmds-button--outline,
-.pmds-button--small {
-  color: var(--color-ink);
-}
-.pmds-button:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.pmds-arrow-link {
-  display: inline-block;
-  min-height: 44px;
-  padding-block: 0.5rem;
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.pmds-page code {
-  overflow-wrap: anywhere;
+  color: var(--ardo-color-brand);
 }

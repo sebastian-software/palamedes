@@ -1,3 +1,4 @@
+import * as css from "~/components/story/chapters.css";
 import { decisionHref } from "~/data/links";
 
 const ADR_SLUGS: Record<string, string> = {
@@ -26,10 +27,7 @@ export function AdrChip({ number }: { number: string }) {
   if (!slug) throw new Error(`Missing architecture ADR slug for ${number}`);
 
   return (
-    <a
-      href={decisionHref(slug)}
-      className="micro inline-flex border border-hair px-2 py-1 text-[10px] tracking-label text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-    >
+    <a href={decisionHref(slug)} className={css.chip}>
       ADR-{number}
     </a>
   );
