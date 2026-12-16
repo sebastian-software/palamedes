@@ -59,31 +59,36 @@ const PALAMEDES = at(WORDS.palamedes);
 const ERASE = at(WORDS.keys);
 const WRITE = at(WORDS.writesSentence) - 6;
 const SETTLE = at(WORDS.sentence) + 6;
+/*
+ * The film's own takes for the wiring and speed lines (l4d-wiring at 26.4 s, l6e-fast at
+ * 40.8 s in audio/cues/space.json): each word's start in film seconds, from the cleaned
+ * take's faster-whisper word timings.
+ */
+const SAID = {
+  react: 28.52,
+  vue: 29.42,
+  svelte: 29.94,
+  solid: 30.96,
+  remix: 31.36,
+  frameworks: 32.24,
+  coffee: 43,
+  not: 44.18,
+  others: 47.66,
+} as const;
 const LIB: Record<string, number> = {
-  react: at(WORDS.react),
-  vue: at(WORDS.vue),
-  svelte: at(WORDS.svelte),
-  solid: at(WORDS.solid),
+  react: at(SAID.react),
+  vue: at(SAID.vue),
+  svelte: at(SAID.svelte),
+  solid: at(SAID.solid),
   // Remix is both a framework and its own UI library, so it joins the libraries' row.
-  // Its cue and the frameworks' follow the proposed line WIRING_LINE, estimated until recorded.
-  remix: at(31.75),
+  remix: at(SAID.remix),
 };
-const HOSTS = at(32.55);
-const WIRING_LINE =
-  "The wiring is already built, for React, Vue, Svelte, Solid, Remix, and the frameworks around them.";
+const HOSTS = at(SAID.frameworks);
 const FLAG = at(WORDS.hears);
 const FIX = at(WORDS.notUsers) - 6;
-/*
- * The speed scene follows a proposed new line (FAST_LINE below), not yet recorded. Its
- * cues are estimates and move to the take's word timings once it is recorded.
- */
-const FAST_LINE = {
-  at: 40.8,
-  text: "Fifteen hundred files. Coffee break? Not with Palamedes: done in a tenth of a second. Others take four to a hundred times as long.",
-};
-const COFFEE = at(42.1);
-const NOT = at(43.3);
-const OTHERS_CUE = at(46.6);
+const COFFEE = at(SAID.coffee);
+const NOT = at(SAID.not);
+const OTHERS_CUE = at(SAID.others);
 const END = SCENES.end.from;
 const MAKERS = SCENES.makers.from;
 
@@ -1172,17 +1177,13 @@ function Makers({ frame }: { frame: number }) {
 }
 
 /* ---- preview only: the narration as text ----------------------------------------------- */
-/** The proposed replacement for "Add the skill, and ask for translations." */
-const NEXT_TRY = "Want to try it? Ask your agent to set up Palamedes.";
-
 function Script({ frame }: { frame: number }) {
   const t = frame / 30;
   const cues = cueSheet.cues;
   const index = cues.findIndex(
-    (cue, i) => t >= cue.at && t < Math.min(cues[i + 1]?.at ?? 70, cue.at + 6.2),
+    (cue, i) => t >= cue.at && t < Math.min(cues[i + 1]?.at ?? 70, cue.at + 10),
   );
   const line = cues[index];
-  const fastLine = t >= FAST_LINE.at && t < 50.5;
   const style: CSSProperties = {
     position: "absolute",
     left: "50%",
@@ -1197,12 +1198,6 @@ function Script({ frame }: { frame: number }) {
     lineHeight: 1.35,
     textAlign: "center",
   };
-  if (fastLine) return <div style={style}>{FAST_LINE.text}</div>;
-  if (!line || line.text.startsWith("1,500 files")) return null;
-  const text = line.text.startsWith("Add the skill")
-    ? NEXT_TRY
-    : line.text.startsWith("The wiring")
-      ? WIRING_LINE
-      : line.text;
-  return <div style={style}>{text}</div>;
+  if (!line) return null;
+  return <div style={style}>{line.text}</div>;
 }
