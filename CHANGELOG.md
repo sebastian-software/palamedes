@@ -117,6 +117,18 @@ history and use the migration guide for 2.0 behavior.
   bounded lazy parser and existing fallback behavior. Native and TypeScript
   entry points share one Ferrocat-backed code generator.
 
+## [2.6.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.5.0...palamedes-v2.6.0) (2026-12-16)
+
+
+### Features
+
+* **site:** bring back the recut launch film, played from the opening photograph ([#1610](https://github.com/sebastian-software/palamedes/issues/1610)) ([5783d78](https://github.com/sebastian-software/palamedes/commit/5783d780ccffc27490cf235ac7997916aef10c9b))
+* **site:** float the header and keep the yarn on the home page ([#1614](https://github.com/sebastian-software/palamedes/issues/1614)) ([dcf73ce](https://github.com/sebastian-software/palamedes/commit/dcf73cea548e78e44f8a38f854176cac4750e2ff))
+* **site:** give the pages room below the header and one left edge ([#1615](https://github.com/sebastian-software/palamedes/issues/1615)) ([976de8f](https://github.com/sebastian-software/palamedes/commit/976de8fad9d317dadc33c6a80c02279d6f9cd87c))
+* **site:** rebuild the comparison pages as two yarns weighed ([#1608](https://github.com/sebastian-software/palamedes/issues/1608)) ([ad5c193](https://github.com/sebastian-software/palamedes/commit/ad5c193e976ac281046dfc64f4b8f3e99ef3489c))
+* **site:** rebuild the framework pages on the thread of their framework ([#1607](https://github.com/sebastian-software/palamedes/issues/1607)) ([3185158](https://github.com/sebastian-software/palamedes/commit/3185158c829c8f65f13d016184e474161be25d4e))
+* **site:** rebuild the top-level pages on the home page's chapters ([#1612](https://github.com/sebastian-software/palamedes/issues/1612)) ([1e8564a](https://github.com/sebastian-software/palamedes/commit/1e8564a8d9b0fffb9af2c1aafe0b5811bd31b530))
+
 ## [2.5.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.4.0...palamedes-v2.5.0) (2026-12-15)
 
 
