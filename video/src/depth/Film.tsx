@@ -16,10 +16,7 @@ import {
   displayFactorRange,
 } from "../../../site/app/data/bench";
 import scribe from "../../../site/public/storyline/action-2000.jpg";
-import review from "../../../site/public/storyline/austausch-1100.jpg";
 import apprentice from "../../../site/public/storyline/lehrling-1100.jpg";
-import crossing from "../../../site/public/storyline/ueberfahrt-2000.jpg";
-import { scramble } from "../flight/motion";
 import { snap, typedAt } from "../launch/parts";
 import { ROWS } from "../scenes/Wiring";
 import { C, CAPS, FONT } from "./brand";
@@ -71,11 +68,8 @@ const LIB: Record<string, number> = {
 const HOSTS = at(WORDS.frameworks);
 const FLAG = at(WORDS.hears);
 const FIX = at(WORDS.notUsers) - 6;
-const CLEAN = at(WORDS.notUsers) + 16;
 const RACE = at(WORDS.files) + 6;
 const CLAIM = at(WORDS.seconds) + 8;
-const ASK = at(WORDS.ask) - 2;
-const ASK_SEND = at(WORDS.ask) + 46;
 const END = SCENES.end.from;
 const MAKERS = SCENES.makers.from;
 
@@ -132,9 +126,10 @@ function Show({ scene, frame, children }: { scene: Scene; frame: number; childre
 }
 
 /** At each scene the camera rests square to it and moves in a little: a slow dolly. */
+const WIDE: Partial<Record<Scene, number>> = { wired: 1.34 };
 const SHOTS: readonly Shot[] = SCENE.flatMap((scene) => [
-  { f: arrive(scene), at: plane(scene), dist: 1470 },
-  { f: leave(scene), at: plane(scene), dist: 1400 },
+  { f: arrive(scene), at: plane(scene), dist: 1470 * (WIDE[scene] ?? 1) },
+  { f: leave(scene), at: plane(scene), dist: 1400 * (WIDE[scene] ?? 1) },
 ]);
 
 /* ---- the cord, only where it tells the story ---------------------------------------- */
@@ -168,40 +163,52 @@ function wireCords(frame: number): Cord[] {
       { p: end, f: appear + 6 },
     ],
   });
+  // A wire is drawn once its slip has come to rest, so nothing already drawn moves.
   return [
-    ...LOCALES.map((_, i) => {
-      const appear = COPIES + i * 8;
-      const dx = slide(frame, appear, undefined, 1).dx;
-      return wire(appear, [300 + i * 24 + dx + 20, -270 + i * 26, z - 5]);
-    }),
-    ...GLUE.map((_, i) => {
-      const appear = LOADERS + i * 9;
-      const dx = slide(frame, appear, undefined, 1).dx;
-      return wire(appear, [270 + i * 22 + dx + 20, 200 + i * 24, z + 15]);
-    }),
+    ...LOCALES.map((_, i) => wire(COPIES + i * 8 + 16, [320 + i * 24, -270 + i * 26, z - 5])),
+    ...GLUE.map((_, i) => wire(LOADERS + i * 9 + 16, [290 + i * 22, 200 + i * 24, z + 15])),
   ];
 }
 
-/** The wiring is already built: one cord threads the libraries, then the frameworks. */
-const LIB_X = [-660, -220, 220, 660];
-const HOST_X = [-1260, -840, -420, 0, 420, 840, 1260];
-function wiredCord(frame: number): Cord {
+/**
+ * The wiring is already built: the UI libraries in a row, and below each the frameworks
+ * built on it, hung from it by a cord. TanStack Start is verified with React only, and
+ * Remix 3 brings its own component runtime, so it stands on its own in the top row.
+ */
+const TOP = -250;
+const BOTTOM = 240;
+const LIB_AT: Record<string, number> = { react: -795, vue: -240, svelte: 260, solid: 700 };
+const HOST_AT: Record<string, { x: number; parent?: string }> = {
+  nextjs: { x: -1110, parent: "react" },
+  "react-router": { x: -900, parent: "react" },
+  waku: { x: -690, parent: "react" },
+  tanstack: { x: -480, parent: "react" },
+  nuxt: { x: -240, parent: "vue" },
+  sveltekit: { x: 260, parent: "svelte" },
+  remix: { x: 1120 },
+};
+const hostCue = (i: number) => HOSTS + i * 4;
+
+function treeCords(frame: number): Cord[] {
   const z = Z.wired;
-  const cue = (id: string) => (LIB[id] ?? HOSTS) - 4;
-  return {
-    width: 5,
-    alpha: presence("wired", frame),
-    knots: [
-      { p: [-1150, 160, z + 60], f: arrive("wired") - 6 },
-      { p: [LIB_X[0] ?? 0, 130, z - 5], f: cue("react") },
-      { p: [LIB_X[1] ?? 0, 130, z - 5], f: cue("vue") },
-      { p: [LIB_X[2] ?? 0, 130, z - 5], f: cue("svelte") },
-      { p: [LIB_X[3] ?? 0, 130, z - 5], f: cue("solid"), until: HOSTS - 10 },
-      { p: [1100, 20, z - 300], f: HOSTS - 2 },
-      { p: [1260, -330, z - 705], f: HOSTS + 2 },
-      { p: [-1260, -330, z - 705], f: HOSTS + 28 },
-    ],
-  };
+  return HOSTED.flatMap((mark, i) => {
+    const host = HOST_AT[mark.id];
+    const parent = host?.parent;
+    if (!host || !parent) return [];
+    const top: Vec = [LIB_AT[parent] ?? 0, TOP + 160, z - 2];
+    const bottom: Vec = [host.x, BOTTOM - 92, z - 2];
+    return [
+      {
+        width: 4,
+        alpha: presence("wired", frame),
+        knots: [
+          { p: top, f: hostCue(i) - 8 },
+          { p: [(top[0] + bottom[0]) / 2, (top[1] + bottom[1]) / 2, z - 2], f: hostCue(i) - 4 },
+          { p: bottom, f: hostCue(i) },
+        ],
+      },
+    ];
+  });
 }
 
 /** And at the end it underlines the sentence. */
@@ -211,9 +218,9 @@ function endCord(frame: number): Cord {
     width: 5,
     alpha: presence("end", frame),
     knots: [
-      { p: [-1250, 480, z + 250], f: arrive("end") - 4 },
-      { p: [-860, 352, z], f: arrive("end") + 8 },
-      { p: [860, 352, z], f: arrive("end") + 34 },
+      { p: [-1250, 300, z + 250], f: arrive("end") - 4 },
+      { p: [-880, 92, z], f: arrive("end") + 8 },
+      { p: [880, 92, z], f: arrive("end") + 34 },
     ],
   };
 }
@@ -229,7 +236,7 @@ export function PalamedesDepth({ script = false }: { script?: boolean }) {
       <Cords
         shots={SHOTS}
         frame={frame}
-        cords={[taskCord(frame), ...wireCords(frame), wiredCord(frame), endCord(frame)]}
+        cords={[taskCord(frame), ...wireCords(frame), ...treeCords(frame), endCord(frame)]}
       />
       <World shots={SHOTS} frame={frame} ground="transparent">
         <Show scene="hook" frame={frame}>
@@ -576,10 +583,6 @@ function BookingPage({ frame }: { frame: number }) {
 function Pages({ frame }: { frame: number }) {
   const wipe = SHOULDERS - 4;
   const card = slide(frame, arrive("pages") - 20, wipe, -1);
-  let glue = 0;
-  GLUE.forEach((file, i) => {
-    if (frame >= LOADERS + i * 9) glue += file.added;
-  });
   return (
     <>
       <At p={plane("pages", -460 + card.dx, -30)} edge={false} opacity={card.opacity}>
@@ -595,7 +598,7 @@ function Pages({ frame }: { frame: number }) {
             edge={false}
             opacity={piece.opacity}
           >
-            <Sheet note name={file.name} badge={<b style={{ color: C.clay }}>+4</b>} width={480}>
+            <Sheet note name={file.name} width={480}>
               <Code size={18}>{file.code}</Code>
             </Sheet>
           </At>
@@ -611,11 +614,7 @@ function Pages({ frame }: { frame: number }) {
             edge={false}
             opacity={piece.opacity}
           >
-            <Sheet
-              name={file.name}
-              badge={<b style={{ color: C.clay }}>+{file.added}</b>}
-              width={500}
-            >
+            <Sheet name={file.name} width={500}>
               <Code size={19}>{file.code}</Code>
             </Sheet>
           </At>
@@ -623,15 +622,15 @@ function Pages({ frame }: { frame: number }) {
       })}
       {frame >= LOADERS ? (
         <At
-          p={plane("pages", -460 + card.dx, -400)}
+          p={plane("pages", -400 + card.dx, -400)}
           edge={false}
-          opacity={fade(frame, LOADERS) * card.opacity}
+          opacity={fade(frame, LOADERS + 18) * card.opacity}
         >
-          <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-            <Inscription size={150} color={C.clay} style={{ letterSpacing: 0, lineHeight: 0.9 }}>
-              {glue}
+          <div style={{ display: "flex", alignItems: "baseline", gap: 22 }}>
+            <Inscription size={80} color={C.clay} style={{ lineHeight: 0.9 }}>
+              HUNDREDS
             </Inscription>
-            <Sans size={44}>lines of glue code</Sans>
+            <Sans size={38}>of lines of glue code</Sans>
           </div>
         </At>
       ) : null}
@@ -642,7 +641,7 @@ function Pages({ frame }: { frame: number }) {
           opacity={fade(frame, LOT, 8) * card.opacity}
         >
           <Tag size={38} label="For one page">
-            8 files changed · +169 −4
+            8 files changed
           </Tag>
         </At>
       ) : null}
@@ -676,18 +675,20 @@ const marked = (text: string): ReactNode =>
   );
 
 function Reveal({ frame }: { frame: number }) {
+  // Only the key call between the tags is erased and rewritten; the tags stay put.
   const lines = OLD_LINES.map((old, i) => {
-    const kept = old.indexOf("{");
-    const erased = interpolate(
-      frame,
-      [ERASE + i * 3, ERASE + 26 + i * 3],
-      [old.length, kept],
-      clamp,
+    const open = old.indexOf("{");
+    const close = old.lastIndexOf("}") + 1;
+    const head = old.slice(0, open);
+    const tail = old.slice(close);
+    const key = old.slice(open, close);
+    const next = (NEW_LINES[i] ?? "").slice(head.length, -tail.length);
+    const kept = Math.round(
+      interpolate(frame, [ERASE + i * 3, ERASE + 22 + i * 3], [key.length, 0], clamp),
     );
     const from = WRITE + i * 5;
-    return frame < from
-      ? old.slice(0, Math.round(erased))
-      : typedAt(NEW_LINES[i] ?? "", frame, from, 20);
+    const middle = frame < from ? key.slice(0, kept) : typedAt(next, frame, from, 18);
+    return head + middle + tail;
   });
   const settled = snap(frame, SETTLE, 8);
   const named = fade(frame, PALAMEDES - 4, 16);
@@ -710,12 +711,8 @@ function Reveal({ frame }: { frame: number }) {
       <At p={plane("reveal", 0, 320)} edge={false} opacity={fade(frame, arrive("reveal") - 4)}>
         <Tag size={34}>
           <span style={{ display: "grid" }}>
-            <span style={{ gridArea: "1 / 1", opacity: 1 - settled }}>
-              8 files changed · +169 −4
-            </span>
-            <span style={{ gridArea: "1 / 1", opacity: settled }}>
-              1 source file changed · +4 −4
-            </span>
+            <span style={{ gridArea: "1 / 1", opacity: 1 - settled }}>8 files changed</span>
+            <span style={{ gridArea: "1 / 1", opacity: settled }}>1 source file changed</span>
           </span>
         </Tag>
       </At>
@@ -723,42 +720,39 @@ function Reveal({ frame }: { frame: number }) {
   );
 }
 
-/* ---- wired: the libraries in front, the frameworks around them behind --------------- */
+/* ---- wired: the libraries on top, the frameworks hung below them ---------------------- */
 const LIBRARIES = ROWS[0]?.flatMap((group) => group.marks) ?? [];
 const HOSTED = ROWS[1]?.flatMap((group) => group.marks) ?? [];
-const LIB_ORDER = ["react", "vue", "svelte", "solid"];
 
 function Wired({ frame }: { frame: number }) {
-  const rise = (from: number) => {
-    const t = fade(frame, from, 16);
-    return { y: (1 - t) * 60, opacity: t };
-  };
   return (
     <>
-      {HOSTED.map((mark, i) => {
-        const m = rise(HOSTS + (HOSTED.length - 1 - i) * 4);
+      {LIBRARIES.map((mark) => {
+        const t = fade(frame, (LIB[mark.id] ?? HOSTS) - 3, 14);
         return (
           <At
             key={mark.id}
-            p={plane("wired", HOST_X[i] ?? 0, -330 + m.y, -700)}
+            p={plane("wired", LIB_AT[mark.id] ?? 0, TOP + (1 - t) * 40)}
             edge={false}
-            opacity={m.opacity}
+            opacity={t}
           >
-            <Plate {...mark} size={200} color={C.ink} label="transparent" />
+            <Plate {...mark} size={190} color={C.ink} label="transparent" />
           </At>
         );
       })}
-      {LIBRARIES.map((mark) => {
-        const i = LIB_ORDER.indexOf(mark.id);
-        const m = rise((LIB[mark.id] ?? HOSTS) - 3);
+      {HOSTED.map((mark, i) => {
+        const host = HOST_AT[mark.id];
+        if (!host) return null;
+        const t = fade(frame, hostCue(i) - 2, 12);
+        const own = !host.parent;
         return (
           <At
             key={mark.id}
-            p={plane("wired", LIB_X[i] ?? 0, 130 + m.y)}
+            p={plane("wired", host.x, (own ? TOP : BOTTOM) - (1 - t) * 30)}
             edge={false}
-            opacity={m.opacity}
+            opacity={t}
           >
-            <Plate {...mark} size={200} color={C.ink} label="transparent" />
+            <Plate {...mark} size={own ? 190 : 150} color={C.ink} label="transparent" />
           </At>
         );
       })}
@@ -766,75 +760,67 @@ function Wired({ frame }: { frame: number }) {
   );
 }
 
-/* ---- check: the agent hears about it right away; master and pupil over one tablet ---- */
-const WRONG = "<p><Trans>{total}</Trans></p>";
-const RIGHT = "<p><Trans>Total: {total}</Trans></p>";
+/* ---- check: checked while the agent works, beside the master who watches the pupil ---- */
+const CHECKS = [
+  { tool: "pmds lint", what: "how each message is written" },
+  { tool: "pmds audit", what: "missing or stale translations" },
+  { tool: "the build", what: "the syntax of every message" },
+] as const;
 
 function Check({ frame }: { frame: number }) {
   const start = arrive("check");
-  const fixed = snap(frame, FIX, 12);
-  const flag = snap(frame, FLAG, 6) * (1 - snap(frame, FIX, 6));
-  const typed =
-    fixed > 0 ? scramble(WRONG, RIGHT, fixed, frame, 3) : typedAt(WRONG, frame, start + 2, 16);
-  const char = 34 * 0.602;
-  const found = slide(frame, FLAG - 2, FIX, 1);
-  const clean = slide(frame, CLEAN - 6, undefined, 1);
   return (
     <>
-      <At p={plane("check", -540, -30, -300)} edge={false}>
-        <Photo src={review} width={1000} />
+      <At p={plane("check", -470, 0, -300)} edge={false}>
+        <Photo src={apprentice} width={1060} />
       </At>
-      <At p={plane("check", 300, 160)} rotate={[0, 0, 0.6]} edge={false}>
-        <Tablet padding="44px 46px" frame={20} style={{ width: 920, position: "relative" }}>
-          <Code size={34}>{typed || " "}</Code>
-          <svg
-            width={7 * char}
-            height={20}
-            viewBox={`0 0 ${7 * char} 20`}
-            style={{ position: "absolute", left: 46 + 10 * char, top: 44 + 46, opacity: flag }}
-          >
-            <path
-              d={`M0 10 ${Array.from({ length: 14 }, (_, i) => `Q ${(i + 0.5) * (char / 2)} ${i % 2 ? 18 : 2} ${(i + 1) * (char / 2)} 10`).join(" ")}`}
-              fill="none"
-              stroke={C.clayLight}
-              strokeWidth={3.5}
-              pathLength={1}
-              strokeDasharray={1}
-              strokeDashoffset={1 - flag}
-            />
-          </svg>
-        </Tablet>
+      <At
+        p={plane("check", 470, 10, 60)}
+        rotate={[0, 0, 1.2]}
+        edge={false}
+        opacity={fade(frame, start - 8)}
+      >
+        <Sheet note width={660} style={{ padding: "30px 38px 34px" }}>
+          <Label>Checked while the agent works</Label>
+          <div style={{ display: "grid", gap: 22, marginTop: 8 }}>
+            {CHECKS.map((check, i) => {
+              const seen = fade(frame, start + 6 + i * 6, 10);
+              // The first check catches the agent's mistake; the fix turns it green.
+              const wrong = i === 0 && frame >= FLAG - 6 && frame < FIX;
+              const passed = i === 0 ? frame >= FIX : frame >= start + 16 + i * 8;
+              const mark = wrong ? "✗" : passed ? "✓" : "·";
+              const tone = wrong ? C.clay : passed ? C.green : C.inkSoft;
+              return (
+                <div
+                  key={check.tool}
+                  style={{ display: "flex", gap: 20, alignItems: "baseline", opacity: seen }}
+                >
+                  <span
+                    style={{
+                      width: 40,
+                      fontFamily: FONT.sans,
+                      fontSize: 38,
+                      fontWeight: 600,
+                      color: tone,
+                      textAlign: "center",
+                    }}
+                  >
+                    {mark}
+                  </span>
+                  <div>
+                    <Sans size={30} weight={600} style={{ fontFamily: FONT.mono }}>
+                      {check.tool}
+                    </Sans>
+                    <Sans size={28} color={wrong ? C.clay : C.inkSoft}>
+                      {wrong ? "found a problem; the agent fixes it" : check.what}
+                    </Sans>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Sheet>
       </At>
-      {frame >= FLAG - 2 && frame < FIX + 20 ? (
-        <At
-          p={plane("check", 470 + found.dx, -190, 60)}
-          rotate={[0, 0, 2]}
-          edge={false}
-          opacity={found.opacity}
-        >
-          <Sheet note width={520} style={{ padding: "22px 28px 24px" }}>
-            <Label>pmds lint</Label>
-            <Sans size={28} style={{ lineHeight: 1.35 }}>
-              This message contains placeholders but no translatable text.
-            </Sans>
-          </Sheet>
-        </At>
-      ) : null}
-      {frame >= CLEAN - 6 ? (
-        <At
-          p={plane("check", 470 + clean.dx, -190, 60)}
-          rotate={[0, 0, -1.4]}
-          edge={false}
-          opacity={clean.opacity}
-        >
-          <Sheet note width={520} style={{ padding: "22px 28px 24px" }}>
-            <Label>pmds lint</Label>
-            <Sans size={34} weight={500} color={C.green}>
-              ✓ No findings.
-            </Sans>
-          </Sheet>
-        </At>
-      ) : null}
     </>
   );
 }
@@ -851,68 +837,71 @@ const MEASURED = new Date(`${BENCH_META.generated}T00:00:00Z`).toLocaleDateStrin
   timeZone: "UTC",
 });
 
+/** A clock face: seconds with two decimals, in fixed-width digits. */
+function Clock({ ms, color }: { ms: number; color: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
+      <Digits text={(ms / 1000).toFixed(2)} size={170} color={color} />
+      <Sans size={56} color={color}>
+        s
+      </Sans>
+    </div>
+  );
+}
+
 function Fast({ frame }: { frame: number }) {
   const elapsed = Math.max(0, ((frame - RACE) / 30) * 1000);
-  const ours = OURS ? fade(frame, RACE + (OURS.medianMs / 1000) * 30, 8) : 0;
+  const ours = OURS?.medianMs ?? 0;
+  const done = frame >= RACE + (ours / 1000) * 30;
+  const most = OTHERS.filter((row) => row.medianMs >= 1000);
+  const quick = OTHERS.filter((row) => row.medianMs < 1000);
   const shown = fade(frame, arrive("fast") - 10);
-  const running = Math.min(elapsed, Math.max(...OTHERS.map((row) => row.medianMs)));
+  const side = (x: number, label: string, color: string, node: ReactNode, note: ReactNode) => (
+    <At p={plane("fast", x, -80)} edge={false} opacity={shown}>
+      <div style={{ display: "grid", justifyItems: "center", width: 760 }}>
+        <Label size={30} color={color}>
+          {label}
+        </Label>
+        {node}
+        <div style={{ minHeight: 50, marginTop: 14 }}>{note}</div>
+      </div>
+    </At>
+  );
   return (
     <>
-      <At p={plane("fast", 0, -410)} edge={false} opacity={shown}>
-        <Label size={30}>1,500 files · extract and update the catalogs · in real time</Label>
+      <At p={plane("fast", 0, -400)} edge={false} opacity={shown}>
+        <Label size={30} color={C.inkSoft}>
+          The same job: 1,500 files, extract and update the catalogs
+        </Label>
       </At>
-      <At p={plane("fast", 0, -120)} edge={false} opacity={shown}>
-        <div style={{ width: 2, height: 300, background: C.hair }} />
+      <At p={plane("fast", 0, -70)} edge={false} opacity={shown}>
+        <div style={{ width: 2, height: 280, background: C.hair }} />
       </At>
-      <At p={plane("fast", -470, -130)} edge={false} opacity={ours} scale={1.08 - 0.08 * ours}>
-        <div style={{ display: "grid", justifyItems: "center" }}>
-          <Label size={30}>Palamedes</Label>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
-            <Digits
-              text={OURS ? String(Math.round(OURS.medianMs)) : ""}
-              size={250}
-              color={C.clay}
-            />
-            <Sans size={72} color={C.clay}>
-              ms
-            </Sans>
-          </div>
-        </div>
-      </At>
-      <At p={plane("fast", 470, -130)} edge={false} opacity={shown}>
-        <div style={{ display: "grid", justifyItems: "center" }}>
-          <Label size={30} color={C.inkSoft}>
-            The other four tools
-          </Label>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
-            <Digits text={(running / 1000).toFixed(1)} size={150} color={C.inkSoft} />
-            <Sans size={50} color={C.inkSoft}>
-              s
-            </Sans>
-          </div>
-          <div style={{ display: "flex", gap: 26, marginTop: 22, whiteSpace: "nowrap" }}>
-            {OTHERS.map((row) => (
-              <span
-                key={row.tool}
-                style={{
-                  fontFamily: FONT.mono,
-                  fontSize: 30,
-                  color: elapsed >= row.medianMs ? C.ink : "rgba(68, 81, 90, 0.35)",
-                }}
-              >
-                {elapsed >= row.medianMs ? displayBenchmarkTime(row.medianMs) : "…"}
-              </span>
-            ))}
-          </div>
-        </div>
-      </At>
-      <At p={plane("fast", 0, 250)} edge={false} opacity={fade(frame, CLAIM, 10)}>
+      {side(
+        -440,
+        "Palamedes",
+        C.clay,
+        <Clock ms={Math.min(elapsed, ours)} color={C.clay} />,
+        done ? <Tag size={30}>done</Tag> : null,
+      )}
+      {side(
+        440,
+        `${most.length === 3 ? "Three" : most.length} other tools`,
+        C.inkSoft,
+        <Clock ms={elapsed} color={C.ink} />,
+        <Sans size={30} color={C.inkSoft}>
+          {frame >= RACE + 2 ? "still running" : ""}
+        </Sans>,
+      )}
+      <At p={plane("fast", 0, 260)} edge={false} opacity={fade(frame, CLAIM, 10)}>
         <div style={{ textAlign: "center", whiteSpace: "nowrap" }}>
-          <Sans size={52} weight={600}>
-            They take {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
+          <Sans size={50} weight={600}>
+            Same job, {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
           </Sans>
-          <Sans size={30} color={C.inkSoft} style={{ marginTop: 12 }}>
-            Median of {BENCH_META.runs} runs, GitHub-hosted runner, {MEASURED}.
+          <Sans size={28} color={C.inkSoft} style={{ marginTop: 12 }}>
+            {quick.length === 1 ? "A fourth tool takes" : "Others take"}{" "}
+            {quick.map((row) => displayBenchmarkTime(row.medianMs)).join(", ")}. Median of{" "}
+            {BENCH_META.runs} runs, GitHub-hosted runner, {MEASURED}.
           </Sans>
         </div>
       </At>
@@ -920,45 +909,48 @@ function Fast({ frame }: { frame: number }) {
   );
 }
 
-/* ---- skill: handed on, beside the pupil at the tablet ----------------------------------- */
+/* ---- try it: ask your agent to set it up -------------------------------------------- */
 const INSTALL = "$ npx skills add sebastian-software/palamedes --skill palamedes";
+const TRY = at(51.6);
+const TRY_SEND = TRY + 30;
 
 function Skill({ frame }: { frame: number }) {
-  const start = arrive("skill");
-  const ask = slide(frame, ASK - 10, LEAVE.skill - 4, 1);
+  const ask = slide(frame, TRY - 12, undefined, 1);
+  const work = fade(frame, TRY_SEND + 6, 12);
   return (
     <>
       <At
-        p={plane("skill", 0, -330)}
-        rotate={[0, 0, -0.5]}
-        edge={false}
-        opacity={fade(frame, start - 12)}
-      >
-        <Tablet padding="28px 36px" frame={20}>
-          <Code size={28}>
-            {typedAt(INSTALL, frame, start - 4, 26)}
-            {frame < ASK ? <Caret frame={frame} size={28} color={C.clayLight} /> : null}
-          </Code>
-        </Tablet>
-      </At>
-      <At p={plane("skill", -470, 140, -300)} edge={false}>
-        <Photo src={apprentice} width={900} />
-      </At>
-      <At
-        p={plane("skill", 370 + ask.dx, 200, 60)}
-        rotate={[0, 0, 1]}
+        p={plane("skill", 0, -200 + ask.dx * 0)}
+        rotate={[0, 0, -1]}
         edge={false}
         opacity={ask.opacity}
       >
         <Prompt
           frame={frame}
-          text="Use the Palamedes skill to set up translations in this app."
-          from={ASK}
-          frames={40}
-          send={ASK_SEND}
-          size={40}
-          width={760}
+          text="Set up Palamedes in this app."
+          from={TRY}
+          frames={24}
+          send={TRY_SEND}
+          size={56}
+          width={980}
         />
+      </At>
+      <At p={plane("skill", 0, 210, -40)} rotate={[0, 0, 0.5]} edge={false} opacity={work}>
+        <Tablet padding="30px 40px 34px" frame={20}>
+          <Code size={28} style={{ lineHeight: 1.7 }}>
+            <span style={{ color: "#b9a68c" }}>Agent</span>
+            {"\n"}
+            {typedAt(INSTALL, frame, TRY_SEND + 12, 22)}
+            {"\n"}
+            {frame >= TRY_SEND + 44 ? (
+              <span style={{ color: "#cdd3a6" }}>
+                ✓ Translations set up, the rendered page checked.
+              </span>
+            ) : (
+              " "
+            )}
+          </Code>
+        </Tablet>
       </At>
     </>
   );
@@ -969,42 +961,24 @@ function Claim({ frame }: { frame: number }) {
   const start = arrive("end");
   return (
     <>
-      <At p={plane("end", 0, -150, -300)} edge={false}>
-        <Photo src={crossing} width={1700} />
+      <At p={plane("end", 0, -300)} edge={false} opacity={fade(frame, at(WORDS.name) - 10, 16)}>
+        <Lockup height={110} />
       </At>
-      <At p={plane("end", 0, 268)} edge={false} opacity={fade(frame, start - 6, 18)}>
-        <Inscription size={86}>
+      <At p={plane("end", 0, 0)} edge={false} opacity={fade(frame, start - 6, 18)}>
+        <Inscription size={100}>
           JUST WRITE <span style={{ color: C.clay }}>THE SENTENCE.</span>
         </Inscription>
       </At>
-      <At p={plane("end", 0, 430)} edge={false} opacity={fade(frame, at(WORDS.name) - 8)}>
-        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <Lockup height={62} />
-          <span
-            style={{
-              opacity: fade(frame, at(WORDS.version) - 6),
-              padding: "4px 12px",
-              border: `2px solid ${C.clayLine}`,
-              borderRadius: 999,
-              fontFamily: FONT.mono,
-              fontSize: 20,
-              fontWeight: 700,
-              color: C.clay,
-            }}
-          >
-            {RELEASE}
-          </span>
-          <span
-            style={{
-              opacity: fade(frame, at(WORDS.domain) - 4),
-              fontFamily: FONT.mono,
-              fontSize: 32,
-              color: C.ink,
-              marginLeft: 18,
-            }}
-          >
-            palamedes.dev
-          </span>
+      <At p={plane("end", 0, 300)} edge={false} opacity={fade(frame, at(WORDS.domain) - 8)}>
+        <div style={{ display: "flex", alignItems: "center", gap: 48 }}>
+          <div style={{ display: "grid", gap: 12 }}>
+            <span style={{ fontFamily: FONT.mono, fontSize: 52, color: C.ink }}>palamedes.dev</span>
+            <Sans size={28} color={C.inkSoft}>
+              Palamedes {RELEASE} · open source, MIT OR Apache-2.0
+            </Sans>
+          </div>
+          {/* https://palamedes.dev as a QR code, made with segno (see README). */}
+          <Img src={staticFile("palamedes-dev-qr.svg")} style={{ width: 170, height: 170 }} />
         </div>
       </At>
     </>
@@ -1066,8 +1040,8 @@ function Makers({ frame }: { frame: number }) {
 }
 
 /* ---- preview only: the narration as text ----------------------------------------------- */
-const NEW_FAST =
-  "1,500 files take under a tenth of a second. Most tools doing the same job need seconds.";
+/** The proposed replacement for "Add the skill, and ask for translations." */
+const NEXT_TRY = "Want to try it? Ask your agent to set up Palamedes.";
 
 function Script({ frame }: { frame: number }) {
   const t = frame / 30;
@@ -1091,5 +1065,6 @@ function Script({ frame }: { frame: number }) {
     lineHeight: 1.35,
     textAlign: "center",
   };
-  return <div style={style}>{line.take.endsWith("l6c-fast") ? NEW_FAST : line.text}</div>;
+  const text = line.text.startsWith("Add the skill") ? NEXT_TRY : line.text;
+  return <div style={style}>{text}</div>;
 }
