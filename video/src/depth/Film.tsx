@@ -70,8 +70,17 @@ const LIB: Record<string, number> = {
 const HOSTS = at(WORDS.frameworks);
 const FLAG = at(WORDS.hears);
 const FIX = at(WORDS.notUsers) - 6;
-const RACE = at(WORDS.files) + 6;
-const CLAIM = at(WORDS.seconds) + 8;
+/*
+ * The speed scene follows a proposed new line (FAST_LINE below), not yet recorded. Its
+ * cues are estimates and move to the take's word timings once it is recorded.
+ */
+const FAST_LINE = {
+  at: 40.8,
+  text: "Fifteen hundred files. Coffee break? Not with Palamedes: done in a tenth of a second. Others take four to a hundred times as long.",
+};
+const COFFEE = at(42.1);
+const NOT = at(43.3);
+const OTHERS_CUE = at(46.6);
 const END = SCENES.end.from;
 const MAKERS = SCENES.makers.from;
 
@@ -97,8 +106,8 @@ const LEAVE: Record<Exclude<Scene, "makers">, number> = {
   pages: SHOULDERS + 6,
   reveal: SETTLE + 76,
   wired: SCENES.check.from - 12,
-  check: SCENES.fast.from - 12,
-  fast: SCENES.skill.from - 10,
+  check: at(39.5),
+  fast: at(50.3),
   skill: SCENES.end.from - 16,
   end: MAKERS - 8,
 };
@@ -806,7 +815,7 @@ function Check({ frame }: { frame: number }) {
   );
 }
 
-/* ---- fast: a clock that runs at real speed, and nothing else ---------------------------- */
+/* ---- fast: a big app, a coffee break that never comes, and the clocks ------------------- */
 const JOB = BENCH_REALISTIC.rows
   .filter((row) => row.accent || row.sameScope)
   .sort((a, b) => a.medianMs - b.medianMs);
@@ -819,70 +828,172 @@ const MEASURED = new Date(`${BENCH_META.generated}T00:00:00Z`).toLocaleDateStrin
 });
 
 /** A clock face: seconds with two decimals, in fixed-width digits. */
-function Clock({ ms, color }: { ms: number; color: string }) {
+function Clock({ ms, color, size = 170 }: { ms: number; color: string; size?: number }) {
   return (
-    <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
-      <Digits text={(ms / 1000).toFixed(2)} size={170} color={color} />
-      <Sans size={56} color={color}>
+    <div style={{ display: "flex", alignItems: "baseline", gap: size * 0.08 }}>
+      <Digits text={(ms / 1000).toFixed(2)} size={size} color={color} />
+      <Sans size={size * 0.33} color={color}>
         s
       </Sans>
     </div>
   );
 }
 
-function Fast({ frame }: { frame: number }) {
-  const elapsed = Math.max(0, ((frame - RACE) / 30) * 1000);
-  const ours = OURS?.medianMs ?? 0;
-  const done = frame >= RACE + (ours / 1000) * 30;
-  const most = OTHERS.filter((row) => row.medianMs >= 1000);
-  const quick = OTHERS.filter((row) => row.medianMs < 1000);
-  const shown = fade(frame, arrive("fast") - 10);
-  const side = (x: number, label: string, color: string, node: ReactNode, note: ReactNode) => (
-    <At p={plane("fast", x, -80)} edge={false} opacity={shown}>
-      <div style={{ display: "grid", justifyItems: "center", width: 760 }}>
-        <Label size={30} color={color}>
-          {label}
-        </Label>
-        {node}
-        <div style={{ minHeight: 50, marginTop: 14 }}>{note}</div>
-      </div>
-    </At>
+/** A kylix, the potters' drinking cup, for the coffee break; the steam rises while it waits. */
+function Kylix({ frame, from }: { frame: number; from: number }) {
+  const t = Math.max(0, frame - from);
+  return (
+    <svg width={260} height={300} viewBox="0 0 260 300" style={{ overflow: "visible" }}>
+      {[0, 1, 2].map((k) => {
+        const rise = ((t * 0.9 + k * 22) % 66) / 66;
+        const x = 98 + k * 32;
+        return (
+          <path
+            key={`steam-${k}`}
+            d={`M${x} 150 c -14 -18, 14 -30, 0 -48 c -14 -18, 14 -30, 0 -48`}
+            fill="none"
+            stroke={C.inkSoft}
+            strokeWidth={5}
+            strokeLinecap="round"
+            opacity={Math.sin(rise * Math.PI) * 0.55 * fade(frame, from + 4, 20)}
+            transform={`translate(0 ${-rise * 40})`}
+          />
+        );
+      })}
+      <path d="M26 168 C 26 236, 234 236, 234 168 Z" fill={C.clay} stroke={C.wax} strokeWidth={3} />
+      <path d="M44 190 C 80 214, 180 214, 216 190" fill="none" stroke={C.wax} strokeWidth={9} />
+      <path d="M26 176 C 0 172, 0 196, 30 196" fill="none" stroke={C.clay} strokeWidth={8} />
+      <path d="M234 176 C 260 172, 260 196, 230 196" fill="none" stroke={C.clay} strokeWidth={8} />
+      <rect x={120} y={218} width={20} height={34} fill={C.clay} />
+      <ellipse cx={130} cy={256} rx={44} ry={9} fill={C.clay} stroke={C.wax} strokeWidth={3} />
+      <ellipse cx={130} cy={168} rx={104} ry={9} fill={C.wax} opacity={0.85} />
+    </svg>
   );
+}
+
+/** Eleven pages of one big app, stacked into the depth. */
+const STACK = Array.from({ length: 11 }, (_, k) => ({ id: `page-${k}`, k }));
+const PAGE_LINES = [0.9, 0.62, 0.78, 0.5, 0.84, 0.7, 0.42, 0.66, 0.8, 0.56].map((w, line) => ({
+  id: `line-${line}`,
+  w,
+  accent: line % 4 === 0,
+}));
+
+function Fast({ frame }: { frame: number }) {
+  const elapsed = Math.max(0, ((frame - COFFEE) / 30) * 1000);
+  const ours = OURS?.medianMs ?? 0;
+  const waiting = OTHERS.filter((row) => row.medianMs >= 1000);
+  const quick = OTHERS.filter((row) => row.medianMs < 1000);
+  const start = arrive("fast");
+  // The big number first; at "Coffee break?" it moves up into the heading and the clocks start.
+  const lift = interpolate(frame, [COFFEE - 10, COFFEE + 8], [0, 1], {
+    ...clamp,
+    easing: (x) => 1 - (1 - x) ** 3,
+  });
+  const stack = slide(frame, start - 14, COFFEE - 12, -1);
+  const clocks = fade(frame, COFFEE - 4, 12);
   return (
     <>
-      <At p={plane("fast", 0, -400)} edge={false} opacity={shown}>
-        <Label size={30} color={C.inkSoft}>
-          The same job: 1,500 files, extract and update the catalogs
-        </Label>
+      {STACK.map((page) => (
+        <At
+          key={page.id}
+          p={plane("fast", 600 - page.k * 30 + stack.dx, -10 + page.k * 22, -620 + page.k * 56)}
+          rotate={[0, 0, (page.k % 3) - 1]}
+          edge={false}
+          opacity={stack.opacity * fade(frame, start - 16 + page.k * 2, 10)}
+        >
+          <Sheet width={430} style={{ height: 520, padding: "34px 36px" }}>
+            {PAGE_LINES.map((line) => (
+              <div
+                key={line.id}
+                style={{
+                  width: `${line.w * 100}%`,
+                  height: 10,
+                  marginBottom: 30,
+                  background: line.accent ? C.clayLine : C.hair,
+                  opacity: line.accent ? 0.55 : 0.9,
+                }}
+              />
+            ))}
+          </Sheet>
+        </At>
+      ))}
+      <At
+        p={plane("fast", -420 * (1 - lift), -20 - lift * 370, 80)}
+        edge={false}
+        opacity={fade(frame, start - 10)}
+      >
+        <div
+          style={{
+            display: "grid",
+            justifyItems: lift < 0.5 ? "start" : "center",
+            scale: String(1 - lift * 0.5),
+            transformOrigin: "center",
+          }}
+        >
+          <Label size={34}>A big app</Label>
+          <Inscription size={260} color={C.clay} style={{ lineHeight: 0.95 }}>
+            1,500
+          </Inscription>
+          <Sans size={64}>source files</Sans>
+        </div>
       </At>
-      <At p={plane("fast", 0, -70)} edge={false} opacity={shown}>
-        <div style={{ width: 2, height: 280, background: C.hair }} />
+      <At p={plane("fast", -560, -60)} edge={false} opacity={clocks}>
+        <div style={{ display: "grid", justifyItems: "center", width: 620 }}>
+          <Label size={30}>Palamedes</Label>
+          <Clock ms={Math.min(elapsed, ours)} color={C.clay} />
+          <div style={{ minHeight: 56, marginTop: 14, opacity: fade(frame, NOT, 8) }}>
+            <Tag size={30}>done</Tag>
+          </div>
+        </div>
       </At>
-      {side(
-        -440,
-        "Palamedes",
-        C.clay,
-        <Clock ms={Math.min(elapsed, ours)} color={C.clay} />,
-        done ? <Tag size={30}>done</Tag> : null,
-      )}
-      {side(
-        440,
-        `${most.length === 3 ? "Three" : most.length} other tools`,
-        C.inkSoft,
-        <Clock ms={elapsed} color={C.ink} />,
-        <Sans size={30} color={C.inkSoft}>
-          {frame >= RACE + 2 ? "still running" : ""}
-        </Sans>,
-      )}
-      <At p={plane("fast", 0, 260)} edge={false} opacity={fade(frame, CLAIM, 10)}>
+      <At p={plane("fast", -175, -40)} edge={false} opacity={clocks}>
+        <div style={{ width: 2, height: 300, background: C.hair }} />
+      </At>
+      <At p={plane("fast", 215, -60)} edge={false} opacity={clocks}>
+        <div style={{ display: "grid", justifyItems: "center", width: 620 }}>
+          <Label size={30} color={C.inkSoft}>
+            Other tools
+          </Label>
+          <Clock ms={elapsed} color={C.ink} />
+          <div style={{ display: "flex", gap: 22, minHeight: 56, marginTop: 14 }}>
+            {waiting.map((row) => {
+              const finished = elapsed >= row.medianMs;
+              return (
+                <Sans
+                  key={row.tool}
+                  size={26}
+                  color={finished ? C.inkSoft : C.ink}
+                  style={{ whiteSpace: "nowrap", opacity: finished ? 0.75 : 1 }}
+                >
+                  {finished ? "✓ " : ""}
+                  {row.displayName}
+                </Sans>
+              );
+            })}
+          </div>
+        </div>
+      </At>
+      <At p={plane("fast", 735, -70)} edge={false} opacity={clocks}>
+        <div style={{ display: "grid", justifyItems: "center", gap: 6 }}>
+          <Kylix frame={frame} from={COFFEE} />
+          <Sans size={28} color={C.inkSoft} style={{ fontStyle: "italic" }}>
+            Coffee break?
+          </Sans>
+        </div>
+      </At>
+      <At p={plane("fast", 0, 290)} edge={false} opacity={fade(frame, OTHERS_CUE, 10)}>
         <div style={{ textAlign: "center", whiteSpace: "nowrap" }}>
           <Sans size={50} weight={600}>
-            Same job, {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
+            Others take {displayFactorRange(...CATALOG_UPDATE_KEYS)} as long.
           </Sans>
           <Sans size={28} color={C.inkSoft} style={{ marginTop: 12 }}>
-            {quick.length === 1 ? "A fourth tool takes" : "Others take"}{" "}
-            {quick.map((row) => displayBenchmarkTime(row.medianMs)).join(", ")}. Median of{" "}
-            {BENCH_META.runs} runs, GitHub-hosted runner, {MEASURED}.
+            {quick.length === 1 ? "A fourth tool, " : ""}
+            {quick
+              .map((row) => `${row.displayName}, takes ${displayBenchmarkTime(row.medianMs)}`)
+              .join("; ")}
+            . Extract and update the catalogs, median of {BENCH_META.runs} runs, GitHub-hosted
+            runner, {MEASURED}.
           </Sans>
         </div>
       </At>
@@ -1031,7 +1142,7 @@ function Script({ frame }: { frame: number }) {
     (cue, i) => t >= cue.at && t < Math.min(cues[i + 1]?.at ?? 70, cue.at + 6.2),
   );
   const line = cues[index];
-  if (!line) return null;
+  const fastLine = t >= FAST_LINE.at && t < 50.5;
   const style: CSSProperties = {
     position: "absolute",
     left: "50%",
@@ -1046,6 +1157,8 @@ function Script({ frame }: { frame: number }) {
     lineHeight: 1.35,
     textAlign: "center",
   };
+  if (fastLine) return <div style={style}>{FAST_LINE.text}</div>;
+  if (!line || line.text.startsWith("1,500 files")) return null;
   const text = line.text.startsWith("Add the skill") ? NEXT_TRY : line.text;
   return <div style={style}>{text}</div>;
 }
