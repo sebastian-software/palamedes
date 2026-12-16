@@ -1,4 +1,4 @@
-import { FilmLink, FilmPhotoPlay } from "./Film";
+import { FilmPhotoPlay } from "./Film";
 import { StoryImage } from "./StoryImage";
 
 export function Opening() {
@@ -25,7 +25,6 @@ export function Opening() {
               <span aria-hidden="true">↓</span>
             </a>
           </p>
-          <FilmLink />
           <p className="fineprint">
             Palamedes 2.0 is out. MIT or Apache-2.0. No account, no hosted service.
           </p>

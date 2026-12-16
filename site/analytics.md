@@ -88,10 +88,9 @@ mean these reports describe observed visits rather than all server requests.
 
 ## Video definitions and reports
 
-The home page has three ways to the film: the play label on the opening
-photograph (control `homepage-film-open-photo`), the play link under the
-opening's actions (`homepage-film-open-top`), and the still at stop XII,
-"Handed on" (`homepage-film-open`). All send `film_open` and open the same
+The home page has two ways to the film: the opening photograph, which is the
+film's poster (control `homepage-film-open-photo`), and the still at stop XII,
+"Handed on" (`homepage-film-open`). Both send `film_open` and open the same
 dialog, so playback has one placement, `homepage-film`, whichever link was
 used. Nothing loads from the video host before that. `homepage-film-close` is a plain
 `button_click`.

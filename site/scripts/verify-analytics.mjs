@@ -144,13 +144,9 @@ try {
   );
 
   // The film: nothing from the video host until it is asked for, and one start per page visit,
-  // whichever of the three links opens it and however often.
+  // whichever of the two links opens it and however often.
   assert.equal(await page.locator(playerSelector).count(), 0);
-  for (const control of [
-    "homepage-film-open-photo",
-    "homepage-film-open-top",
-    "homepage-film-open",
-  ]) {
+  for (const control of ["homepage-film-open-photo", "homepage-film-open"]) {
     await page.locator(`[data-analytics-id="${control}"]`).click();
     assert.equal((await events(page, "film_open")).at(-1).properties.control, control);
     await page.frameLocator(playerSelector).getByText("Player protocol fixture").waitFor();
