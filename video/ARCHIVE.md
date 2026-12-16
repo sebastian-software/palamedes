@@ -34,8 +34,8 @@ The launch film replaces v7 in the existing homepage Bunny player, configured in
 `site/app/data/film.ts`. Bunny carries its WebP poster and English WebVTT captions;
 the public YouTube upload carries the PNG thumbnail and English SRT captions.
 The source package's `SHA256SUMS` passed verification. The complete package was
-copied to the NAS with Finder; checksum verification on the NAS remains pending
-because macOS denied command-line read access. Both v7 and v6 remain in Bunny as
+copied to the NAS with Finder, and all 42 files passed `shasum -a 256 -c
+SHA256SUMS` on the NAS on December 16, 2026. Both v7 and v6 remain in Bunny as
 rollback copies.
 
 The v7 archive holds everything needed to rebuild the cut without
