@@ -96,7 +96,7 @@ loads from the video host before that. `homepage-film-close` is a plain
 `button_click`.
 
 Video events include `video_id`, `video_version`, and `placement`. The current
-film is `6a66741c-dea6-4742-9319-b203e8ac91aa`, version `launch-v1`, placement
+film is `a3781b23-c1ad-467e-b821-98784e5899b5`, version `launch-v2`, placement
 `homepage-film`; v6 was `df747a2a-efb7-414e-8e67-da6a3be9654f`. Update version
 metadata when replacing the film.
 
