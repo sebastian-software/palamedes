@@ -2,9 +2,9 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-10-16
+**Last updated:** 2026-12-19
 
-A minimal npm launcher preserves per-project native CLI distribution and an explicit direct-binary path.
+A minimal npm launcher preserves per-project native CLI distribution while standard prefix archives and direct platform packages provide Node-free escape hatches.
 
 ## Decision
 
@@ -17,7 +17,17 @@ A minimal npm launcher preserves per-project native CLI distribution and an expl
    the native executable. Environments that know their platform ahead of time —
    CI images, deployment targets — may depend on the platform package directly
    and get a native `pmds` without any Node process.
-3. Nothing is installed, downloaded, copied, or rewritten at install time or at
+3. Standalone Node-free distribution outside npm uses standard prefix release
+   archives (`bin/pmds` + `share/palamedes/locales/<locale>.pmd.json`) attached
+   to GitHub Releases alongside a generated Homebrew formula (`palamedes.rb`
+   for `sebastian-software/homebrew-tap`). `pmds` resolves external UI catalogs
+   from `PALAMEDES_UI_CATALOG_DIR`, then `<exe_dir>/pmds-locales`, then
+   `<exe_dir>/../share/palamedes/locales` after canonicalizing `current_exe()`.
+   `palamedes-cli` stays unpublished on crates.io (`publish = false`):
+   `cargo install` copies only a single binary and cannot install external
+   `share/` catalog files, and silently embedding English is not an acceptable
+   substitute.
+4. Nothing is installed, downloaded, copied, or rewritten at install time or at
    run time.
 
 ## Context
@@ -79,7 +89,16 @@ lists and long-running watch workflows.
   core-node surface, never as the CLI shell.
 - **Global system channels as primary distribution (Homebrew and similar):**
   rejected as primary because per-project version pinning is a requirement.
-  They remain possible later as additional channels.
+  Standalone release archives (`bin/` + `share/palamedes/locales/`) and Homebrew
+  remain secondary Node-free channels for non-JS repositories and local tooling.
+- **`cargo install palamedes-cli`:** rejected. Cargo only installs a single
+  executable into `~/.cargo/bin/` and discards `OUT_DIR` and external data
+  directories, so it cannot ship `pmds` together with its external localized UI
+  catalogs. Embedding a silent English fallback would break localized CLI
+  behavior, and maintaining a separate embedded-catalog build solely for Cargo
+  adds distribution drift without solving per-project pinning. Standalone
+  release archives and Homebrew serve Node-free Rust users without compiling
+  from source.
 
 ## Consequences
 

@@ -27,20 +27,22 @@ pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut locations = Vec::new();
     let mut load = || -> Result<palamedes_i18n::Catalog, Box<dyn std::error::Error>> {
-        let directory =
-            match std::env::var_os("PALAMEDES_UI_CATALOG_DIR").filter(|value| !value.is_empty()) {
-                Some(directory) => std::path::PathBuf::from(directory),
-                None => {
-                    let executable = std::fs::canonicalize(std::env::current_exe()?)?;
-                    executable
-                        .parent()
-                        .ok_or("CLI executable has no parent directory")?
-                        .join("pmds-locales")
+        let directories = catalog_directories()?;
+        let mut last_error: Option<palamedes_i18n::Error> = None;
+        for (index, directory) in directories.iter().enumerate() {
+            let path = directory.join(format!("{locale}.pmd.json"));
+            locations.push(path.clone());
+            match palamedes_i18n::Catalog::load(&path, locale, CATALOG_SCHEMA) {
+                Ok(catalog) => return Ok(catalog),
+                Err(error) if is_missing_catalog(&error) && index + 1 < directories.len() => {
+                    last_error = Some(error);
                 }
-            };
-        let path = directory.join(format!("{locale}.pmd.json"));
-        locations.push(path.clone());
-        Ok(palamedes_i18n::Catalog::load(path, locale, CATALOG_SCHEMA)?)
+                Err(error) => return Err(Box::new(error)),
+            }
+        }
+        Err(Box::new(last_error.expect(
+            "at least one UI catalog directory is always checked",
+        )))
     };
     let catalog = load().map_err(|cause| {
         let searched = if locations.is_empty() {
@@ -49,11 +51,36 @@ pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
             locations.iter().map(|path| format!("  {}", path.display())).collect::<Vec<_>>().join("\n")
         };
         // Catalog loading failed, so bootstrap diagnostics cannot use tr!.
-        format!("could not load the UI language catalog for locale '{locale}'.\nSearched locations:\n{searched}\nCause: {cause}\nReinstall pmds together with its pmds-locales directory, or set PALAMEDES_UI_CATALOG_DIR to the directory containing matching <locale>.pmd.json files.\nFor source checkouts: cargo run does not refresh an older target/<profile>/pmds-locales directory. Rebuild the native platform package, or point PALAMEDES_UI_CATALOG_DIR at the current build-script out_dir/catalogs reported by cargo build -p palamedes-cli --message-format=json.")
+        format!("could not load the UI language catalog for locale '{locale}'.\nSearched locations:\n{searched}\nCause: {cause}\nReinstall pmds together with its pmds-locales or share/palamedes/locales directory, or set PALAMEDES_UI_CATALOG_DIR to the directory containing matching <locale>.pmd.json files.\nFor source checkouts: cargo run does not refresh an older target/<profile>/pmds-locales directory. Rebuild the native platform package, or point PALAMEDES_UI_CATALOG_DIR at the current build-script out_dir/catalogs reported by cargo build -p palamedes-cli --message-format=json.")
     })?;
     let _ = CATALOG.set(catalog);
     let _ = LANGUAGE.set(language);
     Ok(())
+}
+
+fn catalog_directories() -> Result<Vec<std::path::PathBuf>, Box<dyn std::error::Error>> {
+    if let Some(directory) =
+        std::env::var_os("PALAMEDES_UI_CATALOG_DIR").filter(|value| !value.is_empty())
+    {
+        return Ok(vec![std::path::PathBuf::from(directory)]);
+    }
+    let executable = std::fs::canonicalize(std::env::current_exe()?)?;
+    let exe_dir = executable
+        .parent()
+        .ok_or("CLI executable has no parent directory")?;
+    let mut directories = vec![exe_dir.join("pmds-locales")];
+    if let Some(prefix) = exe_dir.parent() {
+        directories.push(prefix.join("share").join("palamedes").join("locales"));
+    }
+    Ok(directories)
+}
+
+fn is_missing_catalog(error: &palamedes_i18n::Error) -> bool {
+    matches!(
+        error,
+        palamedes_i18n::Error::Io { source, .. }
+            if source.kind() == std::io::ErrorKind::NotFound
+    )
 }
 
 fn select_language<'a>(values: impl IntoIterator<Item = Option<&'a str>>) -> Language {
