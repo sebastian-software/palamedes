@@ -896,6 +896,7 @@ describe("workflow contracts", () => {
       "publish-native",
       "publish-js",
       "publish-cargo",
+      "publish-cli-archives",
       "verify-release",
     ]) {
       expect(notifyFailure).toContain(`needs.${jobName}.result`);
@@ -939,6 +940,10 @@ describe("workflow contracts", () => {
       "publish-cargo": [
         "format('publish-cargo-{0}', github.ref)",
         "format('publish-cargo-{0}', github.run_id)",
+      ],
+      "publish-cli-archives": [
+        "format('publish-cli-archives-{0}', github.ref)",
+        "format('publish-cli-archives-{0}', github.run_id)",
       ],
       "publish-js": [
         "format('publish-js-{0}', github.ref)",
@@ -991,6 +996,27 @@ describe("workflow contracts", () => {
       expect(jobs.get(name).needs, name).toContain("publish-native");
     }
     expect(transitiveNeeds(jobs, "publish-native").has("publish-cargo")).toBe(false);
+  });
+
+  it("packages standalone FHS CLI archives and publishes GitHub Release assets with Homebrew formula", async () => {
+    const publish = await readRepositoryFile(".github/workflows/publish.yml");
+    const jobs = workflowJobs(publish);
+    const publishNative = jobs.get("publish-native");
+    const publishArchives = jobs.get("publish-cli-archives");
+
+    expect(publishNative.text).toContain("node ./scripts/package-cli-release-archive.mjs");
+    expect(publishNative.text).toContain(
+      "name: cli-release-archive-${{ matrix.cli_archive_target }}",
+    );
+    expect(publishArchives).toBeDefined();
+    expect(publishArchives.needs).toEqual(["determine-release", "publish-native"]);
+    expect(publishArchives.if).toContain(
+      "github.event_name != 'workflow_dispatch' || !inputs.dry_run",
+    );
+    expect(publishArchives.text).toContain("permissions:\n      contents: write");
+    expect(publishArchives.text).toContain("node ./scripts/generate-homebrew-formula.mjs");
+    expect(publishArchives.text).toContain("gh release upload");
+    expect(jobs.get("verify-release").needs).toContain("publish-cli-archives");
   });
 
   it("filters the umbrella package by directory so the workspace root cannot match", async () => {
