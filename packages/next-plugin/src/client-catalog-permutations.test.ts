@@ -2191,6 +2191,70 @@ globalThis.__RSC_MANIFEST["/server-only/[[...locale]]/page"] = ${JSON.stringify(
     const route = (compiled: string, external = MINIFIED_EXTERNAL) =>
       [entry(), runtime(), compiled, external].join(",");
 
+    it("follows the first children pair through an aliased app-page entrypoint", () => {
+      const modules = route(BUNDLED_CALL).replace(
+        "let j=TREE,m=(0,c.f)",
+        "let create=c.f,j=TREE,m=create",
+      );
+      const child = `["[[...locale]]",[],{layout:[l,"inner"]},[]]`;
+      const slots = `[["children",${child}],["sidebar",["other",[],{},[]]]]`;
+      const withSlots = (routes: string, root = "{}") =>
+        modules.replace("TREE", `["",${routes},${root},[]]`);
+      expect(classify(withSlots(slots), true)).toBe(true);
+      expect(classify(withSlots(slots, '{layout:[l,"root"]}'), false)).toBe(false);
+      for (const invalid of [
+        `[["sidebar",${child}],["children",${child}]]`,
+        `[["children",${child}],["children",${child}]]`,
+        `[["children",${child},extra]]`,
+        `[[slot,${child}]]`,
+        `[...slots]`,
+      ]) {
+        expect(classify(withSlots(invalid), true)).toBeUndefined();
+      }
+    });
+
+    it.each([
+      "let create=c.f;create=other;",
+      "let create=c.f;function rewrite(){create=other}",
+      "let create=c.other;",
+      "let create=c.f||other;",
+      "if(x)var create=c.f;",
+      "let create=c.f;c=other;",
+      "c.f=other;let create=c.f;",
+    ])("rejects an unverified entrypoint alias (%s)", (binding) => {
+      const modules = route(BUNDLED_CALL)
+        .replace("let j=TREE", `${binding}let j=TREE`)
+        .replace("(0,c.f)", "create");
+      expect(classify(modules, true)).toBeUndefined();
+    });
+
+    it("verifies the original import behind a namespace alias", () => {
+      const modules = [
+        entry("var c=a.i(59745),ns=c;let create=ns.f;", "ns"),
+        runtime(),
+        BUNDLED_CALL,
+        MINIFIED_EXTERNAL,
+      ]
+        .join(",")
+        .replace("(0,ns.f)", "create");
+
+      expect(classify(modules, true)).toBe(true);
+      expect(classify(modules, false)).toBe(false);
+      const reassigned = modules.replace(",ns=c;", ";[c]=[other];var ns=c;");
+      expect(classify(reassigned, false)).toBeUndefined();
+    });
+
+    it.each([
+      ["entrypoint", "var c=a.i(59745);", "[c]=[other];"],
+      ["route runtime", "var b=a.i(28966);", "[b]=[other];"],
+    ])("rejects a reassigned direct %s import", (_name, declaration, assignment) => {
+      const tree = `["",[["children",["[[...locale]]",[],{},[]]]],{layout:[l,"root"]},[]]`;
+      const modules = route(BUNDLED_CALL).replace("TREE", tree);
+      expect(classify(modules, false)).toBe(false);
+      const reassigned = modules.replace(declaration, `${declaration}${assignment}`);
+      expect(classify(reassigned, false)).toBeUndefined();
+    });
+
     // vercel/next.js#103093: `module.compiled.js` calls the shared runtime
     // bundle with the bundler instead of re-exporting a per-bundler bundle.
     it.each([

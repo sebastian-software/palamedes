@@ -13,6 +13,7 @@ import {
   unpinnedWorkflowContainerReferences,
 } from "./check-workflow-pins.mjs";
 import { COVERAGE_GATES } from "./coverage-gate.mjs";
+import { renderAuditIssue } from "./render-audit-issue.mjs";
 import { selectScreenshotExamples } from "./example-matrix.mjs";
 import {
   assertEnabledCacheContents,
@@ -1092,7 +1093,28 @@ describe("workflow contracts", () => {
     expect(report.text).toMatch(/permissions:\n {6}contents: read\n {6}issues: write/u);
     expect(report.text).toContain("needs.audit.outputs.npm_audit_outcome == 'failure'");
     expect(report.text).toContain("needs.audit.outputs.cargo_audit_outcome == 'failure'");
+    expect(report.text).toContain("node ./scripts/render-audit-issue.mjs > issue-body.md");
     expect(report.text).toContain("scripts/open-or-refresh-issue.mjs");
+  });
+
+  it("keeps the audit report inline up to GitHub's issue limit and links to the full artifact beyond it", () => {
+    const env = {
+      RUN_URL: "https://github.com/example/project/actions/runs/42",
+      NPM_OUTCOME: "failure",
+      CARGO_OUTCOME: "success",
+    };
+    const report = "a".repeat(65_536 - renderAuditIssue("", env).length);
+    const body = renderAuditIssue(report, env);
+    expect(body).toHaveLength(65_536);
+    expect(body).toContain(report);
+    expect(body).toContain(env.RUN_URL);
+
+    const summary = renderAuditIssue(`${report}a`, env);
+    expect(summary.length).toBeLessThanOrEqual(65_536);
+    expect(summary).toContain("npm audit ended in failure");
+    expect(summary).toContain("Rust audit ended in success");
+    expect(summary).toContain("`dependency-audit` artifact");
+    expect(summary).toContain(env.RUN_URL);
   });
 
   it("runs independent asset and permutation canary contracts with browser coverage and isolated issue reporting", async () => {

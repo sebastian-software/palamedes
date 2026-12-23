@@ -576,6 +576,24 @@ function parseTopLevelObjectProperties(expr: string): Map<string, string> | unde
   return properties;
 }
 
+function parseParallelRoutes(expr: string): Map<string, string> | undefined {
+  if (!expr.startsWith("[")) return parseTopLevelObjectProperties(expr);
+
+  // Next 16.6 emits ordered [slot, tree] pairs. getChildrenParallelRoute
+  // only reads the first pair, and slot names must be unique.
+  const entries = splitTopLevelArrayElements(expr, 0);
+  if (!entries) return;
+  const routes = new Map<string, string>();
+  for (const entry of entries) {
+    const pair = splitTopLevelArrayElements(entry, 0);
+    if (pair?.length !== 2) return;
+    const slot = parseJsStringLiteral(pair[0]!);
+    if (slot === undefined || routes.has(slot) || (slot === "children" && routes.size > 0)) return;
+    routes.set(slot, pair[1]!);
+  }
+  return routes;
+}
+
 function walkCompiledLoaderTree(
   source: string,
   arrayStart: number,
@@ -585,7 +603,7 @@ function walkCompiledLoaderTree(
   if (!elements || elements.length < 3) return;
   const segment = parseJsStringLiteral(elements[0]!);
   if (segment === undefined) return;
-  const parallelRoutes = parseTopLevelObjectProperties(elements[1]!);
+  const parallelRoutes = parseParallelRoutes(elements[1]!);
   const modules = parseTopLevelObjectProperties(elements[2]!);
   if (!parallelRoutes || !modules) return;
 
@@ -2093,7 +2111,7 @@ function resolveUniqueTopLevelImportSource(
   scopeSource: string,
   ns: string,
   moduleParam: string | undefined,
-  followAlias = true,
+  beforeAlias?: number,
 ): string | undefined {
   type ImportScopeFrame = {
     isFunction: boolean;
@@ -2115,6 +2133,7 @@ function resolveUniqueTopLevelImportSource(
   ];
   const isShadowed = () => frames.slice(1).some((frame) => frame.shadowed);
   let resolvedSource: string | undefined;
+  let bindingOffset = -1;
   let prevTokenKind: "decl" | "comma" | "dot" | "other" = "other";
   let prevWord = "";
   let prevNonWsChar = "";
@@ -2315,7 +2334,11 @@ function resolveUniqueTopLevelImportSource(
               scopeSource.slice(afterImport),
             );
           if (starMatch?.[1] === ns) {
-            if (resolvedSource !== undefined) return;
+            if (
+              resolvedSource !== undefined ||
+              (beforeAlias !== undefined && wordStart >= beforeAlias)
+            )
+              return;
             const spec = parseJsStringLiteral(starMatch[2]!);
             if (!spec) return;
             resolvedSource = spec;
@@ -2334,7 +2357,14 @@ function resolveUniqueTopLevelImportSource(
           if (frames.length === 1) {
             if (prevWord === "function" || prevWord === "class") return;
             if (isDeclarator) {
-              if (resolvedSource !== undefined || top.conditionalStmt) return;
+              if (
+                resolvedSource !== undefined ||
+                top.conditionalStmt ||
+                (beforeAlias !== undefined && wordStart >= beforeAlias)
+              ) {
+                return;
+              }
+              bindingOffset = wordStart;
               if (
                 scopeSource[afterWord] !== "=" ||
                 scopeSource[afterWord + 1] === "=" ||
@@ -2366,15 +2396,16 @@ function resolveUniqueTopLevelImportSource(
                 // Scope-hoisted module fragments share one import through an alias:
                 // `var ns = a.i(1); var ns__1 = ns;`. The import has to precede the
                 // alias, and neither binding may be written anywhere in the module.
-                if (!followAlias) return;
+                if (beforeAlias !== undefined) return;
                 const aliased = /^[A-Za-z_$][\w$]*/u.exec(scopeSource.slice(rhsStart))?.[0];
                 if (!aliased || !endsInitializerAt(scopeSource, rhsStart + aliased.length)) return;
-                const [before, anywhere] = [scopeSource.slice(0, wordStart), scopeSource].map(
-                  (source) =>
-                    resolveUniqueTopLevelImportSource(source, aliased, moduleParam, false),
+                resolvedSource = resolveUniqueTopLevelImportSource(
+                  scopeSource,
+                  aliased,
+                  moduleParam,
+                  bindingOffset,
                 );
-                if (before === undefined || before !== anywhere) return;
-                resolvedSource = before;
+                if (resolvedSource === undefined) return;
                 index = rhsStart + aliased.length;
               }
             } else {
@@ -2437,6 +2468,11 @@ function resolveUniqueTopLevelImportSource(
     regexAllowed = "=,:;!?&|^~+-*/%<>".includes(ch ?? "");
   }
 
+  // The token scan can miss writes such as destructuring assignments. Verify
+  // every resolved binding, including direct imports and namespace aliases.
+  if (resolvedSource !== undefined && hasWriteToIdentifier(scopeSource, ns, bindingOffset)) {
+    return;
+  }
   return resolvedSource;
 }
 
@@ -4423,13 +4459,59 @@ function parseCalleeMemberAccess(calleeText: string): { ns: string; prop: string
   return;
 }
 
+// Turbopack can bind the imported entrypoint before calling it:
+// `var ns = a.i(id); let create = ns.f, page = create({...})`.
+function resolveEntrypointAlias(
+  scopeSource: string,
+  name: string,
+  callOffset: number,
+): { ns: string; prop: string } | undefined {
+  if (!/^[A-Za-z_$][\w$]*$/u.test(name)) return;
+  const program = parseJsProgram(scopeSource);
+  if (!Array.isArray(program?.body)) return;
+
+  // Require both bindings in declaration order before the call. The caller
+  // verifies the namespace import and the actual runtime export as usual.
+  const bindings = new Map<string, number>();
+  for (const stmt of program.body as JsAstNode[]) {
+    if (stmt.type !== "VariableDeclaration" || !Array.isArray(stmt.declarations)) continue;
+    for (const decl of stmt.declarations as JsAstNode[]) {
+      if (decl.end > callOffset) return;
+      if (!isAstNode(decl.id) || decl.id.type !== "Identifier" || typeof decl.id.name !== "string")
+        continue;
+      if (decl.id.name !== name) {
+        bindings.set(decl.id.name, decl.id.start);
+        continue;
+      }
+      if (!isAstNode(decl.init) || decl.init.type !== "MemberExpression") return;
+      const member = parseCalleeMemberAccess(scopeSource.slice(decl.init.start, decl.init.end));
+      if (!member) return;
+      const nsOffset = bindings.get(member.ns);
+      if (
+        nsOffset === undefined ||
+        hasWriteToIdentifier(scopeSource, member.ns, nsOffset) ||
+        hasWriteToIdentifier(scopeSource, name, decl.id.start)
+      ) {
+        return;
+      }
+      return member;
+    }
+  }
+  return;
+}
+
 function verifyCalleeIsNextEntrypoint(
   scopeSource: string,
   calleeText: string,
+  callOffset: number,
   moduleParam: string | undefined,
   resolveTurbopackModule: TurbopackModuleResolver,
 ): boolean {
-  const member = parseCalleeMemberAccess(calleeText);
+  const member =
+    parseCalleeMemberAccess(calleeText) ??
+    (moduleParam === undefined
+      ? undefined
+      : resolveEntrypointAlias(scopeSource, calleeText, callOffset));
   if (member) {
     const importSource = resolveUniqueTopLevelImportSource(scopeSource, member.ns, moduleParam);
     if (!importSource) return false;
@@ -5908,6 +5990,7 @@ function findTreeExpressionsInSource(
                 verifyCalleeIsNextEntrypoint(
                   scopeSource,
                   callBinding.calleeText,
+                  callBinding.varStart,
                   moduleCtx.moduleParam,
                   resolveTurbopackModule,
                 ) &&
