@@ -147,25 +147,19 @@ jobs:
           name: dependency-audit
           path: audit-report
 
+      - name: Prepare the tracking issue body
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NPM_OUTCOME: ${{ needs.audit.outputs.npm_audit_outcome }}
+          CARGO_OUTCOME: ${{ needs.audit.outputs.cargo_audit_outcome }}
+        run: node ./scripts/render-audit-issue.mjs > issue-body.md
+
       - name: Open or refresh the tracking issue
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: "chore(deps): dependency audit findings"
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          {
-            echo "The scheduled dependency audit reported findings."
-            echo
-            echo "Triage each entry against the curated \`overrides\` block in"
-            echo "\`pnpm-workspace.yaml\` or the standalone demo lockfiles under \`examples/\`,"
-            echo "and pin the patched version where the parent dependency line permits it."
-            echo
-            cat audit-report/audit-report.md
-            echo
-            echo "Run: $RUN_URL"
-          } > issue-body.md
-
           node ./scripts/open-or-refresh-issue.mjs \
             --title "$TITLE" \
             --body-file issue-body.md \

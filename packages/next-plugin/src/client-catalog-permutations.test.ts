@@ -2191,6 +2191,43 @@ globalThis.__RSC_MANIFEST["/server-only/[[...locale]]/page"] = ${JSON.stringify(
     const route = (compiled: string, external = MINIFIED_EXTERNAL) =>
       [entry(), runtime(), compiled, external].join(",");
 
+    it("follows the first children pair through an aliased app-page entrypoint", () => {
+      const modules = route(BUNDLED_CALL).replace(
+        "let j=TREE,m=(0,c.f)",
+        "let create=c.f,j=TREE,m=create",
+      );
+      const child = `["[[...locale]]",[],{layout:[l,"inner"]},[]]`;
+      const slots = `[["children",${child}],["sidebar",["other",[],{},[]]]]`;
+      const withSlots = (routes: string, root = "{}") =>
+        modules.replace("TREE", `["",${routes},${root},[]]`);
+      expect(classify(withSlots(slots), true)).toBe(true);
+      expect(classify(withSlots(slots, '{layout:[l,"root"]}'), false)).toBe(false);
+      for (const invalid of [
+        `[["sidebar",${child}],["children",${child}]]`,
+        `[["children",${child}],["children",${child}]]`,
+        `[["children",${child},extra]]`,
+        `[[slot,${child}]]`,
+        `[...slots]`,
+      ]) {
+        expect(classify(withSlots(invalid), true)).toBeUndefined();
+      }
+    });
+
+    it.each([
+      "let create=c.f;create=other;",
+      "let create=c.f;function rewrite(){create=other}",
+      "let create=c.other;",
+      "let create=c.f||other;",
+      "if(x)var create=c.f;",
+      "let create=c.f;c=other;",
+      "c.f=other;let create=c.f;",
+    ])("rejects an unverified entrypoint alias (%s)", (binding) => {
+      const modules = route(BUNDLED_CALL)
+        .replace("let j=TREE", `${binding}let j=TREE`)
+        .replace("(0,c.f)", "create");
+      expect(classify(modules, true)).toBeUndefined();
+    });
+
     // vercel/next.js#103093: `module.compiled.js` calls the shared runtime
     // bundle with the bundler instead of re-exporting a per-bundler bundle.
     it.each([
