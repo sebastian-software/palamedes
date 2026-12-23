@@ -117,6 +117,13 @@ history and use the migration guide for 2.0 behavior.
   bounded lazy parser and existing fallback behavior. Native and TypeScript
   entry points share one Ferrocat-backed code generator.
 
+## [2.6.1](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.6.0...palamedes-v2.6.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** restore Next.js canary compatibility and bound audit issue bodies ([#1621](https://github.com/sebastian-software/palamedes/issues/1621)) ([3031f40](https://github.com/sebastian-software/palamedes/commit/3031f40b3b42a0f60a87ad13013ee8f6fb8398c5))
+
 ## [2.6.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.5.0...palamedes-v2.6.0) (2026-12-16)
 
 
