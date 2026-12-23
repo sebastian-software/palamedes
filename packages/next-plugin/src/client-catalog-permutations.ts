@@ -2111,7 +2111,7 @@ function resolveUniqueTopLevelImportSource(
   scopeSource: string,
   ns: string,
   moduleParam: string | undefined,
-  followAlias = true,
+  beforeAlias?: number,
 ): string | undefined {
   type ImportScopeFrame = {
     isFunction: boolean;
@@ -2133,6 +2133,7 @@ function resolveUniqueTopLevelImportSource(
   ];
   const isShadowed = () => frames.slice(1).some((frame) => frame.shadowed);
   let resolvedSource: string | undefined;
+  let bindingOffset = -1;
   let prevTokenKind: "decl" | "comma" | "dot" | "other" = "other";
   let prevWord = "";
   let prevNonWsChar = "";
@@ -2333,7 +2334,11 @@ function resolveUniqueTopLevelImportSource(
               scopeSource.slice(afterImport),
             );
           if (starMatch?.[1] === ns) {
-            if (resolvedSource !== undefined) return;
+            if (
+              resolvedSource !== undefined ||
+              (beforeAlias !== undefined && wordStart >= beforeAlias)
+            )
+              return;
             const spec = parseJsStringLiteral(starMatch[2]!);
             if (!spec) return;
             resolvedSource = spec;
@@ -2352,7 +2357,14 @@ function resolveUniqueTopLevelImportSource(
           if (frames.length === 1) {
             if (prevWord === "function" || prevWord === "class") return;
             if (isDeclarator) {
-              if (resolvedSource !== undefined || top.conditionalStmt) return;
+              if (
+                resolvedSource !== undefined ||
+                top.conditionalStmt ||
+                (beforeAlias !== undefined && wordStart >= beforeAlias)
+              ) {
+                return;
+              }
+              bindingOffset = wordStart;
               if (
                 scopeSource[afterWord] !== "=" ||
                 scopeSource[afterWord + 1] === "=" ||
@@ -2384,15 +2396,17 @@ function resolveUniqueTopLevelImportSource(
                 // Scope-hoisted module fragments share one import through an alias:
                 // `var ns = a.i(1); var ns__1 = ns;`. The import has to precede the
                 // alias, and neither binding may be written anywhere in the module.
-                if (!followAlias) return;
+                if (beforeAlias !== undefined) return;
                 const aliased = /^[A-Za-z_$][\w$]*/u.exec(scopeSource.slice(rhsStart))?.[0];
                 if (!aliased || !endsInitializerAt(scopeSource, rhsStart + aliased.length)) return;
-                const [before, anywhere] = [scopeSource.slice(0, wordStart), scopeSource].map(
-                  (source) =>
-                    resolveUniqueTopLevelImportSource(source, aliased, moduleParam, false),
+                if (hasWriteToIdentifier(scopeSource, ns, bindingOffset)) return;
+                resolvedSource = resolveUniqueTopLevelImportSource(
+                  scopeSource,
+                  aliased,
+                  moduleParam,
+                  bindingOffset,
                 );
-                if (before === undefined || before !== anywhere) return;
-                resolvedSource = before;
+                if (resolvedSource === undefined) return;
                 index = rhsStart + aliased.length;
               }
             } else {
@@ -2455,6 +2469,15 @@ function resolveUniqueTopLevelImportSource(
     regexAllowed = "=,:;!?&|^~+-*/%<>".includes(ch ?? "");
   }
 
+  // Inspect the entire factory for writes to the original import. The token
+  // scan can miss destructuring assignments where the operator follows a pattern.
+  if (
+    resolvedSource !== undefined &&
+    beforeAlias !== undefined &&
+    hasWriteToIdentifier(scopeSource, ns, bindingOffset)
+  ) {
+    return;
+  }
   return resolvedSource;
 }
 

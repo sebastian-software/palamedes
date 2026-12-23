@@ -2228,6 +2228,22 @@ globalThis.__RSC_MANIFEST["/server-only/[[...locale]]/page"] = ${JSON.stringify(
       expect(classify(modules, true)).toBeUndefined();
     });
 
+    it("verifies the original import behind a namespace alias", () => {
+      const modules = [
+        entry("var c=a.i(59745),ns=c;let create=ns.f;", "ns"),
+        runtime(),
+        BUNDLED_CALL,
+        MINIFIED_EXTERNAL,
+      ]
+        .join(",")
+        .replace("(0,ns.f)", "create");
+
+      expect(classify(modules, true)).toBe(true);
+      expect(classify(modules, false)).toBe(false);
+      const reassigned = modules.replace(",ns=c;", ";[c]=[other];var ns=c;");
+      expect(classify(reassigned, false)).toBeUndefined();
+    });
+
     // vercel/next.js#103093: `module.compiled.js` calls the shared runtime
     // bundle with the bundler instead of re-exporting a per-bundler bundle.
     it.each([
