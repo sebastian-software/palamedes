@@ -2244,6 +2244,17 @@ globalThis.__RSC_MANIFEST["/server-only/[[...locale]]/page"] = ${JSON.stringify(
       expect(classify(reassigned, false)).toBeUndefined();
     });
 
+    it.each([
+      ["entrypoint", "var c=a.i(59745);", "[c]=[other];"],
+      ["route runtime", "var b=a.i(28966);", "[b]=[other];"],
+    ])("rejects a reassigned direct %s import", (_name, declaration, assignment) => {
+      const tree = `["",[["children",["[[...locale]]",[],{},[]]]],{layout:[l,"root"]},[]]`;
+      const modules = route(BUNDLED_CALL).replace("TREE", tree);
+      expect(classify(modules, false)).toBe(false);
+      const reassigned = modules.replace(declaration, `${declaration}${assignment}`);
+      expect(classify(reassigned, false)).toBeUndefined();
+    });
+
     // vercel/next.js#103093: `module.compiled.js` calls the shared runtime
     // bundle with the bundler instead of re-exporting a per-bundler bundle.
     it.each([

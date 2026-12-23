@@ -2399,7 +2399,6 @@ function resolveUniqueTopLevelImportSource(
                 if (beforeAlias !== undefined) return;
                 const aliased = /^[A-Za-z_$][\w$]*/u.exec(scopeSource.slice(rhsStart))?.[0];
                 if (!aliased || !endsInitializerAt(scopeSource, rhsStart + aliased.length)) return;
-                if (hasWriteToIdentifier(scopeSource, ns, bindingOffset)) return;
                 resolvedSource = resolveUniqueTopLevelImportSource(
                   scopeSource,
                   aliased,
@@ -2469,13 +2468,9 @@ function resolveUniqueTopLevelImportSource(
     regexAllowed = "=,:;!?&|^~+-*/%<>".includes(ch ?? "");
   }
 
-  // Inspect the entire factory for writes to the original import. The token
-  // scan can miss destructuring assignments where the operator follows a pattern.
-  if (
-    resolvedSource !== undefined &&
-    beforeAlias !== undefined &&
-    hasWriteToIdentifier(scopeSource, ns, bindingOffset)
-  ) {
+  // The token scan can miss writes such as destructuring assignments. Verify
+  // every resolved binding, including direct imports and namespace aliases.
+  if (resolvedSource !== undefined && hasWriteToIdentifier(scopeSource, ns, bindingOffset)) {
     return;
   }
   return resolvedSource;
