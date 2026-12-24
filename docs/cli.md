@@ -40,21 +40,40 @@ the translated CLI presentation; their structured messages are not rewritten.
 
 Translations live in `crates/palamedes-cli/locales/*.po`. Cargo uses
 `palamedes-build`, Ferrocat's catalog compiler, and Palamedes's shared message
-lowering to produce
-`<locale>.pmd.json` files. Platform packages install them in `bin/pmds-locales/`
-beside the executable. Only the selected locale is loaded, including English;
-no translation catalog or source-text rendering fallback is embedded.
-Set `PALAMEDES_UI_CATALOG_DIR` to override the directory. Discovery does not
-depend on the project configuration or current working directory.
+lowering to produce `<locale>.pmd.json` files. Only the selected locale is
+loaded, including English; no translation catalog or source-text rendering
+fallback is embedded.
+
+`pmds` looks for `<locale>.pmd.json` in this order (without depending on project
+configuration or the current working directory):
+
+1. `PALAMEDES_UI_CATALOG_DIR` when set and nonempty (no fallback to installed
+   directories).
+2. `<exe_dir>/pmds-locales/` beside the canonicalized executable (the layout
+   shipped by the npm platform packages).
+3. `<exe_dir>/../share/palamedes/locales/` relative to the canonicalized
+   executable (the standard Unix/FHS prefix layout used by standalone GitHub
+   Release archives and Homebrew, including symlinked binaries such as
+   `/opt/homebrew/bin/pmds`).
 
 A missing, corrupt, wrong-locale, or incompatible catalog fails before command
-execution with exit code 1. A fixed English bootstrap diagnostic names the UI
+execution with exit code 1. A corrupt or incompatible adjacent catalog in
+`pmds-locales/` fails immediately instead of silently falling back to
+`share/palamedes/locales/`. A fixed English bootstrap diagnostic names the UI
 locale, every attempted file location, the cause, and a repair: reinstall the
-executable with matching `pmds-locales/` assets, or set
-`PALAMEDES_UI_CATALOG_DIR` to their directory. Decode and validation errors retain
-the file path; format-version, locale, and contract-fingerprint mismatches are
-reported separately. It does not load another language or substitute source text. Copying the native executable
-also requires copying `pmds-locales/`. No Node runtime is required.
+executable with matching `pmds-locales/` or `share/palamedes/locales/` assets,
+or set `PALAMEDES_UI_CATALOG_DIR` to their directory. Decode and validation
+errors retain the file path; format-version, locale, and contract-fingerprint
+mismatches are reported separately. It does not load another language or
+substitute source text. Copying the native executable also requires copying its
+matching catalog directory. No Node runtime is required.
+
+Standalone Node-free archives (`palamedes-<target>.tar.gz` / `.zip`, containing
+`bin/pmds` and `share/palamedes/locales/*.pmd.json`) and a matching Homebrew
+formula (`palamedes.rb`) are published as GitHub Release assets alongside npm
+releases. `cargo install palamedes-cli` is intentionally not supported because
+Cargo cannot install external `share/` catalogs alongside binaries (see
+[ADR-014](../adr/014-npm-launcher-is-a-packaging-bridge.md)).
 
 The CLI opts into `.fail_on_missing(true)`, so its missing or fuzzy translations
 fail the build. The general Rust SDK defaults to build-time fallback resolution
