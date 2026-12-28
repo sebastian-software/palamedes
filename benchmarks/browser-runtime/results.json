@@ -1,13 +1,13 @@
 {
   "schemaVersion": 3,
-  "measuredAt": "2026-12-16T10:00:20.708Z",
-  "sourceCommit": "21602ab8d4c18d8726fe5a625fdab050665ea4ab",
-  "worktreeDirty": true,
-  "sourceSha256": "935a0d45e1547d2effe231e9e0af2e14dc8f47084957c76979e33f2d698dff42",
+  "measuredAt": "2026-12-28T22:15:33.789Z",
+  "sourceCommit": "7bb21f34eba6187565eee4ba872891b50e98117b",
+  "worktreeDirty": false,
+  "sourceSha256": "d02e859373a1d16f935b13476ba0d2c61ab987ef9c366963abcf4b26b1503b2a",
   "environment": {
     "node": "v24.24.0",
-    "vite": "8.2.4",
-    "rolldown": "1.2.14",
+    "vite": "8.2.6",
+    "rolldown": "1.2.19",
     "browser": "151.0.7922.34",
     "platform": "darwin",
     "arch": "arm64"
@@ -25,11 +25,11 @@
     {
       "id": "core",
       "bytes": {
-        "raw": 15078,
-        "gzip": 5067,
-        "brotli": 4480
+        "raw": 14978,
+        "gzip": 5049,
+        "brotli": 4462
       },
-      "sha256": "8b8c0eaf11b2f392302b07d121939b6116fc9002549a3343805629fe3edffaeb",
+      "sha256": "6d4709c6b2c29ae066b45917e9ab3c817986a5f0fc26ff20c03ca6989d499887",
       "exports": [
         "DEFAULT_LOCALE",
         "MissingCompiledMessageError",
@@ -85,11 +85,11 @@
     {
       "id": "react",
       "bytes": {
-        "raw": 17366,
-        "gzip": 5835,
-        "brotli": 5174
+        "raw": 17206,
+        "gzip": 5818,
+        "brotli": 5158
       },
-      "sha256": "67080b92ff5654beac5d8ad67348e0a2a7e13d447b6276646fb11a88d91e79f9",
+      "sha256": "d96238d7a64c8c14077bb594e61b06c6997da5f0ce4919a7f801a64e74f0f1b3",
       "exports": [
         "DEFAULT_LOCALE",
         "Fragment",
@@ -160,11 +160,11 @@
     {
       "id": "solid",
       "bytes": {
-        "raw": 16778,
-        "gzip": 5572,
-        "brotli": 4944
+        "raw": 16618,
+        "gzip": 5557,
+        "brotli": 4922
       },
-      "sha256": "2d6639a139329343e19ec99e3c948b0cd7285de460730cc2559c529ff0ac0e62",
+      "sha256": "93ed5f198f042f655b388e8146fecbe33feb2d7947030998098fe644498568bf",
       "exports": [
         "DEFAULT_LOCALE",
         "MissingCompiledMessageError",
@@ -234,11 +234,11 @@
     {
       "id": "remix",
       "bytes": {
-        "raw": 17103,
-        "gzip": 5684,
-        "brotli": 5050
+        "raw": 16983,
+        "gzip": 5666,
+        "brotli": 5035
       },
-      "sha256": "7d0eb503c4d49333e2a61e62d4202c3bc81d278cca559ab6d9c6c7ebc61376fa",
+      "sha256": "2a330b9acb670dbc5b993acd17fe2823f18c9989311f683e48fea89023719626",
       "exports": [
         "DEFAULT_LOCALE",
         "Fragment",
@@ -302,11 +302,11 @@
     {
       "id": "core",
       "bytes": {
-        "raw": 11312,
-        "gzip": 3968,
-        "brotli": 3523
+        "raw": 11232,
+        "gzip": 3953,
+        "brotli": 3507
       },
-      "sha256": "a871ababcbab297ceeeca66ac7665005c577a3b33000cb60a0b609b8baed5841",
+      "sha256": "b193091a5128a5e1648e19030213c4fe03bc700c6a0e97a43eb50723bb99b096",
       "exports": ["createI18n", "defineCompiledCatalog", "getI18n", "initializeClientI18n"],
       "imports": [],
       "retainedIntl": ["NumberFormat", "DateTimeFormat", "PluralRules"],
@@ -340,11 +340,11 @@
     {
       "id": "react",
       "bytes": {
-        "raw": 13283,
-        "gzip": 4621,
-        "brotli": 4093
+        "raw": 13163,
+        "gzip": 4603,
+        "brotli": 4083
       },
-      "sha256": "aeb71c1cbb0a017e5c93791a68eb4c67861a7218dbc5cd9cacbe2f67c0519333",
+      "sha256": "2bd77ac40717a5387739b88e4f14a9eedee9b21f1ae61ab6faf4923a537d2e93",
       "exports": [
         "Trans",
         "createI18n",
@@ -392,11 +392,11 @@
     {
       "id": "solid",
       "bytes": {
-        "raw": 12727,
-        "gzip": 4367,
-        "brotli": 3870
+        "raw": 12607,
+        "gzip": 4353,
+        "brotli": 3854
       },
-      "sha256": "8996c4c64df913d5587610334c8085f1d3ad060881d8b90f19e5ac521d2d9195",
+      "sha256": "862b82de7b0cb6170961c48ce087217685d9bb83c2f09438348cba03bf72286c",
       "exports": [
         "Trans",
         "createI18n",
@@ -444,11 +444,11 @@
     {
       "id": "remix",
       "bytes": {
-        "raw": 13305,
-        "gzip": 4598,
-        "brotli": 4071
+        "raw": 13205,
+        "gzip": 4580,
+        "brotli": 4057
       },
-      "sha256": "74dad6d89ca848996f478adb61848d44697b496e498cda19f26f5ce8fbba8a6b",
+      "sha256": "247b4b0ade91afedd5ce2e79d5c1a30cc87a10b1b001ce4211d5e361069c2ac4",
       "exports": [
         "Trans",
         "createI18n",
@@ -494,11 +494,11 @@
     "catalogOnly": {
       "id": "catalog-only",
       "bytes": {
-        "raw": 803,
-        "gzip": 461,
-        "brotli": 403
+        "raw": 790,
+        "gzip": 452,
+        "brotli": 396
       },
-      "sha256": "bfbc52ff60535ab44fdede176147831b843e6c6687294b46e1e414e94feb558c",
+      "sha256": "7db032ad86bf7a3f5da4e83b7786ab60b1fb853062b5f3d7540eaa02526ce930",
       "exports": ["defineCompiledCatalog"],
       "imports": [],
       "retainedIntl": [],
@@ -519,11 +519,11 @@
     "locale": "en",
     "messages": 38,
     "bytes": {
-      "raw": 2296,
-      "gzip": 1222,
-      "brotli": 1062
+      "raw": 2276,
+      "gzip": 1209,
+      "brotli": 1052
     },
-    "sha256": "68022d84f32b11e70d388792dbf10a71c7c2cc48daa16bc61e450c5a6dc20795",
+    "sha256": "f6ba28a2bbd8b8a69e24da8ccfd1fc5be826f7b1160e31c6383f6b9407b87b01",
     "scope": "Complete booking demo source-locale catalog; compiled core is external and counted in runtime profiles. Not a per-message estimate or a route payload."
   }
 }
