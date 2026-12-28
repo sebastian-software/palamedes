@@ -144,6 +144,23 @@ const SERVER_GRAPH_PACKAGES = [
   "@palamedes/react-router",
   "@palamedes/waku",
 ];
+// Pure-ESM client runtime packages whose imports are synthesized by macro
+// lowering and generated virtual catalog sidecars (for example
+// `@palamedes/core/compiled`, `@palamedes/runtime/internal`,
+// `@palamedes/react/compiled`, and `@palamedes/solid/compiled`). Vite's initial
+// dependency scanner only inspects raw source files before transforms run, so
+// pre-bundling these packages discovers them lazily during the first page load
+// and triggers full-page reloads. Excluding the package roots lets Vite serve
+// their small prebuilt ESM modules directly on the first request without reload
+// churn and preserves one shared runtime module instance.
+const CLIENT_RUNTIME_PACKAGES = [
+  "@palamedes/core",
+  "@palamedes/runtime",
+  "@palamedes/react",
+  "@palamedes/remix",
+  "@palamedes/solid",
+];
+const CLIENT_OPTIMIZE_DEPS_EXCLUDE = [...PALAMEDES_MACRO_PACKAGES, ...CLIENT_RUNTIME_PACKAGES];
 
 type EnvironmentAwarePluginContext = {
   environment?: {
@@ -1383,26 +1400,38 @@ export function palamedes(options: PalamedesPluginOptions = {}): Plugin[] {
         ];
       }
 
-      // Exclude macro packages from optimization
+      // Exclude macro packages and synthesized pure-ESM runtime packages from
+      // Vite's dependency pre-bundler.
       // https://github.com/lingui/js-lingui/issues/1464
       if (!viteConfig.optimizeDeps) {
         viteConfig.optimizeDeps = {};
       }
       viteConfig.optimizeDeps.exclude = viteConfig.optimizeDeps.exclude || [];
 
-      for (const macroId of PALAMEDES_MACRO_PACKAGES) {
-        viteConfig.optimizeDeps.exclude.push(macroId);
+      for (const packageId of CLIENT_OPTIMIZE_DEPS_EXCLUDE) {
+        if (!viteConfig.optimizeDeps.exclude.includes(packageId)) {
+          viteConfig.optimizeDeps.exclude.push(packageId);
+        }
       }
     },
 
     // React Server Component frameworks (Waku, @vitejs/plugin-rsc) run server
     // code in environments such as `rsc`. Those environments do not inherit
     // `ssr.noExternal`, so add the same packages to every server consumer.
-    // Vite runs this after mapping `ssr.noExternal` onto the `ssr` environment,
-    // which therefore already contains the entries.
+    // Client environments beyond `client` receive the same `optimizeDeps.exclude`
+    // list. Vite runs this after mapping top-level `ssr.noExternal` and
+    // `optimizeDeps` onto `ssr` and `client`, which therefore already contain
+    // those entries.
     configEnvironment(name, environmentConfig) {
       const consumer = environmentConfig.consumer ?? (name === "client" ? "client" : "server");
-      if (consumer !== "server") return;
+      if (consumer === "client") {
+        const existingExclude = environmentConfig.optimizeDeps?.exclude ?? [];
+        const missingExclude = CLIENT_OPTIMIZE_DEPS_EXCLUDE.filter(
+          (packageName) => !existingExclude.includes(packageName),
+        );
+        if (missingExclude.length === 0) return;
+        return { optimizeDeps: { exclude: missingExclude } };
+      }
       const noExternal = environmentConfig.resolve?.noExternal;
       if (noExternal === true) return;
       const existing =

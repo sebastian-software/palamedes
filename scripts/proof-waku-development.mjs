@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
-import { ensurePortFree, startCommand, stopCommand } from "./example-process.mjs";
+import { ensurePortFree, stopCommand } from "./example-process.mjs";
 import { createPackedWakuConsumer } from "./proof-waku-packed-consumer.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -176,18 +176,30 @@ async function verifyInstalledRuntime(browser) {
 await ensurePortFree(4198);
 // Invoke the installed CLI directly so pnpm's pre-exec dependency repair cannot
 // replace the just-verified archive installation before the runtime proof.
+const serverOutput = [];
 const server = packed
   ? spawn(process.execPath, [`${cwd}/node_modules/waku/cli.js`, "dev", "--port", "4198"], {
       cwd,
       detached: process.platform !== "win32",
       env: { ...process.env, NODE_ENV: "development", PORT: "4198" },
-      stdio: "inherit",
+      stdio: ["ignore", "pipe", "pipe"],
     })
-  : startCommand({
-      args: ["exec", "waku", "dev", "--port", "4198"],
+  : spawn("pnpm", ["exec", "waku", "dev", "--port", "4198"], {
       cwd,
-      env: { NODE_ENV: "development", PORT: "4198" },
+      detached: process.platform !== "win32",
+      env: { ...process.env, NODE_ENV: "development", PORT: "4198" },
+      stdio: ["ignore", "pipe", "pipe"],
     });
+server.stdout?.on("data", (chunk) => {
+  const text = chunk.toString("utf8");
+  serverOutput.push(text);
+  process.stdout.write(text);
+});
+server.stderr?.on("data", (chunk) => {
+  const text = chunk.toString("utf8");
+  serverOutput.push(text);
+  process.stderr.write(text);
+});
 let browser;
 try {
   await waitForServer(server);
@@ -242,6 +254,17 @@ try {
       }
     }
   }
+  const combinedServerOutput = serverOutput.join("");
+  assert.doesNotMatch(
+    combinedServerOutput,
+    /found Waku's inline bootstrap script/u,
+    "Waku development server logged a bootstrap gating drift warning",
+  );
+  assert.doesNotMatch(
+    combinedServerOutput,
+    /optimized dependencies changed\. reloading/u,
+    "Waku development server triggered a late Vite optimizeDeps reload",
+  );
 } finally {
   writeFileSync(catalogPath, original);
   await browser?.close();

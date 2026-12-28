@@ -132,6 +132,46 @@ describe("Waku catalog document delivery", () => {
     expect(message).toContain("please report");
   });
 
+  it("gates Waku 1.0.0-rc.4 development virtual entry bootstrap without warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const devBootstrap = `<script id="_R_">globalThis.__WAKU_HYDRATE__ = true;
+globalThis.__WAKU_INITIAL_RSC__ = (() => {const e = {};return e;})();import("/@id/__x00__virtual:vite-rsc/entry-browser");
+globalThis.__WAKU_ROUTER_PREFETCH__ = (path, callback) => {};
+</script>`;
+    const response = await driftHarness(devBootstrap, true);
+    const output = await response.text();
+    expect(output).toContain(
+      '(globalThis[Symbol.for("palamedes.document-catalogs-ready-promise")] ? globalThis[Symbol.for("palamedes.document-catalogs-ready-promise")].then(() => import("/@id/__x00__virtual:vite-rsc/entry-browser")) : import("/@id/__x00__virtual:vite-rsc/entry-browser"))',
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "/app/@id/__x00__virtual:vite-rsc/entry-browser",
+    "https://cdn.example.test/app/@id/__x00__virtual:vite-rsc/entry-browser",
+  ])("gates Waku development virtual entry under the configured asset base: %s", async (source) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const response = await driftHarness(
+      `<script id="_R_">import(${JSON.stringify(source)});</script>`,
+      true,
+    );
+    const output = await response.text();
+    expect(output).toContain(`.then(() => import(${JSON.stringify(source)}))`);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("still warns in production if a development virtual entry appears in the bootstrap", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const response = await driftHarness(
+      '<script id="_R_">import("/@id/__x00__virtual:vite-rsc/entry-browser");</script>',
+      false,
+    );
+    await expect(response.text()).resolves.toContain(
+      'import("/@id/__x00__virtual:vite-rsc/entry-browser")',
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it("defaults clientDirectory to dist/public and forwards manifestName", () => {
     deliveryOptions.length = 0;
     vi.stubEnv("DEV", false);

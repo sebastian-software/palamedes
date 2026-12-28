@@ -239,6 +239,45 @@ describe("installed Palamedes server packages", () => {
     expect(resolved.environments.client?.resolve.noExternal).toEqual([]);
     expect(resolved.environments.browser?.resolve.noExternal).toEqual([]);
   });
+
+  it("excludes synthesized Palamedes client runtime packages from optimizeDeps across client environments", async () => {
+    const resolved = await resolveConfig(
+      {
+        configFile: false,
+        envFile: false,
+        logLevel: "silent",
+        plugins: [palamedes({ mdx: false })],
+        optimizeDeps: { exclude: ["custom-client-pkg", "@palamedes/core"] },
+        environments: {
+          browser: { consumer: "client", optimizeDeps: { exclude: ["custom-browser-pkg"] } },
+        },
+      },
+      "serve",
+    );
+    const expected = [
+      "@palamedes/core/macro",
+      "@palamedes/react/macro",
+      "@palamedes/remix/macro",
+      "@palamedes/solid/macro",
+      "@palamedes/core",
+      "@palamedes/runtime",
+      "@palamedes/react",
+      "@palamedes/remix",
+      "@palamedes/solid",
+    ];
+    expect(resolved.optimizeDeps.exclude).toEqual(
+      expect.arrayContaining(["custom-client-pkg", ...expected]),
+    );
+    expect(
+      resolved.optimizeDeps.exclude?.filter((entry) => entry === "@palamedes/core"),
+    ).toHaveLength(1);
+    expect(resolved.environments.client?.optimizeDeps.exclude).toEqual(
+      expect.arrayContaining(["custom-client-pkg", ...expected]),
+    );
+    expect(resolved.environments.browser?.optimizeDeps.exclude).toEqual(
+      expect.arrayContaining(["custom-browser-pkg", ...expected]),
+    );
+  });
 });
 
 function config(root: string): InlineConfig {
