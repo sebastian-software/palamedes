@@ -119,8 +119,10 @@ function webTransform(transform: Transform): ReadableWritablePair<Uint8Array, Ui
 
 const CATALOG_READY_PROMISE = 'Symbol.for("palamedes.document-catalogs-ready-promise")';
 const CATALOG_READY = 'Symbol.for("palamedes.document-catalogs-ready")';
-const WAKU_ENTRY_PATTERN =
+const WAKU_PRODUCTION_ENTRY_PATTERN =
   /import\(((['"])(?:https?:\/\/[^"']+)?\/(?:[^"']*\/)?index-[^"']+\.js\2)\)/u;
+const WAKU_DEVELOPMENT_ENTRY_PATTERN =
+  /import\(((['"])(?:https?:\/\/[^"']+)?\/(?:[^"']*\/)?(?:index-[^"']+\.js|@id\/__x00__virtual:vite-rsc\/entry-browser)\2)\)/u;
 const TAIL_SIZE = 192;
 
 let driftWarned = false;
@@ -152,6 +154,9 @@ function createWakuBootstrapGateTransform(options: { allowMissingPromise: boolea
   let tail = "";
 
   function gateWakuEntry(value: string): string {
+    const entryPattern = options.allowMissingPromise
+      ? WAKU_DEVELOPMENT_ENTRY_PATTERN
+      : WAKU_PRODUCTION_ENTRY_PATTERN;
     const importExpression = (source: string) =>
       options.allowMissingPromise
         ? `(globalThis[${CATALOG_READY_PROMISE}] ? globalThis[${CATALOG_READY_PROMISE}].then(() => import(${source})) : import(${source}))`
@@ -162,7 +167,7 @@ function createWakuBootstrapGateTransform(options: { allowMissingPromise: boolea
         /if \(!canRetry\) \{\s*return;\s*\}/u,
         `if (globalThis[${CATALOG_READY}] || !globalThis[${CATALOG_READY_PROMISE}]) {\nreturn;\n}\ne.preventDefault();\nreturn;`,
       )
-      .replace(WAKU_ENTRY_PATTERN, (_match: string, source: string) => {
+      .replace(entryPattern, (_match: string, source: string) => {
         entryRewrites += 1;
         return importExpression(source);
       });
