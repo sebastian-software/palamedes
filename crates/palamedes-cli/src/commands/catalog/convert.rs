@@ -91,6 +91,7 @@ impl Command for ConvertOptions {
 
                 struct PlannedConversion<'a> {
                     scope: &'a str,
+                    source_locale: &'a str,
                     locale: &'a str,
                     input: PathBuf,
                     input_parent: PathBuf,
@@ -161,6 +162,7 @@ impl Command for ConvertOptions {
                         );
                         planned.push(PlannedConversion {
                             scope: catalog.path.as_str(),
+                            source_locale: catalog.effective_source_locale(&config.source_locale),
                             locale: locale.as_str(),
                             input,
                             input_parent,
@@ -259,7 +261,7 @@ impl Command for ConvertOptions {
                         &source,
                         PalamedesCatalogFormat::Po,
                         target_format,
-                        &config.source_locale,
+                        job.source_locale,
                         Some(job.locale),
                     )?;
                     if let ContainedWriteOutcome::CommittedWithoutDirSync(source) = input_dir

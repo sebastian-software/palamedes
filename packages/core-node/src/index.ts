@@ -1193,6 +1193,7 @@ function pickCatalogEntryInput(
     return {
       path: catalog.path,
       format: catalog.format,
+      sourceLocale: catalog.sourceLocale,
       include: catalog.include,
       exclude: catalog.exclude,
     };
@@ -1297,6 +1298,7 @@ function isSafeForPreparedSerialization(
       typeof catalog !== "object" ||
       typeof catalog.path !== "string" ||
       !isOptionalString(catalog.format) ||
+      !isOptionalString(catalog.sourceLocale) ||
       (catalog.include !== undefined && !isStringArray(catalog.include)) ||
       (catalog.exclude !== undefined && !isStringArray(catalog.exclude))
     ) {
@@ -1316,6 +1318,7 @@ function toNativeArtifactConfig(config: CatalogArtifactConfig): GeneratedCatalog
     catalogs: mapPlainArray(config.catalogs, (catalog) => ({
       path: catalog.path,
       format: catalog.format ? toNativeConfigFormat(catalog.format) : undefined,
+      sourceLocale: catalog.sourceLocale,
       include: Array.isArray(catalog.include) ? copyPlainArray(catalog.include) : catalog.include,
       exclude: Array.isArray(catalog.exclude) ? copyPlainArray(catalog.exclude) : catalog.exclude,
     })),

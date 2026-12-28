@@ -53,20 +53,20 @@ catalogs:
 
 ## Fields
 
-| Field                   | Required | Type                                   | Notes                                                                                       |
-| ----------------------- | -------- | -------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `locales`               | Yes      | `string[]`                             | All locale codes known to the project. Must include `source-locale`.                        |
-| `source-locale`         | Yes      | `string`                               | Locale used by source messages.                                                             |
-| `catalogs`              | Yes      | catalog array                          | Catalog locations and source scan patterns.                                                 |
-| `fallback-locales`      | No       | `string[] \| Record<string, string[]>` | Shared or per-locale fallback chain.                                                        |
-| `pseudo-locale`         | No       | `string`                               | Locale code used for pseudo-localized UI testing.                                           |
-| `source-reference-root` | No       | `git \| config \| lingui \| path`      | Root used for catalog source references. Defaults to nearest Git root, then config.         |
-| `reference-scopes`      | No       | `boolean`                              | Adds stable source scopes to catalog references. Defaults to `true`.                        |
-| `mdx`                   | No       | MDX options                            | Shared native MDX extraction and Vite compilation behavior.                                 |
-| `lint`                  | No       | source lint options                    | Source-authoring rule levels used by `pmds lint`.                                           |
-| `plugins`               | No       | `(string \| [string, options])[]`      | Explicit CLI plugin packages. Never auto-discovered.                                        |
-| `extract-threads`       | No       | `number`                               | Worker threads for parallel extraction and lint analysis. Defaults to `4`; `1` runs serial. |
-| `extract-cache`         | No       | `boolean`                              | Reuse the shared extraction/source-analysis cache. Defaults to `true`.                      |
+| Field                   | Required | Type                                   | Notes                                                                                                 |
+| ----------------------- | -------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `locales`               | Yes      | `string[]`                             | All locale codes known to the project. Must include `source-locale` and any per-catalog override.     |
+| `source-locale`         | Yes      | `string`                               | Default locale used by source messages. Can be overridden per catalog via `catalogs[].source-locale`. |
+| `catalogs`              | Yes      | catalog array                          | Catalog locations and source scan patterns.                                                           |
+| `fallback-locales`      | No       | `string[] \| Record<string, string[]>` | Shared or per-locale fallback chain.                                                                  |
+| `pseudo-locale`         | No       | `string`                               | Locale code used for pseudo-localized UI testing.                                                     |
+| `source-reference-root` | No       | `git \| config \| lingui \| path`      | Root used for catalog source references. Defaults to nearest Git root, then config.                   |
+| `reference-scopes`      | No       | `boolean`                              | Adds stable source scopes to catalog references. Defaults to `true`.                                  |
+| `mdx`                   | No       | MDX options                            | Shared native MDX extraction and Vite compilation behavior.                                           |
+| `lint`                  | No       | source lint options                    | Source-authoring rule levels used by `pmds lint`.                                                     |
+| `plugins`               | No       | `(string \| [string, options])[]`      | Explicit CLI plugin packages. Never auto-discovered.                                                  |
+| `extract-threads`       | No       | `number`                               | Worker threads for parallel extraction and lint analysis. Defaults to `4`; `1` runs serial.           |
+| `extract-cache`         | No       | `boolean`                              | Reuse the shared extraction/source-analysis cache. Defaults to `true`.                                |
 
 The native CLI and JS config loader both accept snake_case aliases for these
 hyphenated config keys: `source_locale`, `fallback_locales`, `pseudo_locale`,
@@ -170,6 +170,27 @@ catalog name before the configured format suffix.
 
 `format` accepts `po` and `fcl`. `ndjson` is no longer supported; use `fcl`
 for Ferrocat Catalog Lines.
+
+Each catalog can also override the top-level `source-locale` when different
+catalogs are authored in different source languages:
+
+```yaml
+locales: [en, de]
+source-locale: en
+catalogs:
+  - path: src/locales/app/{locale}
+    include: [src/app]
+  - path: src/locales/blog/{locale}
+    source-locale: de
+    include: [src/blog]
+```
+
+When omitted, a catalog inherits the top-level `source-locale`. When set,
+`catalogs[].source-locale` (or `source_locale` in data configs, `sourceLocale`
+in JS/TS configs) must be a valid locale listed in `locales` and must not equal
+`pseudo-locale`. Extraction, source linting, audit, coverage reports,
+compilation, conversion, and merges each use the catalog's effective source
+locale.
 
 PO catalogs also accept an output control:
 

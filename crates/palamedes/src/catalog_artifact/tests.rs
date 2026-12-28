@@ -224,6 +224,7 @@ fn compile_catalog_artifact_rejects_escaping_catalog_paths() {
             catalogs: vec![CatalogConfig {
                 path: "../outside/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: fixture
@@ -268,6 +269,7 @@ fn compile_catalog_artifact_rejects_symlinked_source_and_fallback_catalogs() {
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -305,6 +307,7 @@ fn compile_catalog_artifact_requires_repeated_locale_placeholders_to_match() {
         catalogs: vec![CatalogConfig {
             path: "locales/{locale}/{locale}".to_owned(),
             format: PalamedesCatalogFormat::Po,
+            source_locale: None,
         }],
     };
 
@@ -377,10 +380,12 @@ fn compile_catalog_artifact_reuses_selected_catalog_for_fallbacks_and_portable_s
                 CatalogConfig {
                     path: "locales/{locale}/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: r"locales\en\{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         },
@@ -411,6 +416,7 @@ fn compile_catalog_artifact_reuses_selected_catalog_for_fallbacks_and_portable_s
             catalogs: vec![CatalogConfig {
                 path: r".\locales\en\{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: fixture
@@ -457,6 +463,7 @@ fn compiles_a_dotted_catalog_name_for_a_dotted_locale() {
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}/messages.v2".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: target_path.to_string_lossy().into_owned(),
@@ -520,6 +527,7 @@ msgstr "Hallo"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -571,6 +579,7 @@ fn compile_catalog_artifact_resolves_fuzzy_entries_through_the_fallback_chain() 
         catalogs: vec![CatalogConfig {
             path: "src/locales/{locale}".to_owned(),
             format: PalamedesCatalogFormat::Po,
+            source_locale: None,
         }],
     };
     let resource_path = locale_dir.join("de.po").to_string_lossy().into_owned();
@@ -657,6 +666,7 @@ fn compile_catalog_artifact_treats_fcl_fuzzy_entries_as_missing() {
             catalogs: vec![CatalogConfig {
                 path: "locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Fcl,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.fcl").to_string_lossy().into_owned(),
@@ -714,6 +724,7 @@ msgstr "{name"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -752,6 +763,7 @@ fn compile_catalog_artifact_reports_invalid_source_used_as_fallback() {
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -819,6 +831,7 @@ msgstr ""
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("fr.po").to_string_lossy().into_owned(),
@@ -848,6 +861,7 @@ fn compile_catalog_artifact_accepts_self_closing_component_placeholders() {
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -905,6 +919,7 @@ msgstr ""
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("pseudo.po").to_string_lossy().into_owned(),
@@ -965,6 +980,7 @@ msgstr ""
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("pseudo.po").to_string_lossy().into_owned(),
@@ -1024,6 +1040,7 @@ msgstr "Konnte {firstName}'s Daten nicht laden"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -1092,6 +1109,7 @@ msgstr "John's Daten konnten nicht geladen werden"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -1145,6 +1163,7 @@ msgstr "Hallo {firstName}"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -1210,6 +1229,7 @@ msgstr "Hallo"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -1487,10 +1507,12 @@ fn selected_catalog_cache_metadata_fast_path_handles_multi_catalog_and_missing_t
             CatalogConfig {
                 path: "locales/app/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             },
             CatalogConfig {
                 path: "locales/admin/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             },
         ],
     };
@@ -1917,6 +1939,7 @@ msgstr "Hallo {firstName}"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -1956,6 +1979,7 @@ fn compile_catalog_artifact_reports_runtime_unsupported_formatter_kinds() {
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -2014,6 +2038,7 @@ fn compile_catalog_artifact_selected_reports_runtime_unsupported_formatter_kinds
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -2094,6 +2119,7 @@ fn compile_catalog_artifact_reports_runtime_unsupported_formatter_styles() {
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -2156,6 +2182,7 @@ fn compile_catalog_artifact_allows_supported_runtime_formatter_subset() {
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -2207,6 +2234,7 @@ msgstr "Impossible d'ouvrir les regles"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("fr.po").to_string_lossy().into_owned(),
@@ -2307,6 +2335,7 @@ const quoted = <Trans>Use &lt;name&gt; or <b>real <i>markup</i></b></Trans>;
         catalogs: vec![CatalogConfig {
             path: "src/locales/{locale}".to_owned(),
             format,
+            source_locale: None,
         }],
     };
     assert_eq!(transformed.compiled_ids.len(), extracted.len());
@@ -2462,6 +2491,7 @@ fn selected_request(
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: locale_dir.join("de.po").to_string_lossy().into_owned(),
@@ -2530,10 +2560,12 @@ fn compile_catalog_artifact_repeated_locale_mismatch_falls_through_to_later_cata
                 CatalogConfig {
                     path: "./locales/{locale}/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "locales/admin/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         },
@@ -2573,6 +2605,7 @@ fn compile_catalog_artifact_handles_adjacent_repeated_locales_and_dot_resource_p
             catalogs: vec![CatalogConfig {
                 path: "{locale}/{locale}{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: en_dir.join("enen.po").to_string_lossy().into_owned(),
@@ -2598,6 +2631,7 @@ fn compile_catalog_artifact_handles_adjacent_repeated_locales_and_dot_resource_p
             catalogs: vec![CatalogConfig {
                 path: "./locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: dot_resource,
@@ -2620,6 +2654,7 @@ fn compile_catalog_artifact_handles_adjacent_repeated_locales_and_dot_resource_p
                 catalogs: vec![CatalogConfig {
                     path: "./locales/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 }],
             },
             resource_path: traversal_resource,
@@ -2650,6 +2685,7 @@ fn compile_catalog_artifact_rejects_fixed_catalog_path_without_locale_placeholde
             catalogs: vec![CatalogConfig {
                 path: "messages".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         },
         resource_path: root.join("messages.po").to_string_lossy().into_owned(),
@@ -2659,5 +2695,135 @@ fn compile_catalog_artifact_rejects_fixed_catalog_path_without_locale_placeholde
         matches!(error, crate::PalamedesError::CouldNotResolveLocale { .. }),
         "expected CouldNotResolveLocale, got {error:?}"
     );
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn compiles_catalogs_with_per_catalog_source_locale_and_isolates_cache_keys() {
+    let root = create_fixture_dir("per-catalog-source-locale");
+    let app_dir = root.join("locales/app");
+    let blog_dir = root.join("locales/blog");
+    fs::create_dir_all(&app_dir).expect("create app dir");
+    fs::create_dir_all(&blog_dir).expect("create blog dir");
+
+    // App catalog has default source locale `en`; `de` falls back to `en`.
+    fs::write(
+        app_dir.join("en.po"),
+        "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Welcome\"\nmsgstr \"Welcome\"\n",
+    )
+    .expect("write app en");
+    fs::write(
+        app_dir.join("de.po"),
+        "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Welcome\"\nmsgstr \"\"\n",
+    )
+    .expect("write app de");
+
+    // Blog catalog overrides source locale to `de`; `en` falls back to `de`.
+    fs::write(
+        blog_dir.join("de.po"),
+        "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Willkommen\"\nmsgstr \"Willkommen\"\n",
+    )
+    .expect("write blog de");
+    fs::write(
+        blog_dir.join("en.po"),
+        "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Willkommen\"\nmsgstr \"\"\n",
+    )
+    .expect("write blog en");
+
+    let make_config = |blog_source_locale: Option<&str>| CatalogArtifactConfig {
+        root_dir: root.to_string_lossy().into_owned(),
+        locales: vec!["en".to_owned(), "de".to_owned()],
+        source_locale: "en".to_owned(),
+        fallback_locales: None,
+        pseudo_locale: None,
+        catalogs: vec![
+            CatalogConfig {
+                path: "locales/app/{locale}".to_owned(),
+                format: PalamedesCatalogFormat::Po,
+                source_locale: None,
+            },
+            CatalogConfig {
+                path: "locales/blog/{locale}".to_owned(),
+                format: PalamedesCatalogFormat::Po,
+                source_locale: blog_source_locale.map(str::to_owned),
+            },
+        ],
+    };
+
+    // Compiling blog/en.po with `source_locale: Some("de")` resolves fallback chain `[en, de]`.
+    let blog_en = compile_catalog_artifact(&CatalogArtifactRequest {
+        config: make_config(Some("de")),
+        resource_path: blog_dir.join("en.po").to_string_lossy().into_owned(),
+    })
+    .expect("compile blog en");
+    assert_eq!(
+        blog_en.resolved_locale_chain,
+        Some(vec!["en".to_owned(), "de".to_owned()])
+    );
+    assert_eq!(blog_en.missing.len(), 1);
+    assert_eq!(blog_en.missing[0].requested_locale, "en");
+    assert_eq!(blog_en.missing[0].resolved_locale.as_deref(), Some("de"));
+
+    // Compiling blog/de.po with `source_locale: Some("de")` treats `de` as the source locale (no missing messages).
+    let blog_de = compile_catalog_artifact(&CatalogArtifactRequest {
+        config: make_config(Some("de")),
+        resource_path: blog_dir.join("de.po").to_string_lossy().into_owned(),
+    })
+    .expect("compile blog de");
+    assert_eq!(blog_de.resolved_locale_chain, Some(vec!["de".to_owned()]));
+    assert!(blog_de.missing.is_empty());
+
+    // Selected compilation cache must not confuse configs that differ only in per-catalog `source_locale`.
+    let cache = CatalogCompilationCache::new(8);
+    let blog_key = compiled_key("Willkommen", None);
+    let selected_with_de_source = compile_catalog_artifact_selected_cached(
+        &cache,
+        &CatalogArtifactSelectedRequest {
+            config: make_config(Some("de")),
+            resource_path: blog_dir.join("de.po").to_string_lossy().into_owned(),
+            compiled_ids: vec![blog_key.clone()],
+        },
+    )
+    .expect("selected compile with de source");
+    assert_eq!(
+        selected_with_de_source.resolved_locale_chain,
+        Some(vec!["de".to_owned()])
+    );
+    assert!(selected_with_de_source.missing.is_empty());
+
+    let selected_with_en_source = compile_catalog_artifact_selected_cached(
+        &cache,
+        &CatalogArtifactSelectedRequest {
+            config: make_config(None),
+            resource_path: blog_dir.join("de.po").to_string_lossy().into_owned(),
+            compiled_ids: vec![blog_key],
+        },
+    )
+    .expect("selected compile with default en source");
+    assert_eq!(
+        selected_with_en_source.resolved_locale_chain,
+        Some(vec!["de".to_owned(), "en".to_owned()])
+    );
+
+    // SharedCatalogSet compiles both catalogs using their own effective source locales.
+    let shared =
+        super::SharedCatalogSet::load(make_config(Some("de")), &["en".to_owned(), "de".to_owned()]);
+    let shared_app_de = shared
+        .compile_catalog(0, "de", &app_dir.join("de.po"))
+        .expect("shared app de");
+    assert_eq!(shared_app_de.missing.len(), 1);
+    assert_eq!(
+        shared_app_de.missing[0].resolved_locale.as_deref(),
+        Some("en")
+    );
+    let shared_blog_en = shared
+        .compile_catalog(1, "en", &blog_dir.join("en.po"))
+        .expect("shared blog en");
+    assert_eq!(shared_blog_en.missing.len(), 1);
+    assert_eq!(
+        shared_blog_en.missing[0].resolved_locale.as_deref(),
+        Some("de")
+    );
+
     let _ = fs::remove_dir_all(&root);
 }

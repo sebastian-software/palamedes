@@ -348,6 +348,7 @@ mod tests {
                 catalogs: vec![CatalogConfig {
                     path: "references/{locale}".to_owned(),
                     format,
+                    source_locale: None,
                 }],
             };
             let mut request = TranslationCandidateRequest {

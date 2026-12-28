@@ -542,10 +542,11 @@ fn compile_js(
                         missing.compiled_id.as_str(),
                         Fallback {
                             source_key: clone_source_key(&missing.source_key),
-                            resolved_locale: missing
-                                .resolved_locale
-                                .clone()
-                                .unwrap_or_else(|| config.source_locale.clone()),
+                            resolved_locale: missing.resolved_locale.clone().unwrap_or_else(|| {
+                                catalog
+                                    .effective_source_locale(&config.source_locale)
+                                    .to_owned()
+                            }),
                         },
                     );
                 }
@@ -1145,5 +1146,82 @@ mod tests {
             "pre-existing ancestor directory permissions must not be modified"
         );
         fs::set_permissions(&existing_parent, fs::Permissions::from_mode(0o755)).expect("restore");
+    }
+
+    #[test]
+    fn compile_js_uses_per_catalog_source_locale_for_fallbacks() {
+        let app = temp_dir("compile-js-per-catalog-source-locale");
+        fs::create_dir_all(app.join("locales/app")).expect("create app locales");
+        fs::create_dir_all(app.join("locales/blog")).expect("create blog locales");
+        fs::write(
+            app.join("palamedes.yaml"),
+            r#"locales: [en, de]
+source-locale: en
+catalogs:
+  - path: locales/app/{locale}
+    include: [src/app]
+  - path: locales/blog/{locale}
+    source-locale: de
+    include: [src/blog]
+"#,
+        )
+        .expect("write config");
+        fs::write(
+            app.join("locales/app/en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Hello\"\nmsgstr \"Hello\"\n",
+        )
+        .expect("app en");
+        fs::write(
+            app.join("locales/app/de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Hello\"\nmsgstr \"\"\n",
+        )
+        .expect("app de");
+        fs::write(
+            app.join("locales/blog/de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Willkommen\"\nmsgstr \"Willkommen\"\n",
+        )
+        .expect("blog de");
+        fs::write(
+            app.join("locales/blog/en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Willkommen\"\nmsgstr \"\"\n",
+        )
+        .expect("blog en");
+
+        let config = load_config(&app, None).expect("load config");
+        let output = app.join("compiled");
+        let report = compile_js(&config, &[], &[], false, &output).expect("compile js");
+
+        assert!(
+            report.diagnostics.is_empty(),
+            "got: {:?}",
+            report.diagnostics
+        );
+        assert_eq!(report.update.catalogs.len(), 2);
+        let missing_pairs = report
+            .update
+            .missing
+            .iter()
+            .map(|item| {
+                (
+                    item.locale.as_str(),
+                    item.message.as_str(),
+                    item.resolved_locale.as_str(),
+                )
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            missing_pairs,
+            vec![("en", "Willkommen", "de"), ("de", "Hello", "en")]
+        );
+        assert!(
+            fs::read_to_string(output.join("en.mjs"))
+                .expect("read en.mjs")
+                .contains("Willkommen")
+        );
+        assert!(
+            fs::read_to_string(output.join("de.mjs"))
+                .expect("read de.mjs")
+                .contains("Hello")
+        );
     }
 }

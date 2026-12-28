@@ -84,16 +84,13 @@ pub fn measure_catalog_coverage(
 
     let root_dir = Path::new(&request.config.root_dir);
     for catalog_config in &request.config.catalogs {
-        let source_path = resolve_catalog_path(
-            &request.config,
-            catalog_config,
-            &request.config.source_locale,
-        )?;
+        let source_locale = catalog_config.effective_source_locale(&request.config.source_locale);
+        let source_path = resolve_catalog_path(&request.config, catalog_config, source_locale)?;
         let source_catalog = load_catalog(
             root_dir,
             &source_path,
-            &request.config.source_locale,
-            &request.config.source_locale,
+            source_locale,
+            source_locale,
             catalog_config,
         )?
         .ok_or_else(|| PalamedesError::ReadFile {
@@ -116,7 +113,7 @@ pub fn measure_catalog_coverage(
             };
             locale_coverage.total += source_messages;
 
-            if locale == &request.config.source_locale {
+            if locale == source_locale {
                 locale_coverage.translated += source_messages;
                 continue;
             }
@@ -125,7 +122,7 @@ pub fn measure_catalog_coverage(
             let Some(target_catalog) = load_catalog(
                 root_dir,
                 &target_path,
-                &request.config.source_locale,
+                source_locale,
                 locale,
                 catalog_config,
             )?
@@ -135,7 +132,7 @@ pub fn measure_catalog_coverage(
             };
             let report = ferrocat_measure_catalog_coverage(
                 &[&source_catalog, &target_catalog],
-                &CatalogCoverageOptions::new(&request.config.source_locale),
+                &CatalogCoverageOptions::new(source_locale),
             )
             .map_err(PalamedesError::from)?;
             let target = report
@@ -230,6 +227,7 @@ mod tests {
                 catalogs: vec![CatalogConfig {
                     path: "locales/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Fcl,
+                    source_locale: None,
                 }],
             },
             locales: vec!["de".to_owned(), "fr".to_owned()],
@@ -243,6 +241,76 @@ mod tests {
         assert_eq!(result.locales[1].locale, "fr");
         assert_eq!(result.locales[1].missing, 1);
         assert_eq!(result.locales[1].fuzzy, 0);
+    }
+
+    #[test]
+    fn measures_coverage_per_catalog_effective_source_locale() {
+        let fixture = create_fixture_dir("catalog-coverage-mixed-source");
+        let app_dir = fixture.join("locales/app");
+        let blog_dir = fixture.join("locales/blog");
+        fs::create_dir_all(&app_dir).expect("app dir");
+        fs::create_dir_all(&blog_dir).expect("blog dir");
+
+        // App catalog (`source_locale: en`): 1 message, translated in `de`.
+        fs::write(
+            app_dir.join("en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Hello\"\nmsgstr \"Hello\"\n",
+        )
+        .expect("app en");
+        fs::write(
+            app_dir.join("de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Hello\"\nmsgstr \"Hallo\"\n",
+        )
+        .expect("app de");
+
+        // Blog catalog (`source_locale: de`): 2 messages, 1 translated and 1 missing in `en`.
+        fs::write(
+            blog_dir.join("de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Eins\"\nmsgstr \"Eins\"\n\nmsgid \"Zwei\"\nmsgstr \"Zwei\"\n",
+        )
+        .expect("blog de");
+        fs::write(
+            blog_dir.join("en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Eins\"\nmsgstr \"One\"\n\nmsgid \"Zwei\"\nmsgstr \"\"\n",
+        )
+        .expect("blog en");
+
+        let result = measure_catalog_coverage(CatalogCoverageRequest {
+            config: CatalogArtifactConfig {
+                root_dir: fixture.to_string_lossy().into_owned(),
+                locales: vec!["en".to_owned(), "de".to_owned()],
+                source_locale: "en".to_owned(),
+                fallback_locales: None,
+                pseudo_locale: None,
+                catalogs: vec![
+                    CatalogConfig {
+                        path: "locales/app/{locale}".to_owned(),
+                        format: PalamedesCatalogFormat::Po,
+                        source_locale: None,
+                    },
+                    CatalogConfig {
+                        path: "locales/blog/{locale}".to_owned(),
+                        format: PalamedesCatalogFormat::Po,
+                        source_locale: Some("de".to_owned()),
+                    },
+                ],
+            },
+            locales: vec!["en".to_owned(), "de".to_owned()],
+        })
+        .expect("coverage");
+
+        // BTreeMap orders locales alphabetically: `de`, then `en`.
+        assert_eq!(result.locales[0].locale, "de");
+        assert_eq!(result.locales[0].total, 3);
+        assert_eq!(result.locales[0].translated, 3);
+        assert_eq!(result.locales[0].missing, 0);
+
+        assert_eq!(result.locales[1].locale, "en");
+        assert_eq!(result.locales[1].total, 3);
+        assert_eq!(result.locales[1].translated, 2);
+        assert_eq!(result.locales[1].missing, 1);
+
+        let _ = fs::remove_dir_all(&fixture);
     }
 
     fn create_fixture_dir(label: &str) -> PathBuf {

@@ -33,6 +33,44 @@ describe("Palamedes catalog errors in a real Vite build", () => {
       /Failed to compile catalog for locale de at .*de\.po.*Final runtime message failed ICU validation.*Code: compile\.invalid_icu_message.*Source: Hello \{name\}/su,
     );
   });
+
+  it("compiles a catalog using its per-catalog source-locale override", async () => {
+    const root = await realpath(
+      await mkdtemp(path.join(os.tmpdir(), "palamedes-vite-per-catalog-source-")),
+    );
+    fixtureDirectories.push(root);
+    await writeFile(path.join(root, "package.json"), '{"type":"module"}');
+    await writeFile(
+      path.join(root, "palamedes.yaml"),
+      [
+        "locales: [en, de]",
+        "source-locale: en",
+        "catalogs:",
+        "  - path: locales/blog/{locale}",
+        "    source-locale: de",
+        "    include: [entry.js]",
+        "",
+      ].join("\n"),
+    );
+    await writeFile(
+      path.join(root, "entry.js"),
+      'import { messages } from "./locales/blog/en.po";\nexport default messages;\n',
+    );
+    await mkdir(path.join(root, "locales/blog"), { recursive: true });
+    await writeFile(
+      path.join(root, "locales/blog/de.po"),
+      'msgid ""\nmsgstr ""\n"Language: de\\n"\n\nmsgid "Willkommen"\nmsgstr "Willkommen"\n',
+    );
+    await writeFile(
+      path.join(root, "locales/blog/en.po"),
+      'msgid ""\nmsgstr ""\n"Language: en\\n"\n\nmsgid "Willkommen"\nmsgstr ""\n',
+    );
+
+    const output = await runBuild(root);
+    const chunk = Array.isArray(output) ? output[0] : output;
+    const code = "output" in chunk ? chunk.output[0]!.code : "";
+    expect(code).toContain("Willkommen");
+  });
 });
 
 function runBuild(root: string) {

@@ -17,6 +17,7 @@ import {
   resolvePalamedesConfigPath,
   resolvePalamedesProjectRoot,
   catalogResourcePath,
+  resolveCatalogSourceLocale,
   getConfigDependencies,
   type PalamedesCatalogConfig,
   type PalamedesFilterPattern,
@@ -311,7 +312,11 @@ function canonicalRelativePath(
   return (relativePath || ".").replaceAll("\\", "/");
 }
 
-function resolveLocaleChain(cfg: LoadedPalamedesConfig, locale: string): string[] {
+function resolveLocaleChain(
+  cfg: LoadedPalamedesConfig,
+  locale: string,
+  sourceLocale: string = cfg.sourceLocale,
+): string[] {
   const chain = [locale];
   const { fallbackLocales } = cfg;
   if (Array.isArray(fallbackLocales)) {
@@ -340,8 +345,8 @@ function resolveLocaleChain(cfg: LoadedPalamedesConfig, locale: string): string[
       }
     }
   }
-  if (cfg.sourceLocale && !chain.includes(cfg.sourceLocale)) {
-    chain.push(cfg.sourceLocale);
+  if (sourceLocale && !chain.includes(sourceLocale)) {
+    chain.push(sourceLocale);
   }
   return chain;
 }
@@ -352,20 +357,25 @@ function affectedForCatalogFiles(
   resolveCanonicalPath: (value: string) => string = canonicalPath,
 ): { locales: string[]; catalogs: PalamedesCatalogConfig[] } {
   const canonicalChanged = new Set([...changedFiles].map(resolveCanonicalPath));
-  const directLocales = new Set<string>();
+  const directLocalesByCatalog = new Map<PalamedesCatalogConfig, Set<string>>();
   const matchedCatalogs = new Set<PalamedesCatalogConfig>();
 
   for (const catalog of cfg.catalogs) {
     for (const locale of cfg.locales) {
       if (canonicalChanged.has(resolveCanonicalPath(catalogResourcePath(cfg, catalog, locale)))) {
-        directLocales.add(locale);
+        let locales = directLocalesByCatalog.get(catalog);
+        if (!locales) {
+          locales = new Set<string>();
+          directLocalesByCatalog.set(catalog, locales);
+        }
+        locales.add(locale);
         matchedCatalogs.add(catalog);
       }
     }
   }
 
   if (
-    directLocales.size === 0 ||
+    directLocalesByCatalog.size === 0 ||
     (cfg.fallbackLocales !== undefined &&
       !Array.isArray(cfg.fallbackLocales) &&
       typeof cfg.fallbackLocales !== "object")
@@ -373,11 +383,22 @@ function affectedForCatalogFiles(
     return { locales: [...cfg.locales], catalogs: [...cfg.catalogs] };
   }
 
-  const affectedLocales = cfg.locales.filter(
-    (locale) =>
-      directLocales.has(locale) ||
-      resolveLocaleChain(cfg, locale).some((fallback) => directLocales.has(fallback)),
-  );
+  const affectedLocales = cfg.locales.filter((locale) => {
+    for (const [catalog, directLocales] of directLocalesByCatalog) {
+      if (directLocales.has(locale)) {
+        return true;
+      }
+      const catalogSourceLocale = resolveCatalogSourceLocale(cfg, catalog);
+      if (
+        resolveLocaleChain(cfg, locale, catalogSourceLocale).some((fallback) =>
+          directLocales.has(fallback),
+        )
+      ) {
+        return true;
+      }
+    }
+    return false;
+  });
 
   return { locales: affectedLocales, catalogs: [...matchedCatalogs] };
 }
@@ -404,6 +425,7 @@ function catalogArtifactConfig(
       include: catalog.include,
       ...(catalog.exclude ? { exclude: catalog.exclude } : {}),
       ...(catalog.format ? { format: catalog.format } : {}),
+      ...(catalog.sourceLocale ? { sourceLocale: catalog.sourceLocale } : {}),
     })),
   };
 }
@@ -1100,8 +1122,9 @@ export function palamedes(options: PalamedesPluginOptions = {}): Plugin[] {
 
     for (const catalog of catalogs) {
       const artifactConfig = catalogArtifactConfig(cfg, [catalog]);
+      const catalogSourceLocale = resolveCatalogSourceLocale(cfg, catalog);
       for (const locale of cfg.locales) {
-        if (locale === cfg.sourceLocale || locale === cfg.pseudoLocale) {
+        if (locale === catalogSourceLocale || locale === cfg.pseudoLocale) {
           continue;
         }
         const resourcePath = catalogResourcePath(cfg, catalog, locale);

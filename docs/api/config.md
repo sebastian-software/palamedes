@@ -11,6 +11,7 @@
 - `CONFIG_FILENAMES`
 - `expandFallbackLocales(locales, fallbackLocales?)`
 - `resolveCatalogPath(config, catalogPath, locale)`
+- `resolveCatalogSourceLocale(config, catalog)`
 - `resolveConfigPattern(config, pattern)`
 - `resolvePalamedesProjectRoot(projectRoot?, fallback?)`
 - `resolvePalamedesConfigPath(projectRoot, configPath?)`

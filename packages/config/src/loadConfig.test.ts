@@ -13,6 +13,7 @@ import {
   loadPalamedesConfig,
   loadPalamedesConfigSync,
   resolveCatalogPath,
+  resolveCatalogSourceLocale,
 } from "./index";
 
 const tempDirs: string[] = [];
@@ -1127,6 +1128,128 @@ describe("loadPalamedesConfig", () => {
         ),
       ).toBe(path.resolve("/repo", entry.expectedRelative));
     }
+  });
+
+  it("loads and normalizes optional per-catalog source-locale overrides", async () => {
+    const yamlDir = await createTempDir();
+    await writeFile(
+      path.join(yamlDir, "palamedes.yaml"),
+      `locales: [en, de, pseudo]
+source-locale: en
+pseudo-locale: pseudo
+catalogs:
+  - path: locales/app/{locale}
+    include: [src/app]
+  - path: locales/blog/{locale}
+    source-locale: de
+    include: [src/blog]
+  - path: locales/notes/{locale}
+    source_locale: de
+    include: [src/notes]
+`,
+    );
+
+    const loaded = await loadPalamedesConfig({ projectRoot: yamlDir });
+    const loadedSync = loadPalamedesConfigSync({ projectRoot: yamlDir });
+    for (const config of [loaded, loadedSync]) {
+      expect(config.catalogs[0]?.sourceLocale).toBeUndefined();
+      expect(resolveCatalogSourceLocale(config, config.catalogs[0]!)).toBe("en");
+      expect(config.catalogs[1]?.sourceLocale).toBe("de");
+      expect(resolveCatalogSourceLocale(config, config.catalogs[1]!)).toBe("de");
+      expect(config.catalogs[2]?.sourceLocale).toBe("de");
+    }
+
+    const jsDir = await createTempDir();
+    await writeFile(
+      path.join(jsDir, "palamedes.config.mjs"),
+      `export default {
+        locales: ["en", "de"],
+        sourceLocale: "en",
+        catalogs: [
+          { path: "locales/app/{locale}", include: ["src/app"] },
+          { path: "locales/blog/{locale}", sourceLocale: "de", include: ["src/blog"] },
+        ],
+      };`,
+    );
+    const jsConfig = await loadPalamedesConfig({ projectRoot: jsDir });
+    expect(jsConfig.catalogs[0]?.sourceLocale).toBeUndefined();
+    expect(jsConfig.catalogs[1]?.sourceLocale).toBe("de");
+  });
+
+  it("rejects invalid per-catalog source-locale configurations", async () => {
+    const camelDir = await createTempDir();
+    await writeFile(
+      path.join(camelDir, "palamedes.yaml"),
+      `locales: [en, de]
+source-locale: en
+catalogs:
+  - path: locales/blog/{locale}
+    sourceLocale: de
+    include: [src/blog]
+`,
+    );
+    await expect(loadPalamedesConfig({ projectRoot: camelDir })).rejects.toThrow(
+      /unknown key "catalogs\[0\]\.sourceLocale"\. Data configs use kebab-case: "catalogs\[0\]\.source-locale"\./,
+    );
+
+    const unlistedDir = await createTempDir();
+    await writeFile(
+      path.join(unlistedDir, "palamedes.yaml"),
+      `locales: [en, de]
+source-locale: en
+catalogs:
+  - path: locales/blog/{locale}
+    source-locale: fr
+    include: [src/blog]
+`,
+    );
+    await expect(loadPalamedesConfig({ projectRoot: unlistedDir })).rejects.toThrow(
+      /"catalogs\[0\]\.sourceLocale" must be included in "locales"\./,
+    );
+
+    const pseudoCatalogDir = await createTempDir();
+    await writeFile(
+      path.join(pseudoCatalogDir, "palamedes.yaml"),
+      `locales: [en, de, pseudo]
+source-locale: en
+pseudo-locale: pseudo
+catalogs:
+  - path: locales/blog/{locale}
+    source-locale: pseudo
+    include: [src/blog]
+`,
+    );
+    await expect(loadPalamedesConfig({ projectRoot: pseudoCatalogDir })).rejects.toThrow(
+      /"catalogs\[0\]\.sourceLocale" must not equal "pseudoLocale"\./,
+    );
+
+    const pseudoTopDir = await createTempDir();
+    await writeFile(
+      path.join(pseudoTopDir, "palamedes.yaml"),
+      `locales: [en, pseudo]
+source-locale: pseudo
+pseudo-locale: pseudo
+catalogs:
+  - path: locales/{locale}
+    include: [src]
+`,
+    );
+    await expect(loadPalamedesConfig({ projectRoot: pseudoTopDir })).rejects.toThrow(
+      /"sourceLocale" must not equal "pseudoLocale"\./,
+    );
+
+    const emptyDir = await createTempDir();
+    await writeFile(
+      path.join(emptyDir, "palamedes.json"),
+      JSON.stringify({
+        locales: ["en", "de"],
+        "source-locale": "en",
+        catalogs: [{ path: "locales/{locale}", "source-locale": "", include: ["src"] }],
+      }),
+    );
+    await expect(loadPalamedesConfig({ projectRoot: emptyDir })).rejects.toThrow(
+      /"catalogs\[0\]\.sourceLocale" must be a non-empty string when provided\./,
+    );
   });
 });
 

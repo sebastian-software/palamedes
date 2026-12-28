@@ -4925,6 +4925,7 @@ fn plugin_catalogs(config: &LoadedConfig) -> Result<Value, PluginFailure> {
         catalogs.push(json!({
             "path": catalog.path,
             "format": catalog.format,
+            "sourceLocale": catalog.effective_source_locale(&config.source_locale),
             "include": catalog.include,
             "exclude": catalog.exclude,
             // The protocol documents these as real files, so they carry

@@ -83,7 +83,7 @@ trait RequestIdentityKey {
     fn locales(&self) -> &[String];
     fn source_locale(&self) -> &str;
     fn catalog_pattern_len(&self) -> usize;
-    fn catalog_pattern(&self, index: usize) -> (&str, PalamedesCatalogFormat);
+    fn catalog_pattern(&self, index: usize) -> (&str, PalamedesCatalogFormat, Option<&str>);
     fn locale(&self) -> &str;
     fn fallback_chain(&self) -> &[String];
     fn watch_files(&self) -> &[PathBuf];
@@ -144,7 +144,7 @@ struct RequestIdentity {
     root_dir: String,
     locales: Vec<String>,
     source_locale: String,
-    catalog_patterns: Vec<(String, PalamedesCatalogFormat)>,
+    catalog_patterns: Vec<(String, PalamedesCatalogFormat, Option<String>)>,
     locale: String,
     fallback_chain: Vec<String>,
     watch_files: Vec<PathBuf>,
@@ -167,9 +167,9 @@ impl RequestIdentityKey for RequestIdentity {
         self.catalog_patterns.len()
     }
 
-    fn catalog_pattern(&self, index: usize) -> (&str, PalamedesCatalogFormat) {
-        let (path, format) = &self.catalog_patterns[index];
-        (path.as_str(), *format)
+    fn catalog_pattern(&self, index: usize) -> (&str, PalamedesCatalogFormat, Option<&str>) {
+        let (path, format, source_locale) = &self.catalog_patterns[index];
+        (path.as_str(), *format, source_locale.as_deref())
     }
 
     fn locale(&self) -> &str {
@@ -207,6 +207,7 @@ impl<'a> Borrow<dyn RequestIdentityKey + 'a> for Arc<RequestIdentity> {
 
 struct RequestIdentityRef<'a> {
     config: &'a CatalogArtifactConfig,
+    source_locale: &'a str,
     locale: &'a str,
     fallback_chain: &'a [String],
     watch_files: &'a [PathBuf],
@@ -215,12 +216,14 @@ struct RequestIdentityRef<'a> {
 impl<'a> RequestIdentityRef<'a> {
     fn new(
         config: &'a CatalogArtifactConfig,
+        source_locale: &'a str,
         locale: &'a str,
         fallback_chain: &'a [String],
         watch_files: &'a [PathBuf],
     ) -> Self {
         Self {
             config,
+            source_locale,
             locale,
             fallback_chain,
             watch_files,
@@ -238,16 +241,20 @@ impl RequestIdentityKey for RequestIdentityRef<'_> {
     }
 
     fn source_locale(&self) -> &str {
-        &self.config.source_locale
+        self.source_locale
     }
 
     fn catalog_pattern_len(&self) -> usize {
         self.config.catalogs.len()
     }
 
-    fn catalog_pattern(&self, index: usize) -> (&str, PalamedesCatalogFormat) {
+    fn catalog_pattern(&self, index: usize) -> (&str, PalamedesCatalogFormat, Option<&str>) {
         let catalog = &self.config.catalogs[index];
-        (catalog.path.as_str(), catalog.format)
+        (
+            catalog.path.as_str(),
+            catalog.format,
+            catalog.source_locale.as_deref(),
+        )
     }
 
     fn locale(&self) -> &str {
@@ -338,13 +345,14 @@ impl CatalogCompilationCache {
 
         if self.capacity == 0 {
             let sources = read_catalog_sources(&prepared.resolved_files, &request.config)?;
-            let snapshot = prepared.into_snapshot(sources, request.config.source_locale.clone());
+            let snapshot = prepared.into_snapshot(sources);
             let cached = self.build(snapshot)?;
             return compile_selected_prepared(&cached.prepared, &cached.compiled_id_index, request);
         }
 
         let request_ref = RequestIdentityRef::new(
             &request.config,
+            &prepared.source_locale,
             &prepared.locale,
             &prepared.fallback_chain,
             &prepared.watch_files,
@@ -368,8 +376,7 @@ impl CatalogCompilationCache {
             || self.record_file_read(),
         )?;
         let stable_fingerprints = read_result.stable_fingerprints;
-        let mut snapshot =
-            Some(prepared.into_snapshot(read_result.sources, request.config.source_locale.clone()));
+        let mut snapshot = Some(prepared.into_snapshot(read_result.sources));
         let key = Arc::new(CompilationCacheKey::new(
             &request.config,
             snapshot.as_ref().expect("snapshot"),
@@ -707,11 +714,17 @@ impl CompilationCacheKey {
             request: Arc::new(RequestIdentity {
                 root_dir: config.root_dir.clone(),
                 locales: config.locales.clone(),
-                source_locale: config.source_locale.clone(),
+                source_locale: snapshot.source_locale.clone(),
                 catalog_patterns: config
                     .catalogs
                     .iter()
-                    .map(|catalog| (catalog.path.clone(), catalog.format))
+                    .map(|catalog| {
+                        (
+                            catalog.path.clone(),
+                            catalog.format,
+                            catalog.source_locale.clone(),
+                        )
+                    })
                     .collect(),
                 locale: snapshot.locale.clone(),
                 fallback_chain: snapshot.fallback_chain.clone(),

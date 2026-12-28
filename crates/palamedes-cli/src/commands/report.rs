@@ -93,7 +93,11 @@ fn resolve_report_locales(config: &LoadedConfig, selected: &[String]) -> Vec<Str
     config
         .locales
         .iter()
-        .filter(|locale| locale.as_str() != config.source_locale)
+        .filter(|locale| {
+            config.catalogs.iter().any(|catalog| {
+                catalog.effective_source_locale(&config.source_locale) != locale.as_str()
+            })
+        })
         .filter(|locale| Some(locale.as_str()) != config.pseudo_locale.as_deref())
         .cloned()
         .collect()
@@ -259,5 +263,68 @@ mod tests {
             .expect_err("150% is not a percentage");
 
         assert!(matches!(error, CliError::InvalidThreshold));
+    }
+
+    #[test]
+    fn report_includes_top_level_source_locale_when_another_catalog_overrides_source_locale() {
+        let app = temp_dir("report-per-catalog-source-locale");
+        fs::write(
+            app.join("palamedes.yaml"),
+            r#"locales: [en, de]
+source-locale: en
+catalogs:
+  - path: locales/app/{locale}
+    include: [src/app]
+  - path: locales/blog/{locale}
+    source-locale: de
+    include: [src/blog]
+"#,
+        )
+        .expect("write config");
+        fs::create_dir_all(app.join("locales/app")).expect("create app locales");
+        fs::create_dir_all(app.join("locales/blog")).expect("create blog locales");
+        fs::write(
+            app.join("locales/app/en.po"),
+            "msgid \"Hello\"\nmsgstr \"Hello\"\n",
+        )
+        .expect("app en");
+        fs::write(
+            app.join("locales/app/de.po"),
+            "msgid \"Hello\"\nmsgstr \"Hallo\"\n",
+        )
+        .expect("app de");
+        fs::write(
+            app.join("locales/blog/de.po"),
+            "msgid \"Beitrag\"\nmsgstr \"Beitrag\"\n",
+        )
+        .expect("blog de");
+        fs::write(
+            app.join("locales/blog/en.po"),
+            "msgid \"Beitrag\"\nmsgstr \"\"\n",
+        )
+        .expect("blog en");
+
+        let report = ReportOptions {
+            config: None,
+            locale: Vec::new(),
+            json: false,
+            fail_if_below: None,
+        }
+        .run(&Context::with_cwd(&app))
+        .expect("run report");
+
+        let locales = report
+            .locales
+            .iter()
+            .map(|entry| {
+                (
+                    entry.locale.as_str(),
+                    entry.translated,
+                    entry.total,
+                    entry.missing,
+                )
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(locales, vec![("de", 2, 2, 0), ("en", 1, 2, 1)]);
     }
 }

@@ -39,6 +39,7 @@ export type PalamedesCatalogConfig = {
   path: string;
   format?: "po" | "fcl";
   po?: PalamedesPoOutputOptions;
+  sourceLocale?: string;
   include: string[];
   exclude?: string[];
 };
@@ -674,7 +675,17 @@ const LINT_RULE_CONFIG_KEYS = [
   "pseudoPlural",
 ] as const;
 
-const CATALOG_CONFIG_KEYS = ["path", "format", "po", "include", "exclude"] as const;
+const CATALOG_DATA_CONFIG_KEYS = [
+  "path",
+  "format",
+  "po",
+  "source-locale",
+  "source_locale",
+  "include",
+  "exclude",
+] as const;
+
+const CATALOG_CONFIG_KEYS = ["path", "format", "po", "sourceLocale", "include", "exclude"] as const;
 
 const PO_DATA_CONFIG_KEYS = ["line-breaks", "line_breaks"] as const;
 const PO_CONFIG_KEYS = ["lineBreaks"] as const;
@@ -817,15 +828,28 @@ function normalizeDataCatalogs(
     }
     const record = catalog as Record<string, unknown>;
     if (validateDataKeys) {
-      rejectUnknownKeys(record, configPath, `catalogs[${index}].`, CATALOG_CONFIG_KEYS);
+      if ("sourceLocale" in record) {
+        throw new Error(
+          `Invalid Palamedes config in ${configPath}: unknown key "catalogs[${index}].sourceLocale". Data configs use kebab-case: "catalogs[${index}].source-locale".`,
+        );
+      }
+      rejectUnknownKeys(record, configPath, `catalogs[${index}].`, CATALOG_DATA_CONFIG_KEYS);
     }
-    if (record.po === undefined) {
-      return catalog;
+    const sourceLocale = record["source-locale"] ?? record.source_locale;
+    const normalized: Record<string, unknown> = {};
+    for (const [key, entryValue] of Object.entries(record)) {
+      if (key === "source-locale" || key === "source_locale") {
+        continue;
+      }
+      normalized[key] =
+        key === "po"
+          ? normalizePoDataConfig(entryValue, configPath, index, validateDataKeys)
+          : entryValue;
     }
-    return {
-      ...record,
-      po: normalizePoDataConfig(record.po, configPath, index, validateDataKeys),
-    };
+    if (sourceLocale !== undefined) {
+      normalized.sourceLocale = sourceLocale;
+    }
+    return normalized;
   });
 }
 
@@ -1208,6 +1232,14 @@ export function catalogMatchesSource(
   );
 }
 
+/** Return the effective source locale for a catalog entry. */
+export function resolveCatalogSourceLocale(
+  config: Pick<PalamedesConfig, "sourceLocale">,
+  catalog: Pick<PalamedesCatalogConfig, "sourceLocale">,
+): string {
+  return catalog.sourceLocale ?? config.sourceLocale;
+}
+
 /** Resolve a configured catalog to its locale-specific on-disk resource path. */
 export function catalogResourcePath(
   config: Pick<LoadedPalamedesConfig, "rootDir">,
@@ -1345,6 +1377,7 @@ async function normalizeConfig(
       path: catalog.path,
       ...(catalog.format !== undefined ? { format: catalog.format } : {}),
       ...(catalog.po !== undefined ? { po: { ...catalog.po } } : {}),
+      ...(catalog.sourceLocale !== undefined ? { sourceLocale: catalog.sourceLocale } : {}),
       include: [...catalog.include],
       ...(catalog.exclude ? { exclude: [...catalog.exclude] } : {}),
     })),
@@ -1374,6 +1407,7 @@ function normalizeConfigSync(
       path: catalog.path,
       ...(catalog.format !== undefined ? { format: catalog.format } : {}),
       ...(catalog.po !== undefined ? { po: { ...catalog.po } } : {}),
+      ...(catalog.sourceLocale !== undefined ? { sourceLocale: catalog.sourceLocale } : {}),
       include: [...catalog.include],
       ...(catalog.exclude ? { exclude: [...catalog.exclude] } : {}),
     })),
@@ -1527,6 +1561,12 @@ function validateConfig(config: unknown, configPath: string): asserts config is 
 
   // Documented behavior: a pseudo-locale outside `locales` is ignored. Make
   // the ignore visible instead of silent.
+  if (typeof record.pseudoLocale === "string" && record.pseudoLocale === record.sourceLocale) {
+    throw new Error(
+      `Invalid Palamedes config in ${configPath}: "sourceLocale" must not equal "pseudoLocale".`,
+    );
+  }
+
   if (typeof record.pseudoLocale === "string" && !record.locales.includes(record.pseudoLocale)) {
     console.warn(
       `Palamedes config ${configPath}: "pseudoLocale" (${record.pseudoLocale}) is not included in "locales" and will be ignored.`,
@@ -1554,7 +1594,13 @@ function validateConfig(config: unknown, configPath: string): asserts config is 
   validatePlugins(record.plugins, configPath);
 
   for (const [index, catalog] of record.catalogs.entries()) {
-    validateCatalog(catalog, configPath, index);
+    validateCatalog(
+      catalog,
+      configPath,
+      index,
+      record.locales as string[],
+      record.pseudoLocale as string | undefined,
+    );
   }
 }
 
@@ -1721,7 +1767,13 @@ function validateFallbackLocales(value: unknown, configPath: string, locales: st
   );
 }
 
-function validateCatalog(catalog: unknown, configPath: string, index: number): void {
+function validateCatalog(
+  catalog: unknown,
+  configPath: string,
+  index: number,
+  locales: readonly string[],
+  pseudoLocale: string | undefined,
+): void {
   if (!catalog || typeof catalog !== "object" || Array.isArray(catalog)) {
     throw new Error(
       `Invalid Palamedes config in ${configPath}: "catalogs[${index}]" must be an object.`,
@@ -1759,6 +1811,29 @@ function validateCatalog(catalog: unknown, configPath: string, index: number): v
     throw new Error(
       `Invalid Palamedes config in ${configPath}: "catalogs[${index}].format" must be "po" or "fcl" when provided.`,
     );
+  }
+
+  if (record.sourceLocale !== undefined) {
+    if (typeof record.sourceLocale !== "string" || record.sourceLocale.trim().length === 0) {
+      throw new Error(
+        `Invalid Palamedes config in ${configPath}: "catalogs[${index}].sourceLocale" must be a non-empty string when provided.`,
+      );
+    }
+    if (!isValidLocale(record.sourceLocale)) {
+      throw new Error(
+        `Invalid Palamedes config in ${configPath}: "catalogs[${index}].sourceLocale" ("${record.sourceLocale}") is not a valid locale identifier. Use only ASCII letters, digits, '-', '_', or '.', without leading/trailing dots, '..', or path separators.`,
+      );
+    }
+    if (!locales.includes(record.sourceLocale)) {
+      throw new Error(
+        `Invalid Palamedes config in ${configPath}: "catalogs[${index}].sourceLocale" must be included in "locales".`,
+      );
+    }
+    if (pseudoLocale !== undefined && record.sourceLocale === pseudoLocale) {
+      throw new Error(
+        `Invalid Palamedes config in ${configPath}: "catalogs[${index}].sourceLocale" must not equal "pseudoLocale".`,
+      );
+    }
   }
 
   validatePoOutputOptions(record.po, record.format, configPath, index);

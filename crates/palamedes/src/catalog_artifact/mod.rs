@@ -403,6 +403,7 @@ pub(crate) fn resolve_catalog_path(
 
 pub(super) struct PreparedCompilation {
     locale: String,
+    source_locale: String,
     fallback_chain: Vec<String>,
     watch_files: Vec<PathBuf>,
     loaded: LocaleCatalogs,
@@ -423,21 +424,20 @@ pub fn compile_catalog_artifact(
     let ferrocat_fallback_chain = ferrocat_fallback_chain(
         &prepared.fallback_chain,
         &prepared.locale,
-        &request.config.source_locale,
+        &prepared.source_locale,
     );
     let ferrocat_fallback_chain_refs = ferrocat_fallback_chain
         .iter()
         .map(String::as_str)
         .collect::<Vec<_>>();
     let icu_options = runtime_icu_options();
-    let options =
-        CompileCatalogArtifactOptions::new(&prepared.locale, &request.config.source_locale)
-            .with_fallback_chain(&ferrocat_fallback_chain_refs)
-            .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
-            .with_source_fallback(true)
-            .with_icu_compatibility(true)
-            .with_strict_icu(false)
-            .with_icu_options(icu_options);
+    let options = CompileCatalogArtifactOptions::new(&prepared.locale, &prepared.source_locale)
+        .with_fallback_chain(&ferrocat_fallback_chain_refs)
+        .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
+        .with_source_fallback(true)
+        .with_icu_compatibility(true)
+        .with_strict_icu(false)
+        .with_icu_options(icu_options);
 
     let artifact = ferrocat_compile_catalog_artifact(&catalogs, &options)
         .map_err(PalamedesError::CompileCatalogArtifact)?;
@@ -473,7 +473,7 @@ pub fn compile_catalog_artifact_with_source_keys(
     let ferrocat_fallback_chain = ferrocat_fallback_chain(
         &prepared.fallback_chain,
         &prepared.locale,
-        &request.config.source_locale,
+        &prepared.source_locale,
     );
     let ferrocat_fallback_chain_refs = ferrocat_fallback_chain
         .iter()
@@ -481,7 +481,7 @@ pub fn compile_catalog_artifact_with_source_keys(
         .collect::<Vec<_>>();
     let icu_options = runtime_icu_options();
     let artifact_options =
-        CompileCatalogArtifactOptions::new(&prepared.locale, &request.config.source_locale)
+        CompileCatalogArtifactOptions::new(&prepared.locale, &prepared.source_locale)
             .with_fallback_chain(&ferrocat_fallback_chain_refs)
             .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
             .with_source_fallback(true)
@@ -489,7 +489,7 @@ pub fn compile_catalog_artifact_with_source_keys(
             .with_strict_icu(false)
             .with_icu_options(icu_options);
     let report_options =
-        CompileCatalogArtifactReportOptions::new(&prepared.locale, &request.config.source_locale)
+        CompileCatalogArtifactReportOptions::new(&prepared.locale, &prepared.source_locale)
             .with_options(artifact_options);
 
     let report = ferrocat_compile_catalog_artifact_report(&catalogs, &report_options)
@@ -570,7 +570,7 @@ pub(super) fn compile_selected_prepared(
     let ferrocat_fallback_chain = ferrocat_fallback_chain(
         &prepared.fallback_chain,
         &prepared.locale,
-        &request.config.source_locale,
+        &prepared.source_locale,
     );
     let ferrocat_fallback_chain_refs = ferrocat_fallback_chain
         .iter()
@@ -578,7 +578,7 @@ pub(super) fn compile_selected_prepared(
         .collect::<Vec<_>>();
     let icu_options = runtime_icu_options();
     let artifact_options =
-        CompileCatalogArtifactOptions::new(&prepared.locale, &request.config.source_locale)
+        CompileCatalogArtifactOptions::new(&prepared.locale, &prepared.source_locale)
             .with_fallback_chain(&ferrocat_fallback_chain_refs)
             .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
             .with_source_fallback(true)
@@ -592,7 +592,7 @@ pub(super) fn compile_selected_prepared(
         .collect::<Vec<_>>();
     let options = CompileSelectedCatalogArtifactOptions::new(
         &prepared.locale,
-        &request.config.source_locale,
+        &prepared.source_locale,
         &compiled_id_refs,
     )
     .with_options(artifact_options);
@@ -635,13 +635,14 @@ impl SharedCatalogSet {
             {
                 continue;
             }
+            let source_locale = catalog.effective_source_locale(&config.source_locale);
             for locale in locales {
                 if !is_valid_locale(locale)
                     || !config.locales.iter().any(|configured| configured == locale)
                 {
                     continue;
                 }
-                for chain_locale in resolve_locale_chain(&config, locale) {
+                for chain_locale in resolve_locale_chain(&config, source_locale, locale) {
                     needed.insert((catalog_index, chain_locale));
                 }
             }
@@ -689,13 +690,13 @@ impl SharedCatalogSet {
     ) -> Result<CatalogArtifactResult, String> {
         let chain = self.collect_loaded_chain(catalog_index, locale, resource_path)?;
         let ferrocat_fallback_chain =
-            ferrocat_fallback_chain(&chain.fallback_chain, locale, &self.config.source_locale);
+            ferrocat_fallback_chain(&chain.fallback_chain, locale, chain.source_locale);
         let ferrocat_fallback_chain_refs = ferrocat_fallback_chain
             .iter()
             .map(String::as_str)
             .collect::<Vec<_>>();
         let icu_options = runtime_icu_options();
-        let options = CompileCatalogArtifactOptions::new(locale, &self.config.source_locale)
+        let options = CompileCatalogArtifactOptions::new(locale, chain.source_locale)
             .with_fallback_chain(&ferrocat_fallback_chain_refs)
             .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
             .with_source_fallback(true)
@@ -731,23 +732,21 @@ impl SharedCatalogSet {
     ) -> Result<BTreeMap<String, CatalogArtifactSourceKey>, String> {
         let chain = self.collect_loaded_chain(catalog_index, locale, resource_path)?;
         let ferrocat_fallback_chain =
-            ferrocat_fallback_chain(&chain.fallback_chain, locale, &self.config.source_locale);
+            ferrocat_fallback_chain(&chain.fallback_chain, locale, chain.source_locale);
         let ferrocat_fallback_chain_refs = ferrocat_fallback_chain
             .iter()
             .map(String::as_str)
             .collect::<Vec<_>>();
         let icu_options = runtime_icu_options();
-        let artifact_options =
-            CompileCatalogArtifactOptions::new(locale, &self.config.source_locale)
-                .with_fallback_chain(&ferrocat_fallback_chain_refs)
-                .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
-                .with_source_fallback(true)
-                .with_icu_compatibility(true)
-                .with_strict_icu(false)
-                .with_icu_options(icu_options);
-        let report_options =
-            CompileCatalogArtifactReportOptions::new(locale, &self.config.source_locale)
-                .with_options(artifact_options);
+        let artifact_options = CompileCatalogArtifactOptions::new(locale, chain.source_locale)
+            .with_fallback_chain(&ferrocat_fallback_chain_refs)
+            .with_key_strategy(CompiledKeyStrategy::FerrocatV1)
+            .with_source_fallback(true)
+            .with_icu_compatibility(true)
+            .with_strict_icu(false)
+            .with_icu_options(icu_options);
+        let report_options = CompileCatalogArtifactReportOptions::new(locale, chain.source_locale)
+            .with_options(artifact_options);
 
         let report = ferrocat_compile_catalog_artifact_report(&chain.catalogs, &report_options)
             .map_err(|error| PalamedesError::CompileCatalogArtifact(error).to_string())?;
@@ -809,7 +808,8 @@ impl SharedCatalogSet {
         }
 
         let root_dir = Path::new(&self.config.root_dir);
-        let fallback_chain = resolve_locale_chain(&self.config, locale);
+        let source_locale = catalog.effective_source_locale(&self.config.source_locale);
+        let fallback_chain = resolve_locale_chain(&self.config, source_locale, locale);
         let mut watch_files = Vec::with_capacity(fallback_chain.len());
         let mut by_locale = BTreeMap::<&str, &NormalizedParsedCatalog>::new();
 
@@ -845,6 +845,7 @@ impl SharedCatalogSet {
 
         Ok(LoadedCatalogChain {
             catalogs: by_locale.into_values().collect(),
+            source_locale,
             watch_files,
             fallback_chain,
         })
@@ -853,6 +854,7 @@ impl SharedCatalogSet {
 
 struct LoadedCatalogChain<'a> {
     catalogs: Vec<&'a NormalizedParsedCatalog>,
+    source_locale: &'a str,
     watch_files: Vec<PathBuf>,
     fallback_chain: Vec<String>,
 }
@@ -864,6 +866,7 @@ fn load_single_catalog_for_compile(
 ) -> Result<Option<NormalizedParsedCatalog>, String> {
     let root_dir = Path::new(&config.root_dir);
     let catalog = &config.catalogs[catalog_index];
+    let source_locale = catalog.effective_source_locale(&config.source_locale);
     let path = try_resolve_catalog_file_path(root_dir, &catalog.path, locale, catalog.format)
         .map_err(|error| error.to_string())?;
     let (relative_parent, file_name) =
@@ -884,7 +887,7 @@ fn load_single_catalog_for_compile(
     }) else {
         return Ok(None);
     };
-    let options = ParseCatalogOptions::new(&content, &config.source_locale)
+    let options = ParseCatalogOptions::new(&content, source_locale)
         .with_locale(locale)
         .with_mode(catalog.format.ferrocat_mode());
     let parsed = parse_catalog_for_compile(options).map_err(|source_error| {

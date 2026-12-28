@@ -84,9 +84,10 @@ pub(super) struct ReadCatalogSourcesResult {
 pub(super) fn load_catalogs(
     files: &[ResolvedCatalogFile],
     config: &CatalogArtifactConfig,
+    source_locale: &str,
 ) -> PalamedesResult<LocaleCatalogs> {
     let sources = read_catalog_sources(files, config)?;
-    parse_catalog_sources(&sources, &config.source_locale)
+    parse_catalog_sources(&sources, source_locale)
 }
 
 /// Reads every configured dependency through verified [`ContainedDir`] handles
