@@ -11,10 +11,10 @@ description = "Native command-line interface for Palamedes."
 readme = "README.md"
 keywords = ["i18n", "internationalization", "cli", "gettext", "ferramenta"]
 categories = ["command-line-utilities", "internationalization", "development-tools"]
-# ADR-014 keeps a Node-free escape hatch open, which `cargo install
-# palamedes-cli` would serve. That decision is still open
-# (sebastian-software/palamedes#1153); until then nothing may reach the
-# registry by accident.
+# ADR-014 keeps `palamedes-cli` off crates.io: `cargo install` cannot install
+# the external localized UI catalogs alongside `pmds`. Node-free standalone
+# distribution uses GitHub Release prefix archives (`bin/pmds` +
+# `share/palamedes/locales/`) and Homebrew instead (#1310).
 publish = false
 
 [lints]

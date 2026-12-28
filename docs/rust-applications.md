@@ -252,6 +252,16 @@ Windows builds produce `greeting-cli.exe`; copy it and the catalog files with
 your platform's packaging tools. Neither installation needs Node, PO files, a
 Palamedes checkout, or an English language file to render German.
 
+For system-wide or Homebrew installations outside a single flat directory, a
+standard Unix prefix layout works well: place the binary at `<prefix>/bin/<app>`
+and the compiled catalogs at `<prefix>/share/<app>/locales/<locale>.pmd.json`,
+then resolve `../share/<app>/locales` relative to
+`std::fs::canonicalize(std::env::current_exe()?)?` so symlinked binaries (such as
+Homebrew's `/opt/homebrew/bin/<app>`) always load the matching version's
+catalogs. Because `cargo install` copies only the executable and discards
+sidecar files, distribute Rust CLIs that use external catalogs via prefix release
+archives, Homebrew, or OS packages rather than bare `cargo install`.
+
 The application owns locale selection and path discovery. A CLI might inspect
 `LC_ALL`, `LC_MESSAGES`, and `LANG`; a service might resolve a locale per request.
 The runtime does not read headers or environment variables or search directories.

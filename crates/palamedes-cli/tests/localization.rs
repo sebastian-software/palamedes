@@ -231,6 +231,94 @@ fn installed_binary_loads_only_the_external_requested_language_without_node() {
 }
 
 #[test]
+fn fhs_prefix_installation_loads_external_catalogs_across_symlinks() {
+    let directory = tempfile::tempdir().unwrap();
+    let prefix = directory.path().join("prefix");
+    let bin_dir = prefix.join("bin");
+    let share_locales = prefix.join("share").join("palamedes").join("locales");
+    fs::create_dir_all(&bin_dir).unwrap();
+    fs::create_dir_all(&share_locales).unwrap();
+    let executable = bin_dir.join(format!("pmds{}", std::env::consts::EXE_SUFFIX));
+    common::install_pmds_copy(&executable);
+    let source = std::path::Path::new(concat!(env!("OUT_DIR"), "/catalogs/de.pmd.json"));
+    fs::copy(source, share_locales.join("de.pmd.json")).unwrap();
+
+    let output = common::output(
+        Command::new(&executable)
+            .arg("version")
+            .current_dir(directory.path())
+            .env("PATH", "")
+            .env("PALAMEDES_UI_LOCALE", "de")
+            .env_remove("PALAMEDES_UI_CATALOG_DIR")
+            .env("PALAMEDES_UPDATE_CHECK", "0"),
+    );
+    assert!(output.status.success(), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Schnelle i18n-Werkzeuge"));
+    assert!(output.stderr.is_empty());
+
+    #[cfg(unix)]
+    {
+        let links = directory.path().join("opt-bin");
+        fs::create_dir(&links).unwrap();
+        let linked = links.join("pmds");
+        std::os::unix::fs::symlink(&executable, &linked).unwrap();
+        let output = common::output(
+            Command::new(linked)
+                .arg("--help")
+                .env("PALAMEDES_UI_LOCALE", "de")
+                .env_remove("PALAMEDES_UI_CATALOG_DIR")
+                .env("PALAMEDES_UPDATE_CHECK", "0"),
+        );
+        assert!(output.status.success(), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains("Aufruf:"));
+    }
+
+    // Missing English catalog reports both the adjacent and FHS searched paths.
+    let missing_en = common::output(
+        Command::new(&executable)
+            .arg("--help")
+            .env("PALAMEDES_UI_LOCALE", "en")
+            .env_remove("PALAMEDES_UI_CATALOG_DIR")
+            .env("PALAMEDES_UPDATE_CHECK", "0"),
+    );
+    assert_eq!(missing_en.status.code(), Some(1));
+    let missing_stderr = String::from_utf8_lossy(&missing_en.stderr);
+    assert!(missing_stderr.contains("pmds-locales"), "{missing_stderr}");
+    assert!(
+        missing_stderr.contains("share") && missing_stderr.contains("palamedes"),
+        "{missing_stderr}"
+    );
+    assert!(missing_stderr.contains("en.pmd.json"), "{missing_stderr}");
+
+    // A corrupt adjacent catalog must fail immediately rather than falling back to share/.
+    let adjacent = bin_dir.join("pmds-locales");
+    fs::create_dir(&adjacent).unwrap();
+    fs::write(adjacent.join("de.pmd.json"), "{not valid json").unwrap();
+    let corrupt = common::output(
+        Command::new(&executable)
+            .arg("--help")
+            .env("PALAMEDES_UI_LOCALE", "de")
+            .env_remove("PALAMEDES_UI_CATALOG_DIR")
+            .env("PALAMEDES_UPDATE_CHECK", "0"),
+    );
+    assert_eq!(corrupt.status.code(), Some(1));
+    let corrupt_stderr = String::from_utf8_lossy(&corrupt.stderr);
+    let searched_section = corrupt_stderr
+        .split("Searched locations:")
+        .nth(1)
+        .and_then(|rest| rest.split("Cause:").next())
+        .expect("Searched locations section");
+    assert!(
+        searched_section.contains("pmds-locales"),
+        "{searched_section}"
+    );
+    assert!(
+        !searched_section.contains("share"),
+        "corrupt adjacent catalog must not fall back to share/: {searched_section}"
+    );
+}
+
+#[test]
 fn broken_catalog_bootstrap_names_the_locale_path_cause_and_repair() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("de.pmd.json");
