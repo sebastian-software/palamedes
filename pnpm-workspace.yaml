@@ -41,7 +41,8 @@ overrides:
   "@vercel/blob>undici": "8.12.2"
   "body-parser@2.3.0": "2.4.0"
   "hono@4.13.7": "4.13.16"
-  "vite@8.2.2": "8.2.4"
+  "vite@8.2.2": "8.2.6"
+  "vite@8.3.5": "8.3.8"
   "vitest@4.1.11": "4.1.12"
   "@vitest/coverage-v8@4.1.11": "4.1.12"
   "zod@4.4.3 || 4.5.4": "4.6.6"
@@ -60,7 +61,19 @@ overrides:
   # i18next-cli 1.98 pins minimatch 11.0.9 exactly; 11.0.13 is a patch on the same line.
   # Remove it once i18next-cli resolves a minimatch at or above 11.0.10.
   "minimatch@11.0.9": "11.0.13"
-  "waku>vite": "^8.2.0"
+  # jsdom 30.0.1 permits 8.1.1; Solid's Babel plugins declare ^7.1.2 and only use
+  # parse/parseFragment/serialize, which work on Node >=24 via require(esm).
+  # Remove once upstream Solid plugins adopt parse5 >=8.1.1.
+  "parse5": "8.1.1"
+  # css-select 6.0.0 (via svgo 4.1.0) declares domutils ^3.2.2; 4.1.2 patches
+  # GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr and loads via require(esm) on Node >=24.
+  # Remove once svgo adopts css-select >=7 / domutils >=4.1.0.
+  "css-select>domutils": "4.1.2"
+  # @mapbox/node-pre-gyp 2.0.3 (via nitropack -> @vercel/nft) declares tar ^7.4.0;
+  # 8.2.2 preserves CJS tar.extract/tar.create exports and patches the <8.0.2 advisories.
+  # Remove once @mapbox/node-pre-gyp adopts tar >=8.0.2.
+  "@mapbox/node-pre-gyp>tar": "8.2.2"
+  "waku>vite": "8.2.6"
   "waku>@vitejs/plugin-react": "^6.0.5"
 
 # Ardo 6 requires a physical installed package, even when its peers match.

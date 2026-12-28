@@ -1,6 +1,13 @@
 # A separate workspace: vue-tsc needs TypeScript 6, the main workspace compiles with TypeScript 7.
 packages:
   - .
+
+overrides:
+  # @mapbox/node-pre-gyp 2.0.3 (via nitropack -> @vercel/nft) declares tar ^7.4.0;
+  # 8.2.2 preserves CJS tar.extract/tar.create exports and patches the <8.0.2 advisories.
+  # Remove once @mapbox/node-pre-gyp adopts tar >=8.0.2.
+  "@mapbox/node-pre-gyp>tar": "8.2.2"
+
 onlyBuiltDependencies:
   - "@parcel/watcher"
   - esbuild
