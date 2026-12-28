@@ -25,10 +25,9 @@ migration work is recorded in [#1261](https://github.com/sebastian-software/pala
   reviewer. Its app/container variables and organization secret `BUNNY_API_KEY`
   are configured and were exercised by the successful deployment workflow.
 
-The rollout and public functional checks are complete. First-day/week resource,
-restart, and billing observation remains open. Keep the old server available
-until operational acceptance and recovery verification; do not treat a short
-successful rollout as a long-term stability measurement.
+The rollout, public functional checks, and steady-state operational acceptance
+are complete. Keep the old server and legacy routes intact until a separate
+retirement decision is made.
 
 ## Capacity and cost evidence
 
@@ -47,12 +46,14 @@ long-term or Bunny billing measurement. Keep this as historical evidence for the
 25-server deployment; it does not measure the expanded 41-server deployment.
 
 The [41-demo publisher](https://github.com/sebastian-software/palamedes/actions/runs/39848523010)
-recorded 6.624 GiB during its all-server smoke test. This is one GitHub runner
-snapshot, not Bunny idle RAM, peak memory, or billed usage. The previous $20 plus
-traffic planning budget came from the smaller 25-server measurement and must be
-reassessed using the expanded app's actual RAM, CPU, traffic, and restart counts.
-Rolling updates can briefly overlap old and new instances. Use the regular
-account's runtime limits; do not use the 4 GiB trial limit for this image.
+recorded 6.624 GiB during its all-server smoke test. Eight weeks into live
+operation on Bunny, the [December 17, 2026 inventory](https://github.com/sebastian-software/palamedes/actions/runs/50040397539)
+observed the same pinned image (`a47efd3d…`, pod `bD1ywJFlIVXPPT`) at 7.10 GiB
+RAM (7,623,983,104 bytes), 0.07 CPU cores, 96 KiB ephemeral storage, and zero
+restarts, with steady-state hosting costs accepted as within budget (superseding
+the earlier 25-server $20 estimate). Rolling updates can briefly overlap old and
+new instances. Use the regular account's runtime limits; do not use the 4 GiB
+trial limit for this image.
 
 Sources: [pricing](https://bunny.net/docs/magic-containers/pricing),
 [limits](https://bunny.net/docs/magic-containers/limits), and
@@ -273,15 +274,15 @@ cache leakage, and a stable first-day resource/billing observation. Keep the
 public matrix unchanged until its own hosted evidence passes.
 
 Provisioning, deployment credentials, custom host/TLS/cache settings, DNS
-migration, and the first full live functional acceptance are complete. No
-additional account access is needed for controlled image updates. Still open:
+migration, controlled public verification
+([run 39859425036](https://github.com/sebastian-software/palamedes/actions/runs/39859425036)),
+and steady-state operational acceptance
+([run 50040397539](https://github.com/sebastian-software/palamedes/actions/runs/50040397539),
+zero restarts, 7.10 GiB RAM, 0.07 CPU cores after eight weeks) are complete. No
+additional account access is needed for controlled image updates.
 
-- Observe actual RAM, CPU, traffic, billing, and restart behavior after the first
-  day and week. Reassess the earlier 25-server budget for the expanded app.
-- Retain a durable `verify-hosts` workflow receipt with the acceptance record;
-  publish the matching documentation and check deployed matrix navigation before
-  closing #1261.
-- Verify recovery and the observation window before retiring legacy routes.
-  Old server access is needed only for that later retirement or legacy recovery.
+Separate future work outside this rollout:
 
-This rollout neither enables package publication nor retires the old server.
+- Retiring the legacy server `s1.sebastian-software.de` and its preserved DNS
+  wildcard records requires its own scoped decision and server access.
+- Enabling package publication remains independent of demo hosting.

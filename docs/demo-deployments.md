@@ -49,17 +49,19 @@ keys. Public browser acceptance follows the completed rollout.
 
 ## Deployment Evidence
 
-| Evidence          | Verified value                                                                                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source revision   | `a47efd3d416755f98de7ce8474a1b30efa23d459`                                                                                                                                   |
-| Verifier contract | [HTTP redirects, framework identity, and hosted browser contracts](https://github.com/sebastian-software/palamedes/commit/f00bf93e3fcefb689e05421b12de9d39880bae8b)          |
-| Image             | `ghcr.io/sebastian-software/palamedes-examples@sha256:925e3f3c62feb135deacd2b9a6772ecec375850f7c403a347bc299f71f0aa429`                                                      |
-| Publisher         | [Successful build, all-41 smoke test, and publication](https://github.com/sebastian-software/palamedes/actions/runs/39848523010)                                             |
-| Image update      | [Pinned image update and saved previous image](https://github.com/sebastian-software/palamedes/actions/runs/39850579025)                                                     |
-| Active rollout    | [Ready Frankfurt pod on the new digest, zero restarts](https://github.com/sebastian-software/palamedes/actions/runs/39851566668)                                             |
-| Runtime           | `palamedes-demos`, app `5DAx1z3T6GFLvSa`; one active Frankfurt instance, 41 HTTP CDN endpoints; readiness port 4080 remains private                                          |
-| Public acceptance | [41 hosted contracts and 101 hostname checks: receipts and completion time](https://github.com/sebastian-software/palamedes/pull/1326)                                       |
-| Previous image    | Source `99cb527b16e7874735512fe96926cbe89d4d5ca7`, digest `sha256:f626d067ba1224af62cbdc326200d4a7c7533b4bb17d9f404c3304af5fcb6101`; saved by the image updater for rollback |
+| Evidence                | Verified value                                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source revision         | `a47efd3d416755f98de7ce8474a1b30efa23d459`                                                                                                                                                  |
+| Verifier contract       | [HTTP redirects, framework identity, and hosted browser contracts](https://github.com/sebastian-software/palamedes/commit/f00bf93e3fcefb689e05421b12de9d39880bae8b)                         |
+| Image                   | `ghcr.io/sebastian-software/palamedes-examples@sha256:925e3f3c62feb135deacd2b9a6772ecec375850f7c403a347bc299f71f0aa429`                                                                     |
+| Publisher               | [Successful build, all-41 smoke test, and publication](https://github.com/sebastian-software/palamedes/actions/runs/39848523010)                                                            |
+| Image update            | [Pinned image update and saved previous image](https://github.com/sebastian-software/palamedes/actions/runs/39850579025)                                                                    |
+| Active rollout          | [Ready Frankfurt pod on the new digest, zero restarts](https://github.com/sebastian-software/palamedes/actions/runs/39851566668)                                                            |
+| Runtime                 | `palamedes-demos`, app `5DAx1z3T6GFLvSa`; one active Frankfurt instance, 41 HTTP CDN endpoints; readiness port 4080 remains private                                                         |
+| Public acceptance       | [41 hosted contracts and 101 hostname checks: receipts and completion time](https://github.com/sebastian-software/palamedes/pull/1326)                                                      |
+| Controlled verification | [Workflow `verify-hosts` receipt across all 41 demos and 101 hostnames](https://github.com/sebastian-software/palamedes/actions/runs/39859425036)                                           |
+| Steady-state check      | [December 17, 2026 inventory](https://github.com/sebastian-software/palamedes/actions/runs/50040397539): pod `bD1ywJFlIVXPPT` ready after 8 weeks, 0 restarts, 7.10 GiB RAM, 0.07 CPU cores |
+| Previous image          | Source `99cb527b16e7874735512fe96926cbe89d4d5ca7`, digest `sha256:f626d067ba1224af62cbdc326200d4a7c7533b4bb17d9f404c3304af5fcb6101`; saved by the image updater for rollback                |
 
 Bunny reported the final image active before browser verification began; the
 previous instance had retired. The browser batch checks repeated SSR language
@@ -85,9 +87,15 @@ batch. The cookie read checks observe real Chromium response headers, including
 `Set-Cookie`, without replacing the browser transport. A successful build or
 image-update submission alone does not establish live acceptance.
 
-First-day and first-week resource, restart, and billing observations remain open.
-Keep the old server and saved DNS values available until operational acceptance.
-Rollout history is recorded in [#1261](https://github.com/sebastian-software/palamedes/issues/1261).
+Steady-state operational acceptance passed on December 17, 2026
+([read-only inventory](https://github.com/sebastian-software/palamedes/actions/runs/50040397539))
+after eight weeks on the pinned 41-demo digest: pod `bD1ywJFlIVXPPT` stayed
+`ready` with zero restarts, 7.10 GiB RAM (7,623,983,104 bytes), 0.07 CPU cores,
+and 96 KiB ephemeral storage across all 41 endpoints and five DNS zones. Rollout
+history is recorded in [#1261](https://github.com/sebastian-software/palamedes/issues/1261)
+and [#1317](https://github.com/sebastian-software/palamedes/issues/1317).
+Retiring the old server `s1.sebastian-software.de` and legacy DNS records
+remains a separate decision.
 
 ## Repeat Verification
 
@@ -247,7 +255,8 @@ The preserved old target is `s1.sebastian-software.de`. Restore only the affecte
 explicit records to their saved prior values for a DNS rollback; leave domain
 roots, mail, and unrelated routes alone. The nine Next.js records were restored
 to the old server and verified before their final Bunny cutover, rehearsing that
-rollback path. Do not retire the server during the first-day observation.
+rollback path. Retiring the old server and legacy wildcard records requires its
+own scoped decision.
 
 ## Container Image Publication
 
