@@ -128,7 +128,10 @@ Route examples follow this rule set:
 - unsupported locale values fall back to the default locale in app-specific
   framework code
 
-This is the verified path for SEO-oriented or shareable locale URLs.
+This is the verified path for SEO-oriented or shareable locale URLs. For a
+complete offline static export combining a route table, page availability,
+trailing-slash normalization, and host-owned redirects, see
+[Static Multilingual Route Table](#static-multilingual-route-table).
 
 ## Advisory Host Mapping For Routes
 
@@ -354,6 +357,190 @@ deployments, append `; Secure` when writing client-side choice cookies, and set
 `Secure` (plus `HttpOnly` only when client JavaScript neither reads nor writes the
 cookie) on server-managed locale cookies. See
 [Cookie Attributes And HTTPS](./security.md#cookie-attributes-and-https).
+
+## Static Multilingual Route Table
+
+For a static or prerendered site with a route prefix (`/:locale/...`), keep the
+host in charge of the route table, page availability, trailing-slash policy, and
+redirects while delegating locale validation, prefix manipulation, switch
+metadata, and base SEO descriptors to `defineLocaleControls()`.
+
+Keep **stable page IDs** (content keys such as `root`, `team`, and `legal`)
+separate from **emitted public paths** and **exported static files**. A content
+key identifies the page in code and content collections; it is neither a public
+URL nor a filename:
+
+| Page ID (content key) | Logical path | Available locales | Emitted public paths        | Exported static files                        |
+| --------------------- | ------------ | ----------------- | --------------------------- | -------------------------------------------- |
+| `root`                | `/`          | `en`, `de`        | `/en/`, `/de/`              | `/en/index.html`, `/de/index.html`           |
+| `team`                | `/team`      | `en`, `de`        | `/en/team/`, `/de/team/`    | `/en/team/index.html`, `/de/team/index.html` |
+| `legal`               | `/legal`     | `de` only         | `/de/legal/` (no `/en/...`) | `/de/legal/index.html`                       |
+
+Notice the difference for `team`: `"team"` is the language-neutral content key,
+`/en/team/` and `/de/team/` are the emitted canonical paths,
+`/en/team/index.html` and `/de/team/index.html` are the exported files, and an
+existing unprefixed inbound link like `/team` is a host redirect rather than a
+rendered page. Similarly, `root` maps to `/en/` and `/de/`, never `/en/root/`.
+
+```ts
+import { defineLocaleControls } from "@palamedes/core/locale";
+
+type Locale = "en" | "de";
+type PageId = "root" | "team" | "legal";
+
+const SITE_ORIGIN = "https://example.com";
+const locales = defineLocaleControls({
+  locales: ["en", "de"] as const,
+  defaultLocale: "en",
+});
+
+const ROUTE_TABLE: ReadonlyArray<{
+  id: PageId;
+  routePath: string;
+  availableLocales: readonly Locale[];
+}> = [
+  { id: "root", routePath: "/", availableLocales: ["en", "de"] },
+  { id: "team", routePath: "/team", availableLocales: ["en", "de"] },
+  { id: "legal", routePath: "/legal", availableLocales: ["de"] },
+];
+
+function ensureTrailingSlash(pathname: string): string {
+  const collapsed = pathname.replace(/\/+/gu, "/");
+  return collapsed === "" || collapsed === "/"
+    ? "/"
+    : collapsed.endsWith("/")
+      ? collapsed
+      : `${collapsed}/`;
+}
+
+function emitPublicPath(routePath: string, locale: Locale): string {
+  return ensureTrailingSlash(locales.canonicalUrl({ locale, pathname: routePath }));
+}
+
+function buildLocaleSwitches(page: (typeof ROUTE_TABLE)[number], currentLocale: Locale) {
+  return locales.switchItems({ currentLocale }).map((item) => {
+    const available = page.availableLocales.includes(item.locale);
+    return {
+      ...item,
+      available,
+      href: available ? emitPublicPath(page.routePath, item.locale) : null,
+    };
+  });
+}
+
+function buildPageSeoLinks(page: (typeof ROUTE_TABLE)[number], currentLocale: Locale) {
+  const xDefaultLocale = page.availableLocales.includes(locales.defaultLocale)
+    ? locales.defaultLocale
+    : false;
+
+  return locales
+    .seoLinks({ locale: currentLocale, pathname: page.routePath, xDefaultLocale })
+    .filter(
+      (link) =>
+        link.rel === "canonical" ||
+        link.hrefLang === "x-default" ||
+        page.availableLocales.includes(link.hrefLang),
+    )
+    .map((link) => ({
+      ...link,
+      href: new URL(ensureTrailingSlash(link.href), SITE_ORIGIN).href,
+    }));
+}
+```
+
+For `root` and `team`, both `en` and `de` emit self-referencing canonicals,
+reciprocal `en` and `de` `hreflang` alternates, and `x-default` pointing to the
+English canonical URL (`https://example.com/en/` and
+`https://example.com/en/team/`).
+
+### Trailing-Slash Normalization And Unprefixed Inbound Links
+
+In route mode, `defineLocaleControls()` strips trailing slashes
+(`canonicalUrl({ locale: "de", pathname: "/team/" })` returns `"/de/team"` and
+`replaceLocaleInPath("/en/", "de")` returns `"/de"`). Pick one canonical slash
+policy in the host and apply it consistently across emitted links and inbound
+redirects:
+
+- **Trailing-slash canonical URLs (directory index exports):** append a single
+  trailing slash when emitting public paths (`/en/`, `/en/team/`, `/de/team/`,
+  `/de/legal/`) so static hosts serve `<path>/index.html` directly without an
+  extra hop. Redirect non-canonical slash forms with a host-owned `301`
+  (`/en` -> `/en/`, `/en/team` -> `/en/team/`, `/de/team///` -> `/de/team/`),
+  preserving query strings.
+- **Slashless canonical URLs (clean-URL hosts):** keep `defineLocaleControls()`'s
+  slashless paths directly and redirect incoming trailing slashes (`/en/team/`
+  -> `301` -> `/en/team`).
+
+Handle existing unprefixed inbound links in the host as well:
+
+- Use `locales.extractLocaleFromPath(pathname)` to detect requests without a
+  configured locale prefix (`null` for `/`, `/team`, `/team/`, and `/legal`).
+- Redirect legacy unprefixed links to the canonical prefixed URL owned by the
+  host (`/team` and `/team/` -> `301` -> `/en/team/`, preserving query strings).
+- For `/`, either emit a static `301` to `/en/` or negotiate at the edge with
+  `locales.preferredLocale(acceptLanguageHeader)` returning `302` plus
+  `Vary: Accept-Language`.
+- When an unprefixed inbound link targets a page unavailable in `defaultLocale`
+  (such as `/legal` when only `/de/legal/` exists), redirect only to an
+  available translation (`/de/legal/`) or return `404`—never redirect to a
+  missing `/en/legal/`.
+- Keep every redirect rule in the host (static `_redirects`, CDN edge rules,
+  reverse proxy, or framework middleware). Never include redirecting source URLs
+  in `canonical`, `hreflang`, `x-default`, or sitemaps.
+
+### Unavailable Translations
+
+When a page exists in only a subset of configured locales (like `legal` in `de`
+only), keep unavailable destinations out of every generated link and response:
+
+- **SEO links:** filter `locales.seoLinks()` alternates to `page.availableLocales`
+  and pass `xDefaultLocale: false` when `defaultLocale` is unavailable (or pass
+  an explicit available locale such as `"de"` only if you intentionally want
+  that language to serve all other regions). Calling `seoLinks()` unfiltered on
+  `/de/legal/` would otherwise point both `hrefLang: "en"` and `x-default` at a
+  missing `/en/legal/`.
+- **Locale switches:** wrap `locales.switchItems({ currentLocale })` with the
+  route table and mark unavailable locales `{ available: false, href: null }`
+  (or omit them). If your UI offers a separate fallback link to `/en/`, keep it
+  out of `hreflang`.
+- **Client-side suggestions:** gate `locales.suggest()` against
+  `page.availableLocales`. Because `suggest()` does not know which pages exist,
+  an English browser on `/de/legal/` would otherwise receive a suggestion for
+  `/en/legal`.
+- **Direct requests:** return `404` for `/en/legal/` instead of rendering German
+  copy under an English URL.
+
+### Checking Generated Links Against Exported Files
+
+Validate the static build offline by mapping every generated page path, active
+switch `href`, `canonical`, `hreflang`, `x-default`, and host redirect target to
+its expected file in the build output set (appending `index.html` for
+trailing-slash paths or `.html` otherwise) and failing the build on any
+missing destination:
+
+- A complete export (`{"/en/index.html", "/de/index.html", "/en/team/index.html",
+"/de/team/index.html", "/de/legal/index.html"}`) produces zero broken links.
+- Omitting one file—for example `/de/team/index.html`—immediately flags the
+  broken `team:de` page, `team:en` switch, `de` `hreflang` alternates, `team:de`
+  canonical, and `/de/team` redirect target.
+- The same check catches unfiltered `seoLinks()` output on `legal` because
+  `/en/legal/index.html` is absent from the exported file set.
+
+The offline contract test in
+`packages/core/src/locale-static-route-table.test.ts` exercises this complete
+`root`, `team`, and `legal` route table end to end.
+
+### What `defineLocaleControls` Covers vs. Application Logic
+
+| Concern                                                                                                     | Covered by `defineLocaleControls` today                                                                            | Owned by host / application logic                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Configured locale checks (`isLocale`, `normalizeLocale`) and `Accept-Language` matching (`preferredLocale`) | Yes                                                                                                                | Choosing whether `/` redirects statically to `defaultLocale` (`301`) or negotiates per request (`302` with `Vary: Accept-Language`)                                                                                                       |
+| Reading or swapping the leading `/:locale` segment (`extractLocaleFromPath`, `replaceLocaleInPath`)         | Yes (always emits a leading `/:locale` segment without a trailing slash)                                           | Mapping stable page IDs (`root`, `team`, `legal`) to logical paths, per-locale translated slugs (such as `/de/impressum/`), and exported file paths                                                                                       |
+| Headless locale-switch metadata (`switchItems`: `locale`, `label`, `active`, `testId`)                      | Yes                                                                                                                | Attaching target `href`s and hiding or disabling locales where the current page has no translation                                                                                                                                        |
+| Base `canonical`, `hreflang`, and `x-default` descriptors (`canonicalUrl`, `seoLinks`)                      | Yes, when every available locale shares the same post-prefix path; `xDefaultLocale` overrides or omits `x-default` | Prepending the fixed production origin in route-only mode, enforcing trailing-slash normalization, filtering alternates to available translations, and assembling per-locale URLs via `canonicalUrl()` when slugs differ across languages |
+| Mismatch suggestion (`suggest`) and choice cookie helpers (`readChoice`, `serializeChoice`)                 | Yes (pure decision and cookie serialization)                                                                       | Suppressing suggestions whose `recommendedLocale` is unavailable on the current page, rendering UI, and writing/securing cookies                                                                                                          |
+| HTTP redirects, status codes, and `404` responses                                                           | No                                                                                                                 | Trailing-slash redirects (`/en/team` -> `301` -> `/en/team/`), unprefixed inbound links (`/team` -> `301` -> `/en/team/`), and `404` responses for unavailable translations (`/en/legal/`)                                                |
+| Exported-file link integrity verification                                                                   | No                                                                                                                 | Checking generated switches, SEO links, and redirect destinations against the exported static file set and failing the build on missing destinations                                                                                      |
 
 ## Security Considerations For Host And Cookie Strategies
 
