@@ -4,6 +4,8 @@
   "tag-separator": "-",
   "separate-pull-requests": false,
   "always-update": true,
+  "draft": true,
+  "force-tag-creation": true,
   "changelog-sections": [
     {
       "type": "feat",

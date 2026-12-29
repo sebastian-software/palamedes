@@ -360,6 +360,8 @@ jobs:
     needs:
       - determine-release
       - publish-native
+      - publish-js
+      - publish-cargo
     if: ${{ needs.determine-release.outputs.should_publish == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.dry_run) }}
     concurrency:
       group: ${{ needs.determine-release.outputs.should_publish == 'true' && format('publish-cli-archives-{0}', github.ref) || format('publish-cli-archives-{0}', github.run_id) }}
@@ -399,31 +401,13 @@ jobs:
           node ./scripts/generate-homebrew-formula.mjs --dir dist/cli-archives --tag "$tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: Upload standalone CLI archives and Homebrew formula to GitHub Release
+      - name: Upload standalone CLI archives to draft release and publish
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ steps.metadata.outputs.tag }}
-        run: |
-          set -euo pipefail
-          for attempt in $(seq 1 18); do
-            if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-              break
-            fi
-            if [ "$attempt" -eq 18 ]; then
-              echo "::error::GitHub release ${RELEASE_TAG} did not appear within the wait window"
-              exit 1
-            fi
-            echo "Waiting for GitHub release ${RELEASE_TAG} (attempt ${attempt}/18)..."
-            sleep 10
-          done
-          gh release upload "$RELEASE_TAG" \
-            dist/cli-archives/*.tar.gz \
-            dist/cli-archives/*.zip \
-            dist/cli-archives/palamedes.rb \
-            dist/cli-archives/SHA256SUMS \
-            --clobber
+        run: node ./scripts/publish-cli-release-assets.mjs --dir dist/cli-archives --tag "$RELEASE_TAG"
 
   publish-js:
     needs:
