@@ -38,6 +38,7 @@ mod jsx_message;
 mod mdx;
 mod message_metadata;
 mod placeholder_name;
+mod route_manifest;
 mod runtime_macro_manifest;
 mod runtime_message;
 pub mod sdk;
@@ -150,6 +151,12 @@ pub use message_metadata::{
     MessageMetadataDiagnostic, MessageMetadataInput, MessageMetadataValidationReport,
     MessageOriginMetadata, MessageSelectorKind, MessageSelectorMetadata, derive_message_metadata,
     normalize_message_metadata, validate_message_metadata,
+};
+#[doc(hidden)]
+pub use route_manifest::{
+    ROUTE_SLUG_COLLISION_CODE, ROUTE_SLUG_CONFLICT_CODE, ROUTE_SLUG_INVALID_CODE,
+    RouteManifestData, RouteManifestDiagnostic, RouteManifestRequest, RouteManifestResult,
+    URL_SLUG_CONTEXT, compile_route_manifest, render_route_manifest_module,
 };
 #[doc(hidden)]
 pub use runtime_macro_manifest::{

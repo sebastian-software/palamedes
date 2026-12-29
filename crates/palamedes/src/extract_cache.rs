@@ -28,7 +28,7 @@ use crate::source::{LintSuppression, SourceComment, SourceDiagnostic, SourceRule
 
 /// Bumped whenever the cached payload shape or the extractor's output changes
 /// in a way that makes previously stored entries wrong.
-const CACHE_SCHEMA: u32 = 11;
+const CACHE_SCHEMA: u32 = 12;
 
 /// Maximum bytes read from the advisory extraction cache file (64 MiB).
 const MAX_CACHE_FILE_BYTES: u64 = 64 * 1024 * 1024;

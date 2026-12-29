@@ -645,7 +645,13 @@ that runs without a bundler:
 
 ```sh
 pmds catalog compile --target js --output .palamedes/catalogs
+pmds catalog compile --target js --output .palamedes/catalogs --routes-out .palamedes/routes.mjs
 ```
+
+Pass `--routes-out <path>` with `--target js` to also emit a compact,
+parser-free route manifest module containing only `msgctxt "URL Slug"` segment
+maps for each compiled locale. When `--routes-out` is omitted, no route
+manifest work runs.
 
 Each module exports `messages` for `i18n.load()`. Because compiled JavaScript
 catalogs execute as code at runtime, treat source `.po`/`.fcl` catalogs as

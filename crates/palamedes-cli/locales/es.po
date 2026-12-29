@@ -509,3 +509,6 @@ msgstr "Error en la operación de informes de uso: {message}"
 
 msgid "pmds: Palamedes {latest} is available (installed {installed}). Update with your original package manager; for npm, run: npm install @palamedes/cli@latest"
 msgstr "pmds: Palamedes {latest} está disponible (instalado: {installed}). Actualiza con tu gestor de paquetes original; para npm: npm install @palamedes/cli@latest"
+
+msgid "Output file for the compiled route manifest module (JavaScript target only)."
+msgstr "Archivo de salida para el módulo compilado del manifiesto de rutas (solo destino JavaScript)."

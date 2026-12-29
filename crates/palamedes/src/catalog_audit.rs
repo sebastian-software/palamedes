@@ -14,6 +14,10 @@ use crate::error::{PalamedesError, PalamedesResult};
 use crate::icu_compatibility::ParsedSourceIcu;
 use crate::icu_text::RUNTIME_ICU_SYNTAX_POLICY;
 use crate::message_metadata::MessageMetadataInput;
+use crate::route_manifest::{
+    ROUTE_SLUG_COLLISION_CODE, ROUTE_SLUG_INVALID_CODE, URL_SLUG_CONTEXT, normalize_route_slug_key,
+    validate_route_slug_segment,
+};
 
 use super::catalog_artifact::{CatalogArtifactConfig, CatalogConfig, resolve_catalog_path};
 
@@ -137,6 +141,7 @@ pub fn audit_catalogs(request: CatalogAuditRequest) -> PalamedesResult<CatalogAu
         summary: CatalogAuditSummary::default(),
         diagnostics: Vec::new(),
     };
+    let mut route_slug_tracker = RouteSlugCollisionTracker::default();
 
     for catalog in &request.config.catalogs {
         let source_locale = catalog.effective_source_locale(&request.config.source_locale);
@@ -218,9 +223,134 @@ pub fn audit_catalogs(request: CatalogAuditRequest) -> PalamedesResult<CatalogAu
                 &mut result,
             );
         }
+        add_route_slug_diagnostics(
+            &loaded,
+            source_locale,
+            &target_locales,
+            &request.locales,
+            &paths_by_locale,
+            &mut route_slug_tracker,
+            &mut result,
+        );
     }
 
     Ok(result)
+}
+
+#[derive(Default)]
+struct RouteSlugCollisionTracker {
+    seen_by_locale: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+fn add_route_slug_diagnostics(
+    loaded: &[LoadedAuditCatalog],
+    source_locale: &str,
+    target_locales: &[String],
+    requested_locales: &[String],
+    paths_by_locale: &BTreeMap<String, PathBuf>,
+    tracker: &mut RouteSlugCollisionTracker,
+    result: &mut CatalogAuditResult,
+) {
+    let has_route_slugs = loaded.iter().any(|entry| {
+        entry.catalog.iter().any(|message| {
+            message.obsolete.is_none() && message.msgctxt.as_deref() == Some(URL_SLUG_CONTEXT)
+        })
+    });
+    if !has_route_slugs {
+        return;
+    }
+
+    let mut locales_to_check = Vec::with_capacity(target_locales.len() + 1);
+    if requested_locales.is_empty()
+        || requested_locales
+            .iter()
+            .any(|locale| locale == source_locale)
+    {
+        locales_to_check.push(source_locale.to_owned());
+    }
+    for locale in target_locales {
+        if !locales_to_check.contains(locale) {
+            locales_to_check.push(locale.clone());
+        }
+    }
+    locales_to_check.sort();
+
+    for locale in locales_to_check {
+        let Some(entry) = loaded.iter().find(|entry| {
+            entry.catalog.parsed_catalog().locale.as_deref() == Some(locale.as_str())
+        }) else {
+            continue;
+        };
+        let Some(path) = paths_by_locale.get(&locale) else {
+            continue;
+        };
+        let catalog_path = path.to_string_lossy().into_owned();
+
+        let mut slug_messages = entry
+            .catalog
+            .iter()
+            .filter(|message| {
+                message.obsolete.is_none() && message.msgctxt.as_deref() == Some(URL_SLUG_CONTEXT)
+            })
+            .collect::<Vec<_>>();
+        slug_messages.sort_by(|left, right| left.msgid.cmp(&right.msgid));
+
+        let seen = tracker.seen_by_locale.entry(locale.clone()).or_default();
+        for message in slug_messages {
+            let Some(value) = singular_translation(message).filter(|value| !value.is_empty())
+            else {
+                continue;
+            };
+
+            if let Err(reason) = validate_route_slug_segment(value) {
+                result.summary.diagnostics += 1;
+                result.summary.errors += 1;
+                result.diagnostics.push(CatalogAuditDiagnostic {
+                    severity: CatalogDiagnosticSeverity::Error,
+                    code: ROUTE_SLUG_INVALID_CODE.to_owned(),
+                    message: format!(
+                        "Translated URL slug \"{value}\" in locale \"{locale}\" is invalid: {reason}."
+                    ),
+                    catalog_path: catalog_path.clone(),
+                    locale: Some(locale.clone()),
+                    source_key: Some(CatalogDiagnosticSourceKey {
+                        message: message.msgid.clone(),
+                        context: message.msgctxt.clone(),
+                    }),
+                    name: Some(value.to_owned()),
+                    span: None,
+                });
+            }
+
+            let normalized = normalize_route_slug_key(value);
+            if normalized.is_empty() {
+                continue;
+            }
+            if let Some(first_msgid) = seen.get(&normalized) {
+                if first_msgid != &message.msgid {
+                    result.summary.diagnostics += 1;
+                    result.summary.errors += 1;
+                    result.diagnostics.push(CatalogAuditDiagnostic {
+                        severity: CatalogDiagnosticSeverity::Error,
+                        code: ROUTE_SLUG_COLLISION_CODE.to_owned(),
+                        message: format!(
+                            "Translated URL slug \"{value}\" in locale \"{locale}\" collides with another URL Slug entry (\"{first_msgid}\")."
+                        ),
+                        catalog_path: catalog_path.clone(),
+                        locale: Some(locale.clone()),
+                        source_key: Some(CatalogDiagnosticSourceKey {
+                            message: message.msgid.clone(),
+                            context: message.msgctxt.clone(),
+                        }),
+                        name: Some(normalized),
+                        span: None,
+                    });
+                }
+            } else {
+                seen.insert(normalized, message.msgid.clone());
+            }
+        }
+    }
 }
 
 fn add_icu_compatibility_diagnostics(
@@ -1130,6 +1260,189 @@ msgstr "Hallo {{name}}"
             "diagnostics: {:?}",
             report.diagnostics
         );
+
+        let _ = fs::remove_dir_all(&fixture);
+    }
+
+    #[test]
+    fn route_slug_audit_skips_catalogs_without_url_slug_entries() {
+        let fixture = create_fixture_dir("catalog-audit-no-slugs");
+        let locale_dir = fixture.join("src/locales");
+        fs::create_dir_all(&locale_dir).expect("locale dir");
+        fs::write(
+            locale_dir.join("en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Hello / world :param\"\nmsgstr \"\"\n",
+        )
+        .expect("write en");
+        fs::write(
+            locale_dir.join("de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Hello / world :param\"\nmsgstr \"Hallo / Welt :param\"\n",
+        )
+        .expect("write de");
+
+        let result = audit_catalogs(CatalogAuditRequest {
+            config: config(&fixture),
+            locales: vec!["de".to_owned()],
+            checks: CatalogAuditCheckOptions::default(),
+            metadata: Vec::new(),
+        })
+        .expect("audit");
+
+        assert_eq!(result.summary.errors, 0);
+        assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
+        let _ = fs::remove_dir_all(&fixture);
+    }
+
+    #[test]
+    fn route_slug_audit_validates_url_safety_and_per_locale_collisions() {
+        let fixture = create_fixture_dir("catalog-audit-route-slugs");
+        let locale_dir = fixture.join("src/locales");
+        fs::create_dir_all(&locale_dir).expect("locale dir");
+        fs::write(
+            locale_dir.join("en.po"),
+            r#"msgid ""
+msgstr ""
+"Language: en\n"
+
+msgctxt "URL Slug"
+msgid "products"
+msgstr ""
+
+msgctxt "URL Slug"
+msgid "goods"
+msgstr ""
+
+msgctxt "URL Slug"
+msgid "about"
+msgstr ""
+
+msgctxt "URL Slug"
+msgid "slash-bad"
+msgstr ""
+
+msgctxt "URL Slug"
+msgid "param-bad"
+msgstr ""
+
+msgctxt "URL Slug"
+msgid "space-bad"
+msgstr ""
+"#,
+        )
+        .expect("write en");
+        fs::write(
+            locale_dir.join("de.po"),
+            r#"msgid ""
+msgstr ""
+"Language: de\n"
+
+msgctxt "URL Slug"
+msgid "products"
+msgstr "produkte"
+
+msgctxt "URL Slug"
+msgid "goods"
+msgstr "Produkte"
+
+msgctxt "URL Slug"
+msgid "about"
+msgstr "about"
+
+msgctxt "URL Slug"
+msgid "slash-bad"
+msgstr "nested/path"
+
+msgctxt "URL Slug"
+msgid "param-bad"
+msgstr ":slug"
+
+msgctxt "URL Slug"
+msgid "space-bad"
+msgstr "my products"
+"#,
+        )
+        .expect("write de");
+        fs::write(
+            locale_dir.join("es.po"),
+            r#"msgid ""
+msgstr ""
+"Language: es\n"
+
+msgctxt "URL Slug"
+msgid "products"
+msgstr "productos"
+
+msgctxt "URL Slug"
+msgid "goods"
+msgstr "bienes"
+
+msgctxt "URL Slug"
+msgid "about"
+msgstr "about"
+
+msgctxt "URL Slug"
+msgid "slash-bad"
+msgstr "valido-1"
+
+msgctxt "URL Slug"
+msgid "param-bad"
+msgstr "valido-2"
+
+msgctxt "URL Slug"
+msgid "space-bad"
+msgstr "valido-3"
+"#,
+        )
+        .expect("write es");
+
+        let result = audit_catalogs(CatalogAuditRequest {
+            config: config(&fixture),
+            locales: vec!["de".to_owned(), "es".to_owned()],
+            checks: CatalogAuditCheckOptions::default(),
+            metadata: Vec::new(),
+        })
+        .expect("audit");
+
+        let invalid = result
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == "route-slug-invalid")
+            .collect::<Vec<_>>();
+        assert_eq!(invalid.len(), 3, "invalid diagnostics: {:?}", invalid);
+        assert!(invalid.iter().all(|diagnostic| {
+            diagnostic.severity == crate::CatalogDiagnosticSeverity::Error
+                && diagnostic.locale.as_deref() == Some("de")
+        }));
+
+        let collisions = result
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == "route-slug-collision")
+            .collect::<Vec<_>>();
+        assert_eq!(
+            collisions.len(),
+            1,
+            "collision diagnostics: {:?}",
+            collisions
+        );
+        assert_eq!(collisions[0].locale.as_deref(), Some("de"));
+        assert!(
+            collisions[0]
+                .source_key
+                .as_ref()
+                .is_some_and(|key| key.context.as_deref() == Some("URL Slug"))
+        );
+
+        // Identical slug "about" across `de` and `es` is explicitly allowed.
+        assert!(
+            !result
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.locale.as_deref() == Some("es")),
+            "es locale must have no route diagnostics: {:?}",
+            result.diagnostics
+        );
+        assert_eq!(result.summary.errors, 4);
 
         let _ = fs::remove_dir_all(&fixture);
     }

@@ -110,7 +110,7 @@ impl CompilationSnapshot {
     }
 }
 
-pub(super) fn resolve_locale_chain(
+pub(crate) fn resolve_locale_chain(
     config: &CatalogArtifactConfig,
     source_locale: &str,
     locale: &str,

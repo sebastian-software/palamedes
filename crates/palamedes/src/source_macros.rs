@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use oxc_ast::ast::{
     CallExpression, Expression, ImportDeclaration, ImportDeclarationSpecifier, ImportOrExportKind,
@@ -12,6 +12,10 @@ pub(crate) const PALAMEDES_MACRO_PACKAGES: [&str; 4] = [
     "@palamedes/remix/macro",
     "@palamedes/solid/macro",
 ];
+
+pub(crate) const PALAMEDES_ROUTES_PACKAGE: &str = "@palamedes/core/routes";
+pub(crate) const DEFINE_ROUTE_HELPER: &str = "defineRoute";
+pub(crate) const URL_SLUG_CONTEXT: &str = "URL Slug";
 
 #[derive(Clone, Debug)]
 pub(crate) struct ImportedMacro {
@@ -110,6 +114,33 @@ pub(crate) fn record_macro_import_declaration(
                         source: source.to_string(),
                     },
                 );
+            }
+        }
+    }
+
+    true
+}
+
+pub(crate) fn record_route_import_declaration(
+    declaration: &ImportDeclaration<'_>,
+    route_helpers: &mut HashSet<String>,
+) -> bool {
+    let source = declaration.source.value.as_str();
+    if source != PALAMEDES_ROUTES_PACKAGE {
+        return false;
+    }
+
+    if let Some(specifiers) = &declaration.specifiers {
+        for specifier in specifiers {
+            if let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier {
+                if declaration.import_kind != ImportOrExportKind::Value
+                    || specifier.import_kind != ImportOrExportKind::Value
+                {
+                    continue;
+                }
+                if specifier.imported.name().as_str() == DEFINE_ROUTE_HELPER {
+                    route_helpers.insert(specifier.local.name.to_string());
+                }
             }
         }
     }

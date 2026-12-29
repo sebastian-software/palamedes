@@ -22,6 +22,7 @@ use crate::icu_text::{catalog_icu_spelling, compiled_message_key, escape_icu_lit
 use crate::jsx_entities::decode_jsx_entities;
 use crate::jsx_message::{JsxMessagePart, clean_jsx_whitespace, join_mdx_message_parts};
 use crate::source::{SourceComment, SourceCommentKind, SourceLocator, SourceRange};
+use crate::source_macros::URL_SLUG_CONTEXT;
 use crate::source_message::{
     ValueNames, bare_identifier, lowered_message_problem, make_unique_value_name,
 };
@@ -90,6 +91,12 @@ pub struct MdxOptions {
     /// a missing compiled message still fails at runtime.
     #[serde(alias = "include-source-metadata", alias = "include_source_metadata")]
     pub include_source_metadata: bool,
+    /// Extract MDX page slugs under the `"URL Slug"` gettext context, deriving
+    /// a filename-based default slug when frontmatter omits `slug`.
+    ///
+    /// Defaults to `false`.
+    #[serde(alias = "extract-slugs", alias = "extract_slugs")]
+    pub extract_slugs: bool,
 }
 
 impl Default for MdxOptions {
@@ -102,6 +109,7 @@ impl Default for MdxOptions {
             runtime_module: None,
             ignore_directive: DEFAULT_IGNORE_DIRECTIVE.to_owned(),
             include_source_metadata: false,
+            extract_slugs: false,
         }
     }
 }
@@ -132,10 +140,11 @@ impl MdxOptions {
         fields.sort();
         fields.dedup();
         format!(
-            "mdx-v5|attrs={}|front={}|ignore={}",
+            "mdx-v6|attrs={}|front={}|ignore={}|slugs={}",
             attributes.join(","),
             fields.join(","),
-            self.ignore_directive
+            self.ignore_directive,
+            self.extract_slugs
         )
     }
 }
@@ -510,6 +519,7 @@ struct MdxCompiler<'a> {
     compiled_id_set: HashSet<String>,
     front_matter: BTreeMap<String, String>,
     translated_front_matter: BTreeMap<String, MessageReference>,
+    has_extracted_slug: bool,
     needs_trans: bool,
     needs_i18n: bool,
     unit: Option<RichUnit>,
@@ -531,6 +541,7 @@ impl<'a> MdxCompiler<'a> {
             compiled_id_set: HashSet::new(),
             front_matter: BTreeMap::new(),
             translated_front_matter: BTreeMap::new(),
+            has_extracted_slug: false,
             needs_trans: false,
             needs_i18n: false,
             unit: None,
@@ -541,6 +552,9 @@ impl<'a> MdxCompiler<'a> {
     fn compile(mut self, document: &Document<'_>) -> MdxAnalysisResult {
         if let Some(front_matter) = &document.front_matter {
             self.front_matter(front_matter.content_span);
+        }
+        if self.options.extract_slugs && !self.has_extracted_slug {
+            self.extract_default_slug_from_filename();
         }
         self.blocks(&document.children);
         self.finish_unit();
@@ -613,24 +627,55 @@ impl<'a> MdxCompiler<'a> {
 
     fn front_matter(&mut self, content: Span) {
         for scalar in parse_front_matter_scalars(self.source, content) {
+            let is_slug_field = scalar.key == "slug";
             if self.emit_code {
                 self.front_matter
                     .insert(scalar.key.clone(), scalar.value.clone());
             }
-            if self
+            let extract_field = self
                 .options
                 .front_matter_fields
                 .iter()
                 .any(|field| field == &scalar.key)
-                && !scalar.value.is_empty()
-            {
-                let reference =
-                    self.push_message(scalar.value, BTreeMap::new(), scalar.value_offset);
+                || (self.options.extract_slugs && is_slug_field);
+            if extract_field && !scalar.value.is_empty() {
+                let context = is_slug_field.then(|| URL_SLUG_CONTEXT.to_owned());
+                let reference = self.push_message_with_context(
+                    scalar.value,
+                    context,
+                    BTreeMap::new(),
+                    scalar.value_offset,
+                );
+                if is_slug_field {
+                    self.has_extracted_slug = true;
+                }
                 if self.emit_code {
                     self.translated_front_matter.insert(scalar.key, reference);
                     self.needs_i18n = true;
                 }
             }
+        }
+    }
+
+    fn extract_default_slug_from_filename(&mut self) {
+        let Some(derived_slug) = derive_mdx_slug_from_filename(self.filename) else {
+            return;
+        };
+        if self.emit_code {
+            self.front_matter
+                .insert("slug".to_owned(), derived_slug.clone());
+        }
+        let reference = self.push_message_with_context(
+            derived_slug,
+            Some(URL_SLUG_CONTEXT.to_owned()),
+            BTreeMap::new(),
+            0,
+        );
+        self.has_extracted_slug = true;
+        if self.emit_code {
+            self.translated_front_matter
+                .insert("slug".to_owned(), reference);
+            self.needs_i18n = true;
         }
     }
 
@@ -1269,6 +1314,7 @@ impl<'a> MdxCompiler<'a> {
         let reference = self.push_message_with_runtime(
             catalog_icu_spelling(&joined.message),
             joined.message,
+            None,
             placeholders,
             source_offset,
         );
@@ -1345,11 +1391,22 @@ impl<'a> MdxCompiler<'a> {
         placeholders: BTreeMap<String, String>,
         source_offset: usize,
     ) -> MessageReference {
+        self.push_message_with_context(text, None, placeholders, source_offset)
+    }
+
+    fn push_message_with_context(
+        &mut self,
+        text: String,
+        context: Option<String>,
+        placeholders: BTreeMap<String, String>,
+        source_offset: usize,
+    ) -> MessageReference {
         let runtime_message = escape_icu_literal(&text);
         self.check_lowered_message(&runtime_message, &placeholders, &[], source_offset);
         self.push_message_with_runtime(
             catalog_icu_spelling(&runtime_message),
             runtime_message,
+            context,
             placeholders,
             source_offset,
         )
@@ -1359,11 +1416,12 @@ impl<'a> MdxCompiler<'a> {
         &mut self,
         message: String,
         runtime_message: String,
+        context: Option<String>,
         placeholders: BTreeMap<String, String>,
         source_offset: usize,
     ) -> MessageReference {
         let id = if self.emit_code {
-            let id = compiled_message_key(&message, None);
+            let id = compiled_message_key(&message, context.as_deref());
             if self.compiled_id_set.insert(id.clone()) {
                 self.compiled_ids.push(id.clone());
             }
@@ -1376,7 +1434,7 @@ impl<'a> MdxCompiler<'a> {
         self.messages.push(ExtractedMessageRecord {
             message,
             comment,
-            context: None,
+            context,
             placeholders: (!placeholders.is_empty()).then_some(placeholders),
             origin: (self.filename.to_owned(), line, Some(column)),
             scope: None,
@@ -1872,6 +1930,29 @@ fn unsupported_footnote_range(document: &Document<'_>) -> Option<Span> {
     let mut visitor = Footnotes::default();
     visitor.visit_document(document);
     visitor.0
+}
+
+fn derive_mdx_slug_from_filename(filename: &str) -> Option<String> {
+    let portable = filename.replace('\\', "/");
+    let mut segments = portable
+        .split('/')
+        .filter(|segment| !segment.is_empty() && *segment != ".")
+        .collect::<Vec<_>>();
+    let file_name = segments.pop()?;
+    let stem = file_name
+        .rsplit_once('.')
+        .map_or(file_name, |(stem, _)| stem);
+    if stem.is_empty() {
+        return None;
+    }
+    if stem.eq_ignore_ascii_case("index") {
+        let parent = segments.pop()?;
+        if parent.is_empty() || parent == ".." || parent.ends_with(':') {
+            return None;
+        }
+        return Some(parent.to_owned());
+    }
+    Some(stem.to_owned())
 }
 
 struct FrontMatterScalar {
@@ -3311,5 +3392,131 @@ Hello **world** with {name} and [a link](https://example.com) and ![diagram](her
         );
         assert_eq!(extracted.comments, full.comments);
         assert_eq!(extracted.diagnostics.len(), full.diagnostics.len());
+    }
+
+    #[test]
+    fn mdx_slug_extraction_is_opt_in_and_unchanged_by_default() {
+        let source = "---\ntitle: Guide\nslug: custom-guide\n---\n\n# Hello\n";
+        let default_result =
+            super::analyze_mdx(source, "docs/api-reference.mdx", MdxOptions::default());
+        assert!(default_result.diagnostics.is_empty());
+        assert!(
+            default_result
+                .messages
+                .iter()
+                .all(|message| message.context.is_none() && message.message != "custom-guide"),
+            "default MDX options must not extract slugs: {:?}",
+            default_result.messages
+        );
+        let default_code = default_result.code.expect("compiled code");
+        assert!(
+            default_code.contains("\"slug\":\"custom-guide\""),
+            "{default_code}"
+        );
+        assert!(
+            !default_code.contains("getTranslatedFrontmatter"),
+            "{default_code}"
+        );
+    }
+
+    #[test]
+    fn mdx_extracts_explicit_frontmatter_slug_under_url_slug_context() {
+        let source = "---\ntitle: Guide\nslug: custom-guide\n---\n\n# Hello\n";
+
+        // Via front_matter_fields containing "slug" (even with extract_slugs: false)
+        let via_fields = super::analyze_mdx(
+            source,
+            "docs/api-reference.mdx",
+            MdxOptions {
+                front_matter_fields: vec!["title".to_owned(), "slug".to_owned()],
+                ..MdxOptions::default()
+            },
+        );
+        assert!(via_fields.diagnostics.is_empty());
+        let slug_record = via_fields
+            .messages
+            .iter()
+            .find(|message| message.message == "custom-guide")
+            .expect("explicit slug extracted");
+        assert_eq!(slug_record.context.as_deref(), Some("URL Slug"));
+        let title_record = via_fields
+            .messages
+            .iter()
+            .find(|message| message.message == "Guide")
+            .expect("title extracted");
+        assert_eq!(title_record.context, None);
+
+        // Via extract_slugs: true without listing "slug" in front_matter_fields
+        let via_flag = super::analyze_mdx(
+            source,
+            "docs/api-reference.mdx",
+            MdxOptions {
+                extract_slugs: true,
+                ..MdxOptions::default()
+            },
+        );
+        assert!(via_flag.diagnostics.is_empty());
+        let slug_record = via_flag
+            .messages
+            .iter()
+            .find(|message| message.message == "custom-guide")
+            .expect("explicit slug extracted via extract_slugs");
+        assert_eq!(slug_record.context.as_deref(), Some("URL Slug"));
+        let code = via_flag.code.expect("compiled code");
+        let expected_id = crate::compiled_message_key("custom-guide", Some("URL Slug"));
+        assert!(code.contains("\"slug\":\"custom-guide\""), "{code}");
+        assert!(
+            code.contains(&format!("\"slug\": __i18n._(\"{expected_id}\")")),
+            "{code}"
+        );
+    }
+
+    #[test]
+    fn mdx_extract_slugs_derives_filename_stem_and_index_parent_dir_fallbacks() {
+        let source = "---\ntitle: API Reference\n---\n\n# API\n";
+        let options = MdxOptions {
+            extract_slugs: true,
+            ..MdxOptions::default()
+        };
+
+        let stem_result =
+            super::analyze_mdx(source, "docs/guides/api-reference.mdx", options.clone());
+        assert!(stem_result.diagnostics.is_empty());
+        let stem_slug = stem_result
+            .messages
+            .iter()
+            .find(|message| message.context.as_deref() == Some("URL Slug"))
+            .expect("filename stem slug");
+        assert_eq!(stem_slug.message, "api-reference");
+        let stem_code = stem_result.code.expect("stem compiled code");
+        let stem_id = crate::compiled_message_key("api-reference", Some("URL Slug"));
+        assert!(
+            stem_code.contains("\"slug\":\"api-reference\""),
+            "{stem_code}"
+        );
+        assert!(
+            stem_code.contains(&format!("\"slug\": __i18n._(\"{stem_id}\")")),
+            "{stem_code}"
+        );
+
+        let index_source = "# Installation\n";
+        let index_result = super::analyze_mdx(index_source, "docs/installation/index.mdx", options);
+        assert!(index_result.diagnostics.is_empty());
+        let index_slug = index_result
+            .messages
+            .iter()
+            .find(|message| message.context.as_deref() == Some("URL Slug"))
+            .expect("index parent dir slug");
+        assert_eq!(index_slug.message, "installation");
+        let index_code = index_result.code.expect("index compiled code");
+        let index_id = crate::compiled_message_key("installation", Some("URL Slug"));
+        assert!(
+            index_code.contains("export const frontmatter = {\"slug\":\"installation\"};"),
+            "{index_code}"
+        );
+        assert!(
+            index_code.contains(&format!("\"slug\": __i18n._(\"{index_id}\")")),
+            "{index_code}"
+        );
     }
 }

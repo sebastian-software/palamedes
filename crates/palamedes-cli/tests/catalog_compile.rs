@@ -812,3 +812,46 @@ fn js_target_rejects_repeated_locales() {
     );
     assert!(!project.path().join("out/de.mjs").exists());
 }
+
+#[test]
+fn js_target_routes_out_emits_parser_free_route_manifest_and_reports_in_json() {
+    let project = tempfile::tempdir().expect("temp dir");
+    fs::create_dir_all(project.path().join("locales")).expect("locales dir");
+    fs::write(
+        project.path().join("palamedes.yaml"),
+        "locales: [en, de]\nsource-locale: en\ncatalogs:\n  - path: locales/{locale}\n    include: [src]\n",
+    )
+    .expect("write config");
+    fs::write(
+        project.path().join("locales/en.po"),
+        "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Hello\"\nmsgstr \"\"\n\nmsgctxt \"URL Slug\"\nmsgid \"products\"\nmsgstr \"\"\n",
+    )
+    .expect("write en.po");
+    fs::write(
+        project.path().join("locales/de.po"),
+        "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Hello\"\nmsgstr \"Hallo\"\n\nmsgctxt \"URL Slug\"\nmsgid \"products\"\nmsgstr \"produkte\"\n",
+    )
+    .expect("write de.po");
+
+    let output = compile_js(
+        project.path(),
+        &["--routes-out", "out/routes.mjs", "--json"],
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|error| panic!("{error}: {output:?}"));
+    assert!(
+        report["routeManifest"]
+            .as_str()
+            .is_some_and(|value| value.ends_with("out/routes.mjs")),
+        "{report}"
+    );
+
+    let manifest_code =
+        fs::read_to_string(project.path().join("out/routes.mjs")).expect("read routes.mjs");
+    assert!(manifest_code.contains("export const routeManifestData = "));
+    assert!(manifest_code.contains("\"en\":{\"products\":\"products\"}"));
+    assert!(manifest_code.contains("\"de\":{\"products\":\"produkte\"}"));
+    assert!(!manifest_code.contains("Hello"));
+    assert!(!manifest_code.contains("Hallo"));
+}

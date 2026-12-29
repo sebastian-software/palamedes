@@ -73,6 +73,9 @@ import type {
   ParsedCatalogMessage as GeneratedParsedCatalogMessage,
   ParsedPoFile as GeneratedParsedPoFile,
   ParsedPoItem as GeneratedParsedPoItem,
+  RouteManifestDiagnostic as GeneratedRouteManifestDiagnostic,
+  RouteManifestRequest as GeneratedRouteManifestRequest,
+  RouteManifestResult as GeneratedRouteManifestResult,
   TranslationCandidate as GeneratedTranslationCandidate,
   TranslationCandidateId as GeneratedTranslationCandidateId,
   TranslationCandidateRequest as GeneratedTranslationCandidateRequest,
@@ -448,6 +451,17 @@ export type CatalogModuleOptions = {
   diagnosticsWarningHint?: string;
 };
 export type CatalogModuleResult = GeneratedCatalogModuleResult;
+export type RouteManifestRequest = {
+  config: CatalogArtifactConfig;
+  locales?: string[];
+  defaultLocale?: string;
+};
+export type RouteManifestDiagnostic = Omit<GeneratedRouteManifestDiagnostic, "severity"> & {
+  severity: CatalogDiagnosticSeverity;
+};
+export type RouteManifestResult = Omit<GeneratedRouteManifestResult, "diagnostics"> & {
+  diagnostics: RouteManifestDiagnostic[];
+};
 
 type NativeBindings = GeneratedNativeBindings;
 type NativeCatalogAuditRequest = GeneratedCatalogAuditRequest;
@@ -1531,6 +1545,31 @@ function toNativeCatalogModuleRequest(
 /** Render an already-compiled message map through the canonical native generator. */
 export function renderCatalogModule(messages: Record<string, string>): string {
   return native.renderCatalogModule(messages);
+}
+
+/**
+ * Compile only `msgctxt "URL Slug"` entries across configured catalogs into an
+ * explicit per-locale route manifest and compact parser-free ESM module.
+ */
+export function compileRouteManifest(request: RouteManifestRequest): RouteManifestResult {
+  const source = snapshotNativeArgument("compileRouteManifest", {
+    config: pickCatalogArtifactConfigInput(request.config),
+    locales: request.locales,
+    defaultLocale: request.defaultLocale,
+  });
+  const nativeRequest: GeneratedRouteManifestRequest = markPreparedNativeArgument({
+    config: toNativeArtifactConfig(source.config),
+    locales: source.locales,
+    defaultLocale: source.defaultLocale,
+  });
+  const result = native.compileRouteManifest(nativeRequest);
+  return {
+    ...result,
+    diagnostics: result.diagnostics.map((diagnostic) => ({
+      ...diagnostic,
+      severity: mapNativeDiagnosticSeverity(diagnostic.severity),
+    })),
+  };
 }
 
 function mapExtractedMessages(

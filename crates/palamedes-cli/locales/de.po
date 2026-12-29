@@ -509,3 +509,6 @@ msgstr "Nutzungsberichtsvorgang fehlgeschlagen: {message}"
 
 msgid "pmds: Palamedes {latest} is available (installed {installed}). Update with your original package manager; for npm, run: npm install @palamedes/cli@latest"
 msgstr "pmds: Palamedes {latest} ist verfügbar (installiert: {installed}). Mit dem ursprünglichen Paketmanager aktualisieren; für npm: npm install @palamedes/cli@latest"
+
+msgid "Output file for the compiled route manifest module (JavaScript target only)."
+msgstr "Ausgabedatei für das kompilierte Routenmanifest-Modul (nur JavaScript-Ziel)."
