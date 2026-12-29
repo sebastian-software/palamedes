@@ -3,6 +3,7 @@ import { Card, Cards, Sign, Signs, surface } from "kerameikos/ui";
 import { CopyCommand } from "~/components/CopyCommand";
 import { SiteLink } from "~/components/frame/links";
 import { pageMeta } from "~/lib/meta";
+import { AppTrackingActivity } from "~/components/proof/AppTrackingActivity";
 import { BenchmarkLedger } from "~/components/proof/BenchmarkLedger";
 import { FrameworkBenchmarks } from "~/components/proof/FrameworkBenchmarks";
 import * as proof from "~/components/proof/proof.css";
@@ -291,6 +292,7 @@ export default function Proof() {
             </Signs>
           </div>
         </Chapter>
+        <AppTrackingActivity />
       </Chapters>
       <Close
         title="Convinced by the receipts? Start with the guided quickstart."
