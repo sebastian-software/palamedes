@@ -226,6 +226,34 @@ import catalogs or initialize the runtime manually. The
 rules, and the limits; [`@palamedes/sveltekit`](./sveltekit.md) adds server
 rendering.
 
+## Localized routes virtual module (`palamedes:routes`)
+
+Applications that opt into catalog-driven localized URL segments or MDX slugs
+can import the strictly lazy `palamedes:routes` virtual module:
+
+```ts
+import routeManifest, { routeManifestData } from "palamedes:routes";
+```
+
+- **Strictly zero overhead when unused:** if nothing imports `palamedes:routes`,
+  the plugin runs zero route manifest compilation, emits zero route chunks, and
+  adds zero bytes.
+- **Compact, parser-free output:** compiles only `msgctxt "URL Slug"` entries
+  across configured catalogs (respecting per-catalog `source-locale` overrides)
+  into a module importing only `createRouteManifest` from
+  `@palamedes/core/routes`, with zero UI strings or ICU formatters. Invalid or
+  colliding slugs fail the build with `route-slug-invalid`,
+  `route-slug-collision`, or `route-slug-conflict` diagnostics.
+- **Dev HMR:** editing a configured `.po` or `.fcl` catalog invalidates
+  `palamedes:routes` across active Vite environments only when that virtual
+  module is loaded in the environment's module graph.
+- **Ambient types:** `@palamedes/vite-plugin` includes ambient TypeScript
+  declarations for `palamedes:routes` with its published package types.
+
+See [Localized Routes And Slugs](../localized-routes.md) for `defineRoute()`,
+`mdx.extract-slugs`, router adapters, SEO links, and `--routes-out` for
+unbundled Node configs.
+
 ## Server and document delivery
 
 Server code creates request state with

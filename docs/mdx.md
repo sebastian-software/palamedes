@@ -100,22 +100,24 @@ mdx:
   framework: react
   translatable-attributes: [alt, title, aria-label]
   front-matter-fields: [title, description]
+  extract-slugs: false
   trans-module: "@palamedes/react/compiled"
   runtime-module: "@palamedes/runtime"
   ignore-directive: palamedes-ignore
 ```
 
-| Field                     | Default                    | Purpose                                                     |
-| ------------------------- | -------------------------- | ----------------------------------------------------------- |
-| `framework`               | `react`                    | Generates React or Solid rich-component bindings.           |
-| `translatable-attributes` | `[alt]`                    | Static JSX attributes extracted as standalone messages.     |
-| `front-matter-fields`     | `[]`                       | Scalar frontmatter values extracted as standalone messages. |
-| `trans-module`            | framework `/compiled` path | Module exporting parser-free `Trans`.                       |
-| `runtime-module`          | `@palamedes/runtime`       | Advanced override for the module exporting `getI18n`.       |
-| `ignore-directive`        | `palamedes-ignore`         | Marker used for an explicit per-unit opt-out.               |
+| Field                     | Default                    | Purpose                                                                                                   |
+| ------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `framework`               | `react`                    | Generates React or Solid rich-component bindings.                                                         |
+| `translatable-attributes` | `[alt]`                    | Static JSX attributes extracted as standalone messages.                                                   |
+| `front-matter-fields`     | `[]`                       | Scalar frontmatter values extracted as standalone messages.                                               |
+| `extract-slugs`           | `false`                    | Extracts explicit frontmatter `slug` or filename-stem fallback under `msgctxt "URL Slug"` for route maps. |
+| `trans-module`            | framework `/compiled` path | Module exporting parser-free `Trans`.                                                                     |
+| `runtime-module`          | `@palamedes/runtime`       | Advanced override for the module exporting `getI18n`.                                                     |
+| `ignore-directive`        | `palamedes-ignore`         | Marker used for an explicit per-unit opt-out.                                                             |
 
 TypeScript configs use the camelCase equivalents:
-`translatableAttributes`, `frontMatterFields`, `transModule`,
+`translatableAttributes`, `frontMatterFields`, `extractSlugs`, `transModule`,
 `runtimeModule`, and `ignoreDirective`.
 
 `translatable-attributes` replaces the default list rather than extending it.

@@ -18,6 +18,6 @@ export const NOT_FOR_YOU = [
   {
     case: "You want the i18n library to own routing",
     answer:
-      "next-intl treats localized pathnames and domain routing as core product. Palamedes leaves URLs to your router on purpose.",
+      "next-intl owns routing, navigation middleware, and wrapped Link components as core product. Palamedes leaves routing, navigation, and redirects to your framework's router on purpose — with an opt-in, zero-overhead route segment and MDX slug manifest layer (@palamedes/core/routes and palamedes:routes) that plugs into native router hooks when you want localized URLs.",
   },
 ];
