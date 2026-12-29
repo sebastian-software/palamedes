@@ -56,7 +56,7 @@
     "svelte": "5.57.2",
     "typescript": "^7.0.2",
     "unbuild": "^3.6.1",
-    "vite": "8.2.4",
+    "vite": "8.2.6",
     "vitest": "^4.1.11"
   },
   "peerDependencies": {
