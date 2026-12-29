@@ -309,12 +309,19 @@ mdx:
   framework: react
   translatable-attributes: [alt, title]
   front-matter-fields: [title, description]
+  extract-slugs: false
   ignore-directive: palamedes-ignore
   include-source-metadata: true
 ```
 
 See [MDX messages](./mdx.md) for authoring semantics, framework setup, all
 options, diagnostics, and the native architecture boundary.
+`extract-slugs` (default `false`; `extract_slugs` in snake_case, `extractSlugs`
+in JS/TS configs and Vite plugin options) opts into extracting MDX page slugs
+under `msgctxt "URL Slug"`, using explicit frontmatter `slug` when present and
+deriving a filename-stem (or parent folder for `index.mdx`) fallback otherwise.
+See [Localized Routes And Slugs](./localized-routes.md) for the complete
+opt-in workflow.
 `include-source-metadata` (default `false`) adds the authored source text to
 generated MDX message lookups as diagnostic metadata. It does not provide
 runtime fallbacks: a missing compiled message still throws. The Vite plugin

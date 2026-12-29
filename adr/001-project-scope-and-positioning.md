@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Last updated:** 2026-10-16
+**Last updated:** 2026-12-29
 
 Palamedes is a TypeScript i18n foundation with a complete local workflow and an explicit boundary to managed services.
 
@@ -29,11 +29,18 @@ The product is opinionated about how those concerns fit together:
 - the native core owns shared semantic work
 - host adapters stay thin and do not invent competing catalog semantics
 
-Host applications continue to own routing, URL design, the authoritative
-locale selection used for rendering, and hosting. Palamedes may provide
-headless primitives for optional client-side language suggestions. Applications
-own the presentation, persistence timing, and navigation that use those
-primitives. Palamedes integrates with application decisions instead of becoming
+Host applications and their routers continue to own routing, URL design,
+middleware, navigation, redirects, the authoritative locale selection used for
+rendering, and hosting. Palamedes provides headless primitives for locale
+policies and optional client-side language suggestions (`@palamedes/core/locale`)
+plus an opt-in, zero-overhead PO/FCL-driven route segment and MDX slug layer
+(`@palamedes/core/routes`, `pmds audit` slug guardrails, and parser-free
+build/server-only route manifests via `palamedes:routes` and
+`pmds catalog compile --routes-out`). Those helpers plug into native framework
+router hooks without framework-specific router wrappers or owning application
+routing; applications that do not opt in pay zero build or bundle overhead.
+Applications still own presentation, persistence timing, redirects, and
+navigation. Palamedes integrates with application decisions instead of becoming
 a route-centric framework.
 
 Palamedes is explicitly not:

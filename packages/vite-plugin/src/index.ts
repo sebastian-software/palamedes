@@ -31,6 +31,7 @@ import {
   compileCatalogArtifactAsync,
   compileCatalogArtifactSelectedAsync,
   compileCatalogModuleAsync,
+  compileRouteManifest,
   renderCatalogModule,
   type CatalogArtifactConfig,
 } from "@palamedes/core-node";
@@ -64,6 +65,8 @@ const VIRTUAL_MACRO_ERROR_PREFIX = "\0palamedes:macro-error:";
 const VIRTUAL_MESSAGES_PREFIX = "virtual:palamedes-messages/";
 const VIRTUAL_SERVER_CATALOGS = "virtual:palamedes/server-catalogs";
 const RESOLVED_SERVER_CATALOGS = "\0palamedes:server-catalogs";
+const VIRTUAL_ROUTES = "palamedes:routes";
+const RESOLVED_ROUTES = "\0palamedes:routes";
 const NODE_I18N = "@palamedes/runtime/node";
 const BUNDLED_NODE_I18N = "@palamedes/runtime/server/bundled";
 const RESOLVED_MESSAGES_PREFIX = "\0palamedes:messages/";
@@ -211,6 +214,15 @@ function createRouteFacade(chunk: RouteFacadeChunk): {
   const relative = `./${path.posix.basename(assetFileName)}`;
   const facadeSource = routeFacadeSource(relative, chunk.exports);
   return { assetFileName, assetSource: routeAssetSource(chunk.code), facadeSource };
+}
+
+function serializeRouteManifestJson(value: unknown): string {
+  return JSON.stringify(value)
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e")
+    .replaceAll("&", "\\u0026")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
 }
 
 function isServerEnvironment(context: unknown, ssr = false, legacyBuildSsr = false): boolean {
@@ -591,6 +603,7 @@ export function palamedes(options: PalamedesPluginOptions = {}): Plugin[] {
   let filter: PalamedesSourceFilter | null = null;
   let mdxFilter: PalamedesSourceFilter | null = null;
   const mdxModuleIds = new Set<string>();
+  const routeManifestWatchFiles = new Set<string>();
   const canonicalPathCache = new Map<string, string>();
 
   function cachedCanonicalPath(value: string): string {
@@ -928,7 +941,8 @@ export function palamedes(options: PalamedesPluginOptions = {}): Plugin[] {
             if (
               id.startsWith(RESOLVED_MESSAGES_PREFIX) ||
               id.startsWith(RESOLVED_REACT_SNAPSHOT_PREFIX) ||
-              id === RESOLVED_SERVER_CATALOGS
+              id === RESOLVED_SERVER_CATALOGS ||
+              id === RESOLVED_ROUTES
             ) {
               devEnvironment.moduleGraph.invalidateModule(module);
             }
@@ -1079,11 +1093,50 @@ export function palamedes(options: PalamedesPluginOptions = {}): Plugin[] {
     return getFilterLazy()(id);
   }
 
+  function hasLoadedRouteManifest(server: ViteDevServer | undefined): boolean {
+    if (!server) return false;
+    if (server.environments) {
+      return Object.values(server.environments).some(
+        (devEnvironment) => devEnvironment.moduleGraph.getModuleById(RESOLVED_ROUTES) !== undefined,
+      );
+    }
+    return server.moduleGraph.getModuleById(RESOLVED_ROUTES) !== undefined;
+  }
+
+  function invalidateLoadedRouteManifest(
+    server: ViteDevServer | undefined,
+    timestamp = Date.now(),
+    isHmr = false,
+  ): boolean {
+    if (!server) return false;
+    let invalidated = false;
+    if (server.environments) {
+      for (const devEnvironment of Object.values(server.environments)) {
+        const envRoutesModule = devEnvironment.moduleGraph.getModuleById(RESOLVED_ROUTES);
+        if (envRoutesModule) {
+          devEnvironment.moduleGraph.invalidateModule(envRoutesModule, new Set(), timestamp, isHmr);
+          invalidated = true;
+        }
+      }
+      return invalidated;
+    }
+    const serverRoutesModule = server.moduleGraph.getModuleById(RESOLVED_ROUTES);
+    if (serverRoutesModule) {
+      server.moduleGraph.invalidateModule(serverRoutesModule, new Set(), timestamp, isHmr);
+      return true;
+    }
+    return false;
+  }
+
   function resolveMdxOptions(cfg: LoadedPalamedesConfig): PalamedesMdxConfig {
-    const resolved = {
+    const extractSlugs = mdxOverride
+      ? (mdxOverride.extractSlugs ?? cfg.mdx?.extractSlugs)
+      : cfg.mdx?.extractSlugs;
+    const resolved: PalamedesMdxConfig = {
       ...(mdxFrameworkFor(framework) ? { framework: mdxFrameworkFor(framework) } : {}),
       ...cfg.mdx,
       ...mdxOverride,
+      ...(extractSlugs !== undefined ? { extractSlugs } : {}),
     };
     if (resolved.runtimeModule) {
       return resolved;
@@ -2095,6 +2148,135 @@ export function palamedes(options: PalamedesPluginOptions = {}): Plugin[] {
         code: `import { createServerCatalogStore } from "@palamedes/runtime/server";\nconst loaders={${loaderCode}};\nconst store=createServerCatalogStore({load:({locale})=>{if(!Object.hasOwn(loaders,locale)) throw new Error("Unsupported catalog locale"); return loaders[locale]();}});\nexport const loadServerCatalog=(locale)=>store.load(locale);`,
         map: null,
       };
+    },
+  });
+
+  // Plugin 5: Strictly lazy localized route manifest (`palamedes:routes`).
+  // Performs zero route compilation and emits zero bytes unless an application
+  // explicitly imports `"palamedes:routes"`.
+  plugins.push({
+    name: "palamedes:routes",
+
+    buildStart() {
+      routeManifestWatchFiles.clear();
+    },
+
+    resolveId(id) {
+      if (id === VIRTUAL_ROUTES) {
+        return RESOLVED_ROUTES;
+      }
+    },
+
+    async load(id) {
+      if (id !== RESOLVED_ROUTES) {
+        return null;
+      }
+
+      const cfg = await getConfigLazy();
+      addConfigWatchFiles(cfg, (file) => this.addWatchFile(file));
+
+      const result = compileRouteManifest({
+        config: catalogArtifactConfig(cfg),
+        locales: cfg.locales,
+        defaultLocale: cfg.sourceLocale,
+      });
+
+      routeManifestWatchFiles.clear();
+      for (const file of result.watchFiles) {
+        this.addWatchFile(file);
+        routeManifestWatchFiles.add(cachedCanonicalPath(file));
+      }
+
+      const errors: string[] = [];
+      for (const diagnostic of result.diagnostics) {
+        const location = diagnostic.catalogPath ? `${diagnostic.catalogPath}: ` : "";
+        const formatted = `[${diagnostic.code}] ${location}${diagnostic.message}`;
+        if (diagnostic.severity === "error") {
+          errors.push(formatted);
+        } else if (diagnostic.severity === "warning") {
+          this.warn(formatted);
+        }
+      }
+
+      if (errors.length > 0) {
+        this.error(`Palamedes route manifest compilation failed:\n${errors.join("\n")}`);
+      }
+
+      const routeManifestData = {
+        locales: result.locales,
+        ...(result.locales.includes(result.defaultLocale)
+          ? { sourceLocale: result.defaultLocale }
+          : {}),
+        segmentsByLocale: result.segmentsByLocale,
+      };
+
+      const serialized = serializeRouteManifestJson(routeManifestData);
+      return {
+        code:
+          'import { createRouteManifest } from "@palamedes/core/routes";\n' +
+          `export const routeManifestData = ${serialized};\n` +
+          "export const routeManifest = createRouteManifest(routeManifestData);\n" +
+          "export default routeManifest;\n",
+        map: null,
+      };
+    },
+
+    watchChange(id) {
+      if (!hasLoadedRouteManifest(devServer)) {
+        return;
+      }
+      const canonicalFile = cachedCanonicalPath(stripQuery(id));
+      if (!routeManifestWatchFiles.has(canonicalFile) && !isConfigChange(canonicalFile)) {
+        return;
+      }
+      if (isConfigChange(canonicalFile)) {
+        resetConfig();
+      }
+      invalidateLoadedRouteManifest(devServer);
+    },
+
+    async hotUpdate(context) {
+      const server = context.server ?? devServer;
+      if (!hasLoadedRouteManifest(server)) {
+        return;
+      }
+      const canonicalFile = cachedCanonicalPath(stripQuery(context.file));
+      const isConfig = isConfigChange(canonicalFile);
+      let isCatalogFile = routeManifestWatchFiles.has(canonicalFile);
+      if (!isConfig && !isCatalogFile) {
+        try {
+          const cfg = await getConfigLazy();
+          isCatalogFile = cfg.catalogs.some((catalog) =>
+            cfg.locales.some(
+              (locale) =>
+                cachedCanonicalPath(catalogResourcePath(cfg, catalog, locale)) === canonicalFile,
+            ),
+          );
+        } catch {
+          return;
+        }
+      }
+      if (!isConfig && !isCatalogFile) {
+        return;
+      }
+      if (isConfig) {
+        resetConfig();
+      }
+
+      const currentRoutesModule = this.environment?.moduleGraph.getModuleById(RESOLVED_ROUTES);
+      if (currentRoutesModule) {
+        this.environment.moduleGraph.invalidateModule(
+          currentRoutesModule,
+          new Set(),
+          context.timestamp,
+          true,
+        );
+        return context.modules.includes(currentRoutesModule)
+          ? context.modules
+          : [...context.modules, currentRoutesModule];
+      }
+
+      invalidateLoadedRouteManifest(server, context.timestamp, true);
     },
   });
 

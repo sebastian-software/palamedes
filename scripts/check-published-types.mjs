@@ -395,6 +395,14 @@ import { createSolidCatalogDeliveryMiddleware } from "@palamedes/solid/server"
 import { createReactRouterI18n, type ReactRouterHandleRequest } from "@palamedes/react-router"
 import { useCatalogAvailable, useDocumentLocale } from "@palamedes/react-router/document"
 import vitePalamedes, { palamedes, type PalamedesFramework } from "@palamedes/vite-plugin"
+import type routeManifestDefault from "palamedes:routes"
+import type { routeManifest as routeManifestNamed, routeManifestData } from "palamedes:routes"
+import type { RouteManifest, RouteManifestData } from "@palamedes/core/routes"
+export type ViteRoutesAmbientCheck = [
+  typeof routeManifestDefault extends RouteManifest ? true : never,
+  typeof routeManifestNamed extends RouteManifest ? true : never,
+  typeof routeManifestData extends RouteManifestData ? true : never,
+]
 import { createI18n } from "@palamedes/core"
 import { getI18n } from "@palamedes/runtime"
 import type { TransProps as ReactTransProps } from "@palamedes/react"
