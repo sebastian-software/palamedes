@@ -1000,23 +1000,37 @@ describe("workflow contracts", () => {
   });
 
   it("packages standalone FHS CLI archives and publishes GitHub Release assets with Homebrew formula", async () => {
-    const publish = await readRepositoryFile(".github/workflows/publish.yml");
+    const [publish, releasePleaseConfig] = await Promise.all([
+      readRepositoryFile(".github/workflows/publish.yml"),
+      readRepositoryFile(".release-please-config.json").then(JSON.parse),
+    ]);
     const jobs = workflowJobs(publish);
     const publishNative = jobs.get("publish-native");
     const publishArchives = jobs.get("publish-cli-archives");
+
+    // Immutable GitHub Releases reject asset uploads after publication, so
+    // release-please must create a tagged draft that publish-cli-archives
+    // uploads to and finalizes once npm and crates.io have shipped.
+    expect(releasePleaseConfig.draft).toBe(true);
+    expect(releasePleaseConfig["force-tag-creation"]).toBe(true);
 
     expect(publishNative.text).toContain("node ./scripts/package-cli-release-archive.mjs");
     expect(publishNative.text).toContain(
       "name: cli-release-archive-${{ matrix.cli_archive_target }}",
     );
     expect(publishArchives).toBeDefined();
-    expect(publishArchives.needs).toEqual(["determine-release", "publish-native"]);
+    expect(publishArchives.needs).toEqual([
+      "determine-release",
+      "publish-native",
+      "publish-js",
+      "publish-cargo",
+    ]);
     expect(publishArchives.if).toContain(
       "github.event_name != 'workflow_dispatch' || !inputs.dry_run",
     );
     expect(publishArchives.text).toContain("permissions:\n      contents: write");
     expect(publishArchives.text).toContain("node ./scripts/generate-homebrew-formula.mjs");
-    expect(publishArchives.text).toContain("gh release upload");
+    expect(publishArchives.text).toContain("node ./scripts/publish-cli-release-assets.mjs");
     expect(jobs.get("verify-release").needs).toContain("publish-cli-archives");
   });
 
