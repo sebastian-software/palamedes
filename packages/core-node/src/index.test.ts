@@ -33,6 +33,7 @@ import {
   compileCatalogArtifactSelectedAsync,
   compileCatalogModule,
   compileCatalogModuleAsync,
+  compileRouteManifest,
   extractCatalogMessagesFromFiles,
   extractCatalogMessagesFromFilesAsync,
   extractMessagesNative,
@@ -3290,6 +3291,107 @@ msgstr "${lineSeparators}"
     ) as Record<string, string>;
     expect(Object.keys(decoded)).toStrictEqual(messageIds);
     expect({ ...decoded }).toStrictEqual(artifact.messages);
+  });
+
+  it("extracts defineRoute segments, MDX slugs, audits URL slugs, and compiles a parser-free route manifest", async () => {
+    const extracted = extractMessagesNative(
+      `
+import { defineRoute } from "@palamedes/core/routes";
+export const product = defineRoute("/products/:slug");
+export const compare = defineRoute("/products/compare");
+`,
+      "app/routes.ts",
+    );
+    expect(
+      extracted.map(({ message, context, comment }) => ({ message, context, comment })),
+    ).toStrictEqual([
+      {
+        message: "products",
+        context: "URL Slug",
+        comment: "Static route segment from /products/:slug",
+      },
+      {
+        message: "products",
+        context: "URL Slug",
+        comment: "Static route segment from /products/compare",
+      },
+      {
+        message: "compare",
+        context: "URL Slug",
+        comment: "Static route segment from /products/compare",
+      },
+    ]);
+
+    const mdx = analyzeMdxNative("# Getting Started\n", "docs/installation/index.mdx", {
+      extractSlugs: true,
+    });
+    expect(mdx.diagnostics).toStrictEqual([]);
+    expect(mdx.messages.find((entry) => entry.context === "URL Slug")?.message).toBe(
+      "installation",
+    );
+    expect(mdx.code).toContain('export const frontmatter = {"slug":"installation"};');
+
+    const rootDir = await createTempDir();
+    await mkdir(path.join(rootDir, "locales"), { recursive: true });
+    await writeFile(
+      path.join(rootDir, "locales/en.po"),
+      `msgid ""
+msgstr ""
+"Language: en\\n"
+
+msgid "Welcome"
+msgstr ""
+
+msgctxt "URL Slug"
+msgid "products"
+msgstr ""
+
+msgctxt "URL Slug"
+msgid "installation"
+msgstr ""
+`,
+    );
+    await writeFile(
+      path.join(rootDir, "locales/de.po"),
+      `msgid ""
+msgstr ""
+"Language: de\\n"
+
+msgid "Welcome"
+msgstr "Willkommen"
+
+msgctxt "URL Slug"
+msgid "products"
+msgstr "produkte"
+
+msgctxt "URL Slug"
+msgid "installation"
+msgstr "installation"
+`,
+    );
+
+    const config = {
+      rootDir,
+      locales: ["en", "de"],
+      sourceLocale: "en",
+      catalogs: [{ path: "locales/{locale}", include: ["src"] }],
+    };
+
+    const audit = auditCatalogs(config);
+    expect(audit.summary.errors).toBe(0);
+    expect(audit.diagnostics).toStrictEqual([]);
+
+    const manifest = compileRouteManifest({ config });
+    expect(manifest.diagnostics).toStrictEqual([]);
+    expect(manifest.locales).toStrictEqual(["en", "de"]);
+    expect(manifest.defaultLocale).toBe("en");
+    expect(manifest.segmentsByLocale).toStrictEqual({
+      en: { installation: "installation", products: "products" },
+      de: { installation: "installation", products: "produkte" },
+    });
+    expect(manifest.code).toContain("export const routeManifestData = ");
+    expect(manifest.code).not.toContain("Welcome");
+    expect(manifest.code).not.toContain("Willkommen");
   });
 });
 

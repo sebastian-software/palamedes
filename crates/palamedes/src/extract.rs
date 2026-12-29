@@ -23,8 +23,8 @@ use crate::source::{
     parse_lint_suppressions_from_comments,
 };
 use crate::source_macros::{
-    ImportedMacro, MacroImports, create_element_macro_error, create_element_type,
-    record_macro_import_declaration,
+    DEFINE_ROUTE_HELPER, ImportedMacro, MacroImports, URL_SLUG_CONTEXT, create_element_macro_error,
+    create_element_type, record_macro_import_declaration, record_route_import_declaration,
 };
 use crate::source_message::{
     SourceValue, ValueNames, bare_identifier, build_icu_message as shared_build_icu_message,
@@ -169,6 +169,7 @@ struct AggregatedCatalogEntry {
 
 pub(crate) struct MacroCollector<'a> {
     pub(crate) imported_macros: HashMap<String, ImportedMacro>,
+    pub(crate) imported_route_helpers: HashSet<String>,
     removed_macro_import: Option<(String, usize)>,
     /// Names bound outside the import declarations, which are never walked
     /// into. A macro local name appearing here is therefore a binding that can
@@ -180,6 +181,7 @@ impl MacroCollector<'_> {
     pub(crate) fn new() -> Self {
         Self {
             imported_macros: HashMap::new(),
+            imported_route_helpers: HashSet::new(),
             removed_macro_import: None,
             binding_names: Vec::new(),
         }
@@ -188,12 +190,14 @@ impl MacroCollector<'_> {
 
 impl<'a> Visit<'a> for MacroCollector<'a> {
     fn visit_import_declaration(&mut self, it: &ImportDeclaration<'a>) {
-        record_macro_import_declaration(
+        if !record_macro_import_declaration(
             it,
             &mut self.imported_macros,
             &mut self.removed_macro_import,
             None,
-        );
+        ) {
+            record_route_import_declaration(it, &mut self.imported_route_helpers);
+        }
     }
 
     fn visit_binding_identifier(&mut self, it: &BindingIdentifier<'a>) {
@@ -218,10 +222,10 @@ impl MacroResolution {
     /// re-bind one — the same files where a name-only match would disagree with
     /// the transform.
     pub(crate) fn resolve(program: &Program<'_>, collector: &MacroCollector<'_>) -> Self {
-        let shadowed = collector
-            .binding_names
-            .iter()
-            .any(|name| collector.imported_macros.contains_key(*name));
+        let shadowed = collector.binding_names.iter().any(|name| {
+            collector.imported_macros.contains_key(*name)
+                || collector.imported_route_helpers.contains(*name)
+        });
         if !shadowed {
             return Self::ByName;
         }
@@ -231,9 +235,13 @@ impl MacroResolution {
             .build(program)
             .semantic;
         let mut spans = HashSet::new();
-        for local_name in collector.imported_macros.keys() {
-            // Macro imports bind at module scope, so the root binding for a
-            // macro local name is the import itself.
+        for local_name in collector
+            .imported_macros
+            .keys()
+            .chain(collector.imported_route_helpers.iter())
+        {
+            // Macro and route-helper imports bind at module scope, so the root
+            // binding for a local name is the import itself.
             let Some(symbol_id) = semantic
                 .scoping()
                 .get_root_binding(local_name.as_str().into())
@@ -355,6 +363,7 @@ struct ExtractionVisitor<'a> {
     source: &'a str,
     source_locator: &'a SourceLocator<'a>,
     imported_macros: &'a HashMap<String, ImportedMacro>,
+    imported_route_helpers: &'a HashSet<String>,
     macro_resolution: &'a MacroResolution,
     rules: &'a SourceRuleOptions,
     messages: Vec<ExtractedMessageRecord>,
@@ -367,11 +376,13 @@ struct ExtractionVisitor<'a> {
 }
 
 impl<'a> ExtractionVisitor<'a> {
+    #[allow(clippy::too_many_arguments)]
     fn new(
         filename: &str,
         source: &'a str,
         source_locator: &'a SourceLocator<'a>,
         imported_macros: &'a HashMap<String, ImportedMacro>,
+        imported_route_helpers: &'a HashSet<String>,
         macro_resolution: &'a MacroResolution,
         rules: &'a SourceRuleOptions,
         reference_scopes: bool,
@@ -381,6 +392,7 @@ impl<'a> ExtractionVisitor<'a> {
             source,
             source_locator,
             imported_macros,
+            imported_route_helpers,
             macro_resolution,
             rules,
             messages: Vec::new(),
@@ -857,6 +869,27 @@ impl<'a> Visit<'a> for ExtractionVisitor<'a> {
                 Ok(None) => {
                     self.fail_unsupported_macro(&macro_name, it.span.start as usize);
                     return;
+                }
+                Err(error) => {
+                    self.fail(error);
+                    return;
+                }
+            }
+        }
+
+        if !self.imported_route_helpers.is_empty()
+            && let Some((callee_name, callee_span)) = identifier_name(&it.callee)
+            && self.imported_route_helpers.contains(callee_name)
+            && self.macro_resolution.is_macro_use(callee_span)
+        {
+            match extract_from_define_route_call(
+                it,
+                self.origin(it.span.start as usize),
+                self.current_scope(),
+                &self.location(it.span.start as usize),
+            ) {
+                Ok(records) => {
+                    self.messages.extend(records);
                 }
                 Err(error) => {
                     self.fail(error);
@@ -1441,6 +1474,55 @@ fn extract_from_choice_call(
         origin,
         scope,
     }))
+}
+
+fn extract_from_define_route_call(
+    call: &CallExpression<'_>,
+    origin: (String, usize, Option<usize>),
+    scope: Option<String>,
+    location: &str,
+) -> PalamedesResult<Vec<ExtractedMessageRecord>> {
+    let Some(first_arg) = call.arguments.first() else {
+        return Err(PalamedesError::UnsupportedMacroSyntax {
+            macro_name: DEFINE_ROUTE_HELPER.to_owned(),
+            location: location.to_owned(),
+            detail: "the first argument must be a static string literal or substitution-free template literal".to_owned(),
+        });
+    };
+
+    let Some(route_path) = first_arg.as_expression().and_then(string_value) else {
+        return Err(PalamedesError::UnsupportedMacroSyntax {
+            macro_name: DEFINE_ROUTE_HELPER.to_owned(),
+            location: location.to_owned(),
+            detail: "the first argument must be a static string literal or substitution-free template literal".to_owned(),
+        });
+    };
+
+    let comment = format!("Static route segment from {route_path}");
+    let mut records = Vec::new();
+    for segment in route_path.split('/') {
+        if segment.is_empty() || is_dynamic_route_segment(segment) {
+            continue;
+        }
+        records.push(ExtractedMessageRecord {
+            message: segment.to_owned(),
+            comment: Some(comment.clone()),
+            context: Some(URL_SLUG_CONTEXT.to_owned()),
+            placeholders: None,
+            origin: origin.clone(),
+            scope: scope.clone(),
+        });
+    }
+
+    Ok(records)
+}
+
+fn is_dynamic_route_segment(segment: &str) -> bool {
+    segment.starts_with(':')
+        || segment.starts_with('*')
+        || segment.starts_with('$')
+        || ((segment.starts_with("{$") || segment.starts_with("{-")) && segment.ends_with('}'))
+        || (segment.starts_with('[') && segment.ends_with(']'))
 }
 
 fn is_i18n_runtime_call(expr: &Expression<'_>, allow_t: bool) -> bool {
@@ -2300,6 +2382,7 @@ fn analyze_javascript_in(
      * over-approximation, never a behavior change.
      */
     if collector.imported_macros.is_empty()
+        && collector.imported_route_helpers.is_empty()
         && collector.removed_macro_import.is_none()
         && !source.contains("i18n")
     {
@@ -2343,6 +2426,7 @@ fn analyze_javascript_in(
         source,
         &source_locator,
         &collector.imported_macros,
+        &collector.imported_route_helpers,
         &macro_resolution,
         rules,
         reference_scopes,
@@ -5067,6 +5151,190 @@ const message = t({ message })
         );
 
         fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn extracts_static_route_segments_from_define_route_and_ignores_dynamic_params() {
+        let source = r#"
+import { defineRoute } from "@palamedes/core/routes";
+
+export const productDetail = defineRoute("/products/:slug");
+export const productCompare = defineRoute("/products/compare");
+export const tanstackDoc = defineRoute("/docs/$section/{$slug}");
+export const sveltekitBlog = defineRoute("/blog/[year]/[...rest]/[[...optional]]");
+export const catchAll = defineRoute("/files/*splat/*");
+export const templateRoute = defineRoute(`/pricing/enterprise`);
+export const rootOnly = defineRoute("/");
+"#;
+
+        let messages = extract_messages(source, "app/routes.ts").expect("extract routes");
+        let extracted = messages
+            .iter()
+            .map(|record| {
+                (
+                    record.message.as_str(),
+                    record.context.as_deref(),
+                    record.comment.as_deref(),
+                )
+            })
+            .collect::<Vec<_>>();
+
+        assert_eq!(
+            extracted,
+            vec![
+                (
+                    "products",
+                    Some("URL Slug"),
+                    Some("Static route segment from /products/:slug"),
+                ),
+                (
+                    "products",
+                    Some("URL Slug"),
+                    Some("Static route segment from /products/compare"),
+                ),
+                (
+                    "compare",
+                    Some("URL Slug"),
+                    Some("Static route segment from /products/compare"),
+                ),
+                (
+                    "docs",
+                    Some("URL Slug"),
+                    Some("Static route segment from /docs/$section/{$slug}"),
+                ),
+                (
+                    "blog",
+                    Some("URL Slug"),
+                    Some("Static route segment from /blog/[year]/[...rest]/[[...optional]]"),
+                ),
+                (
+                    "files",
+                    Some("URL Slug"),
+                    Some("Static route segment from /files/*splat/*"),
+                ),
+                (
+                    "pricing",
+                    Some("URL Slug"),
+                    Some("Static route segment from /pricing/enterprise"),
+                ),
+                (
+                    "enterprise",
+                    Some("URL Slug"),
+                    Some("Static route segment from /pricing/enterprise"),
+                ),
+            ]
+        );
+
+        // Ensure transform_macros does NOT strip or rewrite defineRoute(...) calls or imports.
+        let transformed = crate::transform_macros(source, "app/routes.ts", None)
+            .expect("transform must leave defineRoute untouched");
+        assert!(!transformed.has_changed);
+        assert_eq!(transformed.code, source);
+    }
+
+    #[test]
+    fn nested_routes_share_extracted_segment_unit_during_catalog_aggregation() {
+        let root = temp_root("define-route-aggregation");
+        let app_dir = root.join("app");
+        fs::create_dir_all(&app_dir).expect("app dir");
+        let routes_file = app_dir.join("routes.ts");
+        fs::write(
+            &routes_file,
+            r#"
+import { defineRoute as route } from "@palamedes/core/routes";
+
+export const a = route("/products/:slug");
+export const b = route("/products/compare");
+"#,
+        )
+        .expect("write routes.ts");
+
+        let result = extract_catalog_messages_from_files(ExtractCatalogMessagesRequest {
+            root_dir: root.to_string_lossy().into_owned(),
+            files: vec![routes_file.to_string_lossy().into_owned()],
+            max_threads: Some(1),
+        })
+        .expect("aggregate route messages");
+
+        assert!(result.failed_files.is_empty());
+        assert_eq!(result.messages.len(), 2);
+        let products = result
+            .messages
+            .iter()
+            .find(|message| message.message == "products")
+            .expect("products segment");
+        assert_eq!(products.context.as_deref(), Some("URL Slug"));
+        assert_eq!(products.origins.len(), 2);
+        assert_eq!(
+            products.extracted_comments,
+            vec![
+                "Static route segment from /products/:slug",
+                "Static route segment from /products/compare",
+            ]
+        );
+        let compare = result
+            .messages
+            .iter()
+            .find(|message| message.message == "compare")
+            .expect("compare segment");
+        assert_eq!(compare.context.as_deref(), Some("URL Slug"));
+        assert_eq!(compare.origins.len(), 1);
+
+        fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn rejects_non_static_define_route_expressions_and_skips_non_imported_calls() {
+        let non_static_var = r#"
+import { defineRoute } from "@palamedes/core/routes";
+const path = "/products";
+export const route = defineRoute(path);
+"#;
+        let error = extract_messages(non_static_var, "routes.ts")
+            .expect_err("variable route path must fail extraction");
+        assert!(
+            matches!(
+                &error,
+                crate::PalamedesError::UnsupportedMacroSyntax { macro_name, .. } if macro_name == "defineRoute"
+            ),
+            "unexpected error: {error}"
+        );
+
+        let template_with_expr = r#"
+import { defineRoute } from "@palamedes/core/routes";
+const prefix = "shop";
+export const route = defineRoute(`/${prefix}/products`);
+"#;
+        let error = extract_messages(template_with_expr, "routes.ts")
+            .expect_err("interpolated template route path must fail extraction");
+        assert!(
+            matches!(
+                &error,
+                crate::PalamedesError::UnsupportedMacroSyntax { macro_name, .. } if macro_name == "defineRoute"
+            ),
+            "unexpected error: {error}"
+        );
+
+        let local_only = r#"
+function defineRoute(path: string) { return path; }
+export const route = defineRoute("/products/:slug");
+"#;
+        let messages = extract_messages(local_only, "plain.ts")
+            .expect("local defineRoute without @palamedes/core/routes import must not error");
+        assert!(messages.is_empty());
+
+        let shadowed = r#"
+import { defineRoute } from "@palamedes/core/routes";
+export const real = defineRoute("/products");
+function helper(defineRoute: (path: string) => string) {
+  return defineRoute(dynamicPath);
+}
+"#;
+        let messages =
+            extract_messages(shadowed, "shadowed.ts").expect("shadowed call must be ignored");
+        assert_eq!(messages.len(), 1);
+        assert_eq!(messages[0].message, "products");
+        assert_eq!(messages[0].context.as_deref(), Some("URL Slug"));
     }
 
     fn temp_root(label: &str) -> PathBuf {

@@ -56,6 +56,11 @@ export type PalamedesMdxConfig = {
    * source metadata. Defaults to `false`; it never supplies runtime output.
    */
   includeSourceMetadata?: boolean;
+  /**
+   * Extract MDX page slugs under the `"URL Slug"` gettext context, deriving a
+   * filename-based default slug when frontmatter omits `slug`. Defaults to `false`.
+   */
+  extractSlugs?: boolean;
 };
 
 export type PalamedesSourceRuleLevel = "off" | "info" | "warning" | "error";
@@ -626,6 +631,8 @@ const MDX_DATA_CONFIG_KEYS = [
   "ignore_directive",
   "include-source-metadata",
   "include_source_metadata",
+  "extract-slugs",
+  "extract_slugs",
 ] as const;
 
 const MDX_CONFIG_KEYS = [
@@ -636,6 +643,7 @@ const MDX_CONFIG_KEYS = [
   "runtimeModule",
   "ignoreDirective",
   "includeSourceMetadata",
+  "extractSlugs",
 ] as const;
 
 /** MDX keys that Palamedes v2 renamed to `include-source-metadata`. */
@@ -909,6 +917,7 @@ function normalizeMdxDataConfig(
       ["runtimeModule", "runtime-module"],
       ["ignoreDirective", "ignore-directive"],
       ["includeSourceMetadata", "include-source-metadata"],
+      ["extractSlugs", "extract-slugs"],
     ]) {
       if (camel in record) {
         throw new Error(
@@ -926,6 +935,7 @@ function normalizeMdxDataConfig(
   const runtimeModule = read("runtime-module", "runtime_module");
   const ignoreDirective = read("ignore-directive", "ignore_directive");
   const includeSourceMetadata = read("include-source-metadata", "include_source_metadata");
+  const extractSlugs = read("extract-slugs", "extract_slugs");
 
   return {
     ...(framework !== undefined ? { framework: framework as "react" | "solid" } : {}),
@@ -941,6 +951,7 @@ function normalizeMdxDataConfig(
     ...(includeSourceMetadata !== undefined
       ? { includeSourceMetadata: includeSourceMetadata as boolean }
       : {}),
+    ...(extractSlugs !== undefined ? { extractSlugs: extractSlugs as boolean } : {}),
   };
 }
 
@@ -1652,6 +1663,11 @@ function validateMdx(value: unknown, configPath: string): void {
   ) {
     throw new TypeError(
       `Invalid Palamedes config in ${configPath}: "mdx.includeSourceMetadata" must be a boolean when provided.`,
+    );
+  }
+  if (record.extractSlugs !== undefined && typeof record.extractSlugs !== "boolean") {
+    throw new TypeError(
+      `Invalid Palamedes config in ${configPath}: "mdx.extractSlugs" must be a boolean when provided.`,
     );
   }
 }

@@ -174,6 +174,60 @@ fn keys(value: &serde_json::Value) -> Vec<&str> {
 }
 
 #[test]
+fn audit_route_slug_errors_fail_with_policy_exit_code_in_human_and_json_output() {
+    let fixture = fixture_dir("audit-route-slugs");
+    write_config(&fixture);
+    write_catalogs(
+        &fixture,
+        concat!(
+            "msgctxt \"URL Slug\"\nmsgid \"products\"\nmsgstr \"\"\n\n",
+            "msgctxt \"URL Slug\"\nmsgid \"goods\"\nmsgstr \"\"\n\n",
+            "msgctxt \"URL Slug\"\nmsgid \"broken\"\nmsgstr \"\"\n",
+        ),
+        concat!(
+            "msgctxt \"URL Slug\"\nmsgid \"products\"\nmsgstr \"produkte\"\n\n",
+            "msgctxt \"URL Slug\"\nmsgid \"goods\"\nmsgstr \"produkte\"\n\n",
+            "msgctxt \"URL Slug\"\nmsgid \"broken\"\nmsgstr \"bad/slug\"\n",
+        ),
+    );
+
+    let human = audit(&fixture, &[]);
+    assert_eq!(human.status.code(), Some(5), "{human:?}");
+    let human_stdout = String::from_utf8_lossy(&human.stdout);
+    assert!(
+        human_stdout.contains("Catalog audit failed: 2 errors"),
+        "{human_stdout}"
+    );
+    assert!(
+        human_stdout.contains("route-slug-invalid"),
+        "{human_stdout}"
+    );
+    assert!(
+        human_stdout.contains("route-slug-collision"),
+        "{human_stdout}"
+    );
+    assert!(
+        human_stdout.contains("[context: URL Slug]"),
+        "{human_stdout}"
+    );
+
+    let json_output = audit(&fixture, &["--json"]);
+    assert_eq!(json_output.status.code(), Some(5), "{json_output:?}");
+    let json: serde_json::Value = serde_json::from_slice(&json_output.stdout).expect("audit JSON");
+    assert_eq!(json["summary"]["errors"], 2);
+    let codes: Vec<&str> = json["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .filter_map(|entry| entry["code"].as_str())
+        .collect();
+    assert!(codes.contains(&"route-slug-invalid"), "{json}");
+    assert!(codes.contains(&"route-slug-collision"), "{json}");
+
+    fs::remove_dir_all(fixture).expect("cleanup");
+}
+
+#[test]
 fn audit_operational_failures_keep_the_generic_exit_code() {
     let fixture = fixture_dir("audit-configuration-failure");
     fs::create_dir_all(&fixture).expect("create fixture");

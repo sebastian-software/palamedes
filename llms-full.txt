@@ -595,6 +595,7 @@ pnpm exec pmds extract --watch
 pnpm exec pmds extract --verbose
 pnpm exec pmds extract --runtime-manifest .palamedes/macros.json
 pnpm exec pmds catalog compile --target js --output .palamedes/catalogs
+pnpm exec pmds catalog compile --target js --output .palamedes/catalogs --routes-out .palamedes/routes.mjs
 pnpm exec pmds lint --json
 pnpm exec pmds lint --fail-on warning
 pnpm exec pmds lint src/view.tsx src/actions.ts --json --fail-on warning

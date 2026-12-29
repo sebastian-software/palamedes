@@ -22,6 +22,10 @@ pub struct NativeMdxOptions {
     /// Include authored source messages as diagnostic source metadata.
     /// Defaults to `false`; the metadata never supplies runtime output.
     pub include_source_metadata: Option<bool>,
+    /// Extract MDX page slugs under the `"URL Slug"` gettext context, deriving
+    /// a filename-based default slug when frontmatter omits `slug`.
+    /// Defaults to `false`.
+    pub extract_slugs: Option<bool>,
 }
 
 #[napi(object)]
@@ -70,6 +74,7 @@ impl From<NativeMdxOptions> for palamedes::MdxOptions {
             include_source_metadata: value
                 .include_source_metadata
                 .unwrap_or(defaults.include_source_metadata),
+            extract_slugs: value.extract_slugs.unwrap_or(defaults.extract_slugs),
         }
     }
 }

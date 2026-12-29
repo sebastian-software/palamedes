@@ -8,6 +8,7 @@ mdx:
   runtime-module: "@palamedes/runtime"
   ignore-directive: palamedes-ignore
   include-source-metadata: true
+  extract-slugs: true
 catalogs:
   - path: locales/{locale}/messages
     format: po

@@ -389,6 +389,7 @@ fn check_nested_keys(value: &serde_json::Value, path: &Path) -> Result<(), Confi
         ("runtimeModule", "runtime-module"),
         ("ignoreDirective", "ignore-directive"),
         ("includeSourceMetadata", "include-source-metadata"),
+        ("extractSlugs", "extract-slugs"),
     ];
     const MDX_KEYS: &[&str] = &[
         "framework",
@@ -404,6 +405,8 @@ fn check_nested_keys(value: &serde_json::Value, path: &Path) -> Result<(), Confi
         "ignore_directive",
         "include-source-metadata",
         "include_source_metadata",
+        "extract-slugs",
+        "extract_slugs",
     ];
     const CATALOG_CAMEL_CASE_KEYS: &[(&str, &str)] = &[("sourceLocale", "source-locale")];
     const CATALOG_KEYS: &[&str] = &[
@@ -1098,6 +1101,51 @@ catalogs:
 
             assert!(config.mdx.include_source_metadata, "{key}");
         }
+    }
+
+    #[test]
+    fn loads_mdx_extract_slugs_spellings_and_rejects_camel_case() {
+        for key in ["extract-slugs", "extract_slugs"] {
+            let app = temp_dir("mdx-extract-slugs");
+            fs::write(
+                app.join(CONFIG_FILENAME),
+                format!(
+                    r#"
+locales: [en]
+source-locale: en
+mdx:
+  {key}: true
+catalogs:
+  - path: src/locales/{{locale}}
+    include: [src]
+"#
+                ),
+            )
+            .expect("write config");
+
+            let config = load_config(&app, None).expect("load config");
+            assert!(config.mdx.extract_slugs, "{key}");
+        }
+
+        let app = temp_dir("mdx-extract-slugs-camel");
+        fs::write(
+            app.join(CONFIG_FILENAME),
+            r#"
+locales: [en]
+source-locale: en
+mdx:
+  extractSlugs: true
+catalogs:
+  - path: src/locales/{locale}
+    include: [src]
+"#,
+        )
+        .expect("write config");
+        let error = load_config(&app, None).expect_err("camelCase extractSlugs must fail");
+        assert!(
+            error.to_string().contains("mdx.extract-slugs"),
+            "expected kebab-case hint, got: {error}"
+        );
     }
 
     #[test]

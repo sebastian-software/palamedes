@@ -478,6 +478,56 @@ describe("loadPalamedesConfig", () => {
     });
   });
 
+  it("supports opt-in MDX extract-slugs in data and JavaScript configs", async () => {
+    for (const key of ["extract-slugs", "extract_slugs"]) {
+      const fixtureDir = await createTempDir();
+      await writeFile(
+        path.join(fixtureDir, "palamedes.yaml"),
+        `
+          locales: [en]
+          source-locale: en
+          mdx:
+            ${key}: true
+          catalogs:
+            - path: locales/{locale}
+              include: [src]
+        `,
+      );
+
+      expect((await loadPalamedesConfig({ projectRoot: fixtureDir })).mdx).toStrictEqual({
+        extractSlugs: true,
+      });
+    }
+
+    const camelDir = await createTempDir();
+    const camelPath = path.join(camelDir, "palamedes.yaml");
+    await writeFile(
+      camelPath,
+      `
+        locales: [en]
+        source-locale: en
+        mdx:
+          extractSlugs: true
+        catalogs:
+          - path: locales/{locale}
+            include: [src]
+      `,
+    );
+    await expect(loadPalamedesConfig({ projectRoot: camelDir })).rejects.toThrow(
+      `Invalid Palamedes config in ${camelPath}: unknown key "mdx.extractSlugs". Data configs use kebab-case: "mdx.extract-slugs".`,
+    );
+
+    const javascriptDir = await createTempDir();
+    await writeFile(
+      path.join(javascriptDir, "palamedes.config.ts"),
+      `export default { ...${JSON.stringify(baseJavaScriptConfig())}, mdx: { extractSlugs: true } }`,
+    );
+
+    expect((await loadPalamedesConfig({ projectRoot: javascriptDir })).mdx).toStrictEqual({
+      extractSlugs: true,
+    });
+  });
+
   it("rejects renamed MDX source fallback keys with a migration message", async () => {
     for (const key of ["keep-source-fallbacks", "keep_source_fallbacks", "keepSourceFallbacks"]) {
       for (const skipValidation of [false, true]) {
@@ -533,6 +583,7 @@ describe("loadPalamedesConfig", () => {
       runtimeModule: "@palamedes/runtime",
       ignoreDirective: "palamedes-ignore",
       includeSourceMetadata: true,
+      extractSlugs: true,
     });
     expect(config.catalogs[0]).toMatchObject({
       path: "locales/{locale}/messages",

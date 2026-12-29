@@ -500,6 +500,12 @@ export interface NativeMdxOptions {
    * Defaults to `false`; the metadata never supplies runtime output.
    */
   includeSourceMetadata?: boolean;
+  /**
+   * Extract MDX page slugs under the `"URL Slug"` gettext context, deriving
+   * a filename-based default slug when frontmatter omits `slug`.
+   * Defaults to `false`.
+   */
+  extractSlugs?: boolean;
 }
 export interface NativeMdxDiagnostic {
   code: string;
@@ -563,6 +569,28 @@ export interface TranslationReferenceMatches {
 export interface TranslationReferenceResult {
   matches: Array<TranslationReferenceMatches>;
   diagnostics: Array<TranslationWorkflowDiagnostic>;
+}
+export interface RouteManifestRequest {
+  config: CatalogArtifactConfig;
+  locales?: Array<string>;
+  defaultLocale?: string;
+}
+export interface RouteManifestDiagnostic {
+  severity: CatalogDiagnosticSeverity;
+  code: string;
+  message: string;
+  catalogPath?: string;
+  locale?: string;
+  sourceKey?: CatalogDiagnosticSourceKey;
+  slug?: string;
+}
+export interface RouteManifestResult {
+  locales: Array<string>;
+  defaultLocale: string;
+  segmentsByLocale: Record<string, Record<string, string>>;
+  diagnostics: Array<RouteManifestDiagnostic>;
+  watchFiles: Array<string>;
+  code?: string;
 }
 export interface NativeSourceRuleOptions {
   placeholderOnly?: string;
@@ -687,6 +715,7 @@ export interface NativeBindings {
   getNativeInfo(): NativeInfo;
   parsePo(source: string): ParsedPoFile;
   findTranslationReferences(request: TranslationReferenceRequest): TranslationReferenceResult;
+  compileRouteManifest(request: RouteManifestRequest): RouteManifestResult;
   analyzeSource(source: string, filename: string, options?: NativeSourceAnalysisOptions | undefined | null): NativeSourceAnalysisResult;
   matchTerminology(request: TerminologyRequest): Array<TerminologyMatch>;
   transformMacros(source: string, filename: string, options?: NativeTransformOptions | undefined | null): NativeTransformResult;

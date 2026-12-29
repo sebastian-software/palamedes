@@ -12,8 +12,9 @@ use std::path::{Component, Path, PathBuf};
 
 use clap::{Args, ValueEnum};
 use palamedes::{
-    CatalogArtifactDiagnosticSeverity, CatalogArtifactSourceKey, ContainedDir, FallbackLocales,
-    SharedCatalogSet, is_valid_locale, render_catalog_module,
+    CatalogArtifactDiagnosticSeverity, CatalogArtifactSourceKey, CatalogDiagnosticSeverity,
+    ContainedDir, FallbackLocales, RouteManifestRequest, SharedCatalogSet, compile_route_manifest,
+    is_valid_locale, render_catalog_module, split_relative_catalog_path,
 };
 use palamedes_build::{CatalogBuilder, CatalogContract, CatalogUpdate, MissingTranslation};
 use serde::Serialize;
@@ -45,6 +46,8 @@ pub struct CompileOptions {
     locale: Vec<String>,
     #[arg(long, help = tr!("Directory for compiled language files."))]
     output: PathBuf,
+    #[arg(long, help = tr!("Output file for the compiled route manifest module (JavaScript target only)."))]
+    routes_out: Option<PathBuf>,
     #[arg(long, help = tr!("Fallback locale; repeat in resolution order."))]
     fallback_locale: Vec<String>,
     #[arg(long, help = tr!("Reject missing or fuzzy translations instead of compiling a fallback."))]
@@ -59,9 +62,12 @@ pub struct CompileOptions {
 /// error, so `--json` callers receive them in the same document. No module or
 /// language file is written while any diagnostic exists.
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CompileReport {
     #[serde(flatten)]
     update: CatalogUpdate,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    route_manifest: Option<PathBuf>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     diagnostics: Vec<CompileDiagnostic>,
 }
@@ -113,29 +119,40 @@ impl Command for CompileOptions {
     fn run(&self, context: &Context) -> Result<Self::Output, CliError> {
         let cwd = context.cwd()?;
         match self.target {
-            CompileTarget::Rust => Ok(match self.compile_rust(&cwd) {
-                Ok(update) => CompileReport {
-                    update,
-                    diagnostics: Vec::new(),
-                },
-                // A failed update writes nothing, so the document reports no
-                // catalogs and the one error that stopped the build.
-                Err(error) => CompileReport {
-                    update: CatalogUpdate {
-                        catalogs: Vec::new(),
-                        missing: Vec::new(),
+            CompileTarget::Rust => {
+                if self.routes_out.is_some() {
+                    return Err(CliError::CatalogCompilation {
+                        message: "--routes-out is only supported with --target js.".to_owned(),
+                    });
+                }
+                Ok(match self.compile_rust(&cwd) {
+                    Ok(update) => CompileReport {
+                        update,
+                        route_manifest: None,
+                        diagnostics: Vec::new(),
                     },
-                    diagnostics: vec![rust_diagnostic(&error, &self.rust_catalog_dir(&cwd))],
-                },
-            }),
+                    // A failed update writes nothing, so the document reports no
+                    // catalogs and the one error that stopped the build.
+                    Err(error) => CompileReport {
+                        update: CatalogUpdate {
+                            catalogs: Vec::new(),
+                            missing: Vec::new(),
+                        },
+                        route_manifest: None,
+                        diagnostics: vec![rust_diagnostic(&error, &self.rust_catalog_dir(&cwd))],
+                    },
+                })
+            }
             CompileTarget::Js => {
                 let config = context.load_config(self.config.as_deref())?;
+                let routes_out = self.routes_out.as_ref().map(|path| cwd.join(path));
                 compile_js(
                     &config,
                     &self.locale,
                     &self.fallback_locale,
                     self.fail_on_missing,
                     &cwd.join(&self.output),
+                    routes_out.as_deref(),
                 )
                 .map_err(|message| CliError::JsCatalogCompilation { message })
             }
@@ -376,6 +393,7 @@ fn compile_js(
     fallback_locales: &[String],
     fail_on_missing: bool,
     output: &Path,
+    routes_out: Option<&Path>,
 ) -> Result<CompileReport, String> {
     let locales = if locales.is_empty() {
         config.locales.clone()
@@ -404,6 +422,7 @@ fn compile_js(
                 catalogs: Vec::new(),
                 missing: Vec::new(),
             },
+            route_manifest: None,
             diagnostics: invalid_locale_diagnostics,
         });
     }
@@ -425,6 +444,7 @@ fn compile_js(
                 catalogs: Vec::new(),
                 missing: Vec::new(),
             },
+            route_manifest: None,
             diagnostics: vec![CompileDiagnostic {
                 severity: CatalogArtifactDiagnosticSeverity::Error,
                 code: INVALID_LOCALE.to_owned(),
@@ -453,6 +473,14 @@ fn compile_js(
     if !fallback_locales.is_empty() {
         artifact_config.fallback_locales = Some(FallbackLocales::Shared(fallback_locales.to_vec()));
     }
+    let route_manifest_config = routes_out.map(|_| {
+        let mut route_config = config.artifact_config();
+        if !fallback_locales.is_empty() {
+            route_config.fallback_locales =
+                Some(FallbackLocales::Shared(fallback_locales.to_vec()));
+        }
+        route_config
+    });
     let shared_catalogs = SharedCatalogSet::load(artifact_config, &locales);
 
     struct LocaleCompileOutcome {
@@ -717,6 +745,39 @@ fn compile_js(
         modules.push(outcome.module);
     }
 
+    let mut route_manifest_code = None;
+    if let (Some(_), Some(route_config)) = (routes_out, route_manifest_config) {
+        let route_result = compile_route_manifest(RouteManifestRequest {
+            config: route_config,
+            locales,
+            default_locale: None,
+        })
+        .map_err(|error| error.to_string())?;
+        for diagnostic in route_result.diagnostics {
+            diagnostics.push(CompileDiagnostic {
+                severity: match diagnostic.severity {
+                    CatalogDiagnosticSeverity::Info => CatalogArtifactDiagnosticSeverity::Info,
+                    CatalogDiagnosticSeverity::Warning => {
+                        CatalogArtifactDiagnosticSeverity::Warning
+                    }
+                    CatalogDiagnosticSeverity::Error => CatalogArtifactDiagnosticSeverity::Error,
+                },
+                code: diagnostic.code,
+                message: diagnostic.message,
+                catalog_path: diagnostic.catalog_path,
+                locale: diagnostic.locale.clone(),
+                requested_locale: diagnostic.locale,
+                source_key: diagnostic.source_key.map(|key| CatalogArtifactSourceKey {
+                    message: key.message,
+                    context: key.context,
+                }),
+                conflicting_catalog_path: None,
+            });
+        }
+        route_manifest_code = route_result.code;
+    }
+
+    let mut route_manifest_written = None;
     if diagnostics.is_empty() {
         let relative = output.strip_prefix(&config.root_dir).map_err(|_| {
             format!(
@@ -732,6 +793,31 @@ fn compile_js(
                 .reject_symlink_or_hard_link(file_name)
                 .map_err(|error| format!("{}: {error}", module_path.display()))?;
         }
+        let prepared_route_output = if let (Some(route_path), Some(code)) =
+            (routes_out, route_manifest_code)
+        {
+            let (relative_parent, file_name) =
+                split_relative_catalog_path(&config.root_dir, route_path).map_err(|error| {
+                    format!(
+                        "{}: --routes-out must be inside the project directory ({error})",
+                        route_path.display()
+                    )
+                })?;
+            let route_dir = ContainedDir::open_subpath(&config.root_dir, &relative_parent, true)
+                .map_err(|error| format!("{}: {error}", route_path.display()))?
+                .ok_or_else(|| {
+                    format!(
+                        "{}: route manifest output directory is unavailable",
+                        route_path.display()
+                    )
+                })?;
+            route_dir
+                .reject_symlink_or_hard_link(&file_name)
+                .map_err(|error| format!("{}: {error}", route_path.display()))?;
+            Some((route_dir, file_name, route_path.to_path_buf(), code))
+        } else {
+            None
+        };
         for (file_name, module_path, code) in modules {
             let contents = format!("{code}\n");
             output_dir
@@ -739,9 +825,16 @@ fn compile_js(
                 .map_err(|error| format!("{}: {error}", module_path.display()))?;
             update.catalogs.push(module_path);
         }
+        if let Some((route_dir, file_name, route_path, code)) = prepared_route_output {
+            route_dir
+                .write_file_in_place(&file_name, code.as_bytes())
+                .map_err(|error| format!("{}: {error}", route_path.display()))?;
+            route_manifest_written = Some(route_path);
+        }
     }
     Ok(CompileReport {
         update,
+        route_manifest: route_manifest_written,
         diagnostics,
     })
 }
@@ -841,8 +934,15 @@ mod tests {
         let config = load_config(&app, None).expect("load config");
         let output = app.join("out");
 
-        let report = compile_js(&config, &["../escaped".to_owned()], &[], false, &output)
-            .expect("invalid locale should return a CompileReport diagnostic");
+        let report = compile_js(
+            &config,
+            &["../escaped".to_owned()],
+            &[],
+            false,
+            &output,
+            None,
+        )
+        .expect("invalid locale should return a CompileReport diagnostic");
         assert!(report.update.catalogs.is_empty());
         assert_eq!(report.diagnostics.len(), 1);
         assert_eq!(report.diagnostics[0].code, "compile.invalid_locale");
@@ -878,7 +978,7 @@ mod tests {
         fs::write(&escaped_target, "original").expect("seed outside file");
         symlink(&escaped_target, output.join("en.mjs")).expect("create escaping symlink");
 
-        let error = compile_js(&config, &["en".to_owned()], &[], false, &output)
+        let error = compile_js(&config, &["en".to_owned()], &[], false, &output, None)
             .expect_err("escaping output symlink must be rejected");
         assert!(
             error.contains("refusing to write through symlink"),
@@ -894,7 +994,7 @@ mod tests {
         let dangling_target = outside.join("new.mjs");
         symlink(&dangling_target, output.join("en.mjs")).expect("create dangling symlink");
 
-        let error = compile_js(&config, &["en".to_owned()], &[], false, &output)
+        let error = compile_js(&config, &["en".to_owned()], &[], false, &output, None)
             .expect_err("dangling output symlink must be rejected");
         assert!(
             error.contains("refusing to write through symlink"),
@@ -933,7 +1033,7 @@ mod tests {
             .mode()
             & 0o7777;
 
-        compile_js(&config, &["en".to_owned()], &[], false, &output)
+        compile_js(&config, &["en".to_owned()], &[], false, &output, None)
             .expect("initial compile succeeds");
         let created_mode = fs::metadata(output.join("en.mjs"))
             .expect("created metadata")
@@ -946,7 +1046,7 @@ mod tests {
         for mode in [0o640, 0o600] {
             fs::set_permissions(output.join("en.mjs"), fs::Permissions::from_mode(mode))
                 .expect("chmod existing module");
-            compile_js(&config, &["en".to_owned()], &[], false, &output)
+            compile_js(&config, &["en".to_owned()], &[], false, &output, None)
                 .expect("recompile succeeds");
             let preserved_mode = fs::metadata(output.join("en.mjs"))
                 .expect("preserved metadata")
@@ -978,7 +1078,7 @@ mod tests {
         let config = load_config(&app, None).expect("load config");
         let output = app.join("out");
 
-        let report = compile_js(&config, &["en".to_owned()], &[], false, &output)
+        let report = compile_js(&config, &["en".to_owned()], &[], false, &output, None)
             .expect("primary containment error must be reported in CompileReport");
         assert!(report.update.catalogs.is_empty());
         assert_eq!(report.diagnostics.len(), 1);
@@ -1026,6 +1126,7 @@ mod tests {
             &[],
             false,
             &output,
+            None,
         )
         .expect_err("hard-linked output target must be rejected");
         assert!(
@@ -1077,7 +1178,7 @@ mod tests {
             return;
         }
 
-        let error = compile_js(&config, &["en".to_owned()], &[], false, &output)
+        let error = compile_js(&config, &["en".to_owned()], &[], false, &output, None)
             .expect_err("read-only existing module must not be overwritten");
         assert!(
             error.contains("en.mjs"),
@@ -1114,7 +1215,7 @@ mod tests {
 
         let config = load_config(&app, None).expect("load config");
         let output = existing_parent.join("nested/js-out");
-        compile_js(&config, &["en".to_owned()], &[], false, &output)
+        compile_js(&config, &["en".to_owned()], &[], false, &output, None)
             .expect("compile_js must create stageable output directory");
 
         assert!(output.join("en.mjs").is_file());
@@ -1189,7 +1290,7 @@ catalogs:
 
         let config = load_config(&app, None).expect("load config");
         let output = app.join("compiled");
-        let report = compile_js(&config, &[], &[], false, &output).expect("compile js");
+        let report = compile_js(&config, &[], &[], false, &output, None).expect("compile js");
 
         assert!(
             report.diagnostics.is_empty(),
@@ -1223,5 +1324,80 @@ catalogs:
                 .expect("read de.mjs")
                 .contains("Hello")
         );
+        assert!(report.route_manifest.is_none());
+    }
+
+    #[test]
+    fn compile_js_writes_route_manifest_when_routes_out_is_requested() {
+        let app = temp_dir("compile-js-routes-out");
+        fs::create_dir_all(app.join("locales")).expect("create locales dir");
+        fs::write(
+            app.join("palamedes.yaml"),
+            "locales: [en, de]\nsource-locale: en\ncatalogs:\n  - path: locales/{locale}\n    include: [src]\n",
+        )
+        .expect("write config");
+        fs::write(
+            app.join("locales/en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Welcome\"\nmsgstr \"\"\n\nmsgctxt \"URL Slug\"\nmsgid \"products\"\nmsgstr \"\"\n",
+        )
+        .expect("write en.po");
+        fs::write(
+            app.join("locales/de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Welcome\"\nmsgstr \"Willkommen\"\n\nmsgctxt \"URL Slug\"\nmsgid \"products\"\nmsgstr \"produkte\"\n",
+        )
+        .expect("write de.po");
+
+        let config = load_config(&app, None).expect("load config");
+        let output = app.join("compiled/catalogs");
+        let routes_out = app.join("compiled/routes.mjs");
+        let report = compile_js(&config, &[], &[], false, &output, Some(&routes_out))
+            .expect("compile js with routes-out");
+
+        assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+        assert_eq!(report.route_manifest.as_deref(), Some(routes_out.as_path()));
+        let manifest_code = fs::read_to_string(&routes_out).expect("read routes.mjs");
+        assert!(manifest_code.contains("export const routeManifestData = "));
+        assert!(manifest_code.contains("\"en\":{\"products\":\"products\"}"));
+        assert!(manifest_code.contains("\"de\":{\"products\":\"produkte\"}"));
+        assert!(!manifest_code.contains("Welcome"));
+        assert!(!manifest_code.contains("Willkommen"));
+    }
+
+    #[test]
+    fn compile_js_rejects_route_slug_collision_without_writing_outputs() {
+        let app = temp_dir("compile-js-routes-collision");
+        fs::create_dir_all(app.join("locales")).expect("create locales dir");
+        fs::write(
+            app.join("palamedes.yaml"),
+            "locales: [en, de]\nsource-locale: en\ncatalogs:\n  - path: locales/{locale}\n    include: [src]\n",
+        )
+        .expect("write config");
+        fs::write(
+            app.join("locales/en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgctxt \"URL Slug\"\nmsgid \"products\"\nmsgstr \"\"\n\nmsgctxt \"URL Slug\"\nmsgid \"goods\"\nmsgstr \"\"\n",
+        )
+        .expect("write en.po");
+        fs::write(
+            app.join("locales/de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgctxt \"URL Slug\"\nmsgid \"products\"\nmsgstr \"produkte\"\n\nmsgctxt \"URL Slug\"\nmsgid \"goods\"\nmsgstr \"produkte\"\n",
+        )
+        .expect("write de.po");
+
+        let config = load_config(&app, None).expect("load config");
+        let output = app.join("compiled/catalogs");
+        let routes_out = app.join("compiled/routes.mjs");
+        let report = compile_js(&config, &[], &[], false, &output, Some(&routes_out))
+            .expect("compile js returns collision diagnostics");
+
+        assert!(report.update.catalogs.is_empty());
+        assert!(report.route_manifest.is_none());
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == "route-slug-collision")
+        );
+        assert!(!output.exists());
+        assert!(!routes_out.exists());
     }
 }
