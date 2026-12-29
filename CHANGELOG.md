@@ -117,6 +117,21 @@ history and use the migration guide for 2.0 behavior.
   bounded lazy parser and existing fallback behavior. Native and TypeScript
   entry points share one Ferrocat-backed code generator.
 
+## [2.7.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.6.0...palamedes-v2.7.0) (2026-12-29)
+
+
+### Features
+
+* **cli:** support FHS locale lookup and publish standalone CLI release archives ([#1620](https://github.com/sebastian-software/palamedes/issues/1620)) ([d340531](https://github.com/sebastian-software/palamedes/commit/d340531a8726d0d6a024ac656968814a5fca86af))
+* **config:** allow per-catalog source-locale overrides ([#1630](https://github.com/sebastian-software/palamedes/issues/1630)) ([39ecfdf](https://github.com/sebastian-software/palamedes/commit/39ecfdf082e0183dcfd1a1ba6c2c7a5903002af1))
+
+
+### Bug Fixes
+
+* **ci:** restore Next.js canary compatibility and bound audit issue bodies ([#1621](https://github.com/sebastian-software/palamedes/issues/1621)) ([3031f40](https://github.com/sebastian-software/palamedes/commit/3031f40b3b42a0f60a87ad13013ee8f6fb8398c5))
+* **deps:** resolve high and critical npm audit findings ([#1628](https://github.com/sebastian-software/palamedes/issues/1628)) ([3b255b4](https://github.com/sebastian-software/palamedes/commit/3b255b46777b477d97760f6775a2fac6a39ff2ac))
+* **waku,vite-plugin:** gate Waku dev virtual entry and avoid late optimizeDeps reloads ([#1629](https://github.com/sebastian-software/palamedes/issues/1629)) ([bc1803b](https://github.com/sebastian-software/palamedes/commit/bc1803be596550da96d9db14d7162acf3f199476))
+
 ## [2.6.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.5.0...palamedes-v2.6.0) (2026-12-16)
 
 
