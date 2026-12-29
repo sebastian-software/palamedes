@@ -872,6 +872,7 @@ export type LocaleControls<TLocale extends string> = {
     acceptLanguageHeader?: string | null;
     cookieHeader?: string | null;
     pathname: string;
+    pathnames?: Partial<Record<TLocale, string>>;
     requestHost?: string | null;
     search?: string | null;
   }): LocaleSuggestion<TLocale> | null;
@@ -887,6 +888,7 @@ export type LocaleControls<TLocale extends string> = {
   seoLinks(options: {
     locale: TLocale;
     pathname: string;
+    pathnames?: Partial<Record<TLocale, string>>;
     requestHost?: string | null;
     search?: string | null;
     /** Defaults to defaultLocale; false omits the x-default link. */
@@ -1316,9 +1318,32 @@ export function defineLocaleControls<TLocale extends string>(
     return `${scheme}//${hostWithPort}${canonicalPath}${search}`;
   };
 
+  const assertPathnamesMap = (
+    pathnames: Partial<Record<TLocale, string>> | undefined,
+    context: "SEO" | "suggest",
+  ): void => {
+    if (pathnames === undefined) {
+      return;
+    }
+    if (!pathnames || typeof pathnames !== "object" || Array.isArray(pathnames)) {
+      throw new TypeError(`defineLocaleControls: ${context} pathnames must be an object.`);
+    }
+  };
+
+  const getMappedPathname = (
+    pathnames: Partial<Record<TLocale, string>>,
+    locale: TLocale,
+  ): string | undefined => {
+    if (!Object.hasOwn(pathnames, locale)) {
+      return undefined;
+    }
+    return pathnames[locale];
+  };
+
   const seoLinks = (options: {
     locale: TLocale;
     pathname: string;
+    pathnames?: Partial<Record<TLocale, string>>;
     requestHost?: string | null;
     search?: string | null;
     xDefaultLocale?: TLocale | false;
@@ -1330,21 +1355,73 @@ export function defineLocaleControls<TLocale extends string>(
     if (xDefaultLocale !== false && !isLocale(xDefaultLocale)) {
       throw new TypeError("defineLocaleControls: SEO xDefaultLocale must be configured or false.");
     }
-    const links: Array<LocaleSeoLink<TLocale>> = [
-      { href: canonicalUrl(options), rel: "canonical" },
-      ...config.locales.map((locale): LocaleSeoLink<TLocale> => ({
-        href: canonicalUrl({ ...options, locale }),
-        hrefLang: locale,
-        rel: "alternate",
-      })),
-    ];
-    if (xDefaultLocale !== false) {
-      links.push({
-        href: canonicalUrl({ ...options, locale: xDefaultLocale }),
-        hrefLang: "x-default",
-        rel: "alternate",
-      });
+    const { pathnames } = options;
+    assertPathnamesMap(pathnames, "SEO");
+
+    if (pathnames === undefined) {
+      const defaultLinks: Array<LocaleSeoLink<TLocale>> = [
+        { href: canonicalUrl(options), rel: "canonical" },
+        ...config.locales.map((locale): LocaleSeoLink<TLocale> => ({
+          href: canonicalUrl({ ...options, locale }),
+          hrefLang: locale,
+          rel: "alternate",
+        })),
+      ];
+      if (xDefaultLocale !== false) {
+        defaultLinks.push({
+          href: canonicalUrl({ ...options, locale: xDefaultLocale }),
+          hrefLang: "x-default",
+          rel: "alternate",
+        });
+      }
+      return defaultLinks;
     }
+
+    const canonicalPathname = getMappedPathname(pathnames, options.locale) ?? options.pathname;
+    const links: Array<LocaleSeoLink<TLocale>> = [
+      {
+        href: canonicalUrl({
+          locale: options.locale,
+          pathname: canonicalPathname,
+          requestHost: options.requestHost,
+          search: options.search,
+        }),
+        rel: "canonical",
+      },
+    ];
+
+    for (const locale of config.locales) {
+      const localizedPathname = getMappedPathname(pathnames, locale);
+      if (localizedPathname !== undefined) {
+        links.push({
+          href: canonicalUrl({
+            locale,
+            pathname: localizedPathname,
+            requestHost: options.requestHost,
+            search: options.search,
+          }),
+          hrefLang: locale,
+          rel: "alternate",
+        });
+      }
+    }
+
+    if (xDefaultLocale !== false) {
+      const xDefaultPathname = getMappedPathname(pathnames, xDefaultLocale);
+      if (xDefaultPathname !== undefined) {
+        links.push({
+          href: canonicalUrl({
+            locale: xDefaultLocale,
+            pathname: xDefaultPathname,
+            requestHost: options.requestHost,
+            search: options.search,
+          }),
+          hrefLang: "x-default",
+          rel: "alternate",
+        });
+      }
+    }
+
     return links;
   };
 
@@ -1353,12 +1430,28 @@ export function defineLocaleControls<TLocale extends string>(
     acceptLanguageHeader?: string | null;
     cookieHeader?: string | null;
     pathname: string;
+    pathnames?: Partial<Record<TLocale, string>>;
     requestHost?: string | null;
     search?: string | null;
   }): LocaleSuggestion<TLocale> | null => {
+    const { pathnames } = options;
+    assertPathnamesMap(pathnames, "suggest");
+
+    const targetPathnameFor = (recommendedLocale: TLocale): string | null => {
+      if (pathnames === undefined) {
+        return options.pathname;
+      }
+      const mapped = getMappedPathname(pathnames, recommendedLocale);
+      return mapped === undefined ? null : mapped;
+    };
+
     const hostLocale = resolveHostLocale(options.requestHost);
 
     if (hostLocale && hostLocale !== options.currentLocale) {
+      const hostTargetPathname = targetPathnameFor(hostLocale);
+      if (hostTargetPathname === null) {
+        return null;
+      }
       return {
         currentLocale: options.currentLocale,
         description: `This host is mapped to ${label(hostLocale)} while the URL is rendering ${label(options.currentLocale)}.`,
@@ -1366,7 +1459,7 @@ export function defineLocaleControls<TLocale extends string>(
         recommendedLocale: hostLocale,
         recommendedUrl: canonicalUrl({
           locale: hostLocale,
-          pathname: options.pathname,
+          pathname: hostTargetPathname,
           requestHost: options.requestHost,
           search: options.search,
         }),
@@ -1379,6 +1472,11 @@ export function defineLocaleControls<TLocale extends string>(
       return null;
     }
 
+    const targetPathname = targetPathnameFor(preferred);
+    if (targetPathname === null) {
+      return null;
+    }
+
     return {
       currentLocale: options.currentLocale,
       description: `You prefer ${label(preferred)}, but this page is currently rendering ${label(options.currentLocale)}.`,
@@ -1386,7 +1484,7 @@ export function defineLocaleControls<TLocale extends string>(
       recommendedLocale: preferred,
       recommendedUrl: canonicalUrl({
         locale: preferred,
-        pathname: options.pathname,
+        pathname: targetPathname,
         requestHost: options.requestHost,
         search: options.search,
       }),

@@ -67,6 +67,16 @@
         "default": "./dist/locale.cjs"
       }
     },
+    "./routes": {
+      "import": {
+        "types": "./dist/routes.d.mts",
+        "default": "./dist/routes.mjs"
+      },
+      "require": {
+        "types": "./dist/routes.d.cts",
+        "default": "./dist/routes.cjs"
+      }
+    },
     "./internal": {
       "import": {
         "types": "./dist/internal.d.mts",

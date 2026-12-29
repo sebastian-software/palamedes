@@ -244,6 +244,7 @@ when a row names a subpath that no package exports.
 | `@palamedes/core/compiled`                        | Stable   | Alias of the package root; the transform and generated catalogs import it.                  |
 | `@palamedes/core/macro`                           | Stable   | `t`, `plural`, `select`, `selectOrdinal`, and the choice prop types.                        |
 | `@palamedes/core/locale`                          | Stable   | Locale negotiation, locale controls, switch items, and SEO links.                           |
+| `@palamedes/core/routes`                          | Preview  | Opt-in localized route helpers, route manifest, router rewrites, and redirect diffing.      |
 | `@palamedes/core/internal`                        | Internal | Compiled message runtime and formatting helpers for the React, Solid, and Remix `Trans`.    |
 | `@palamedes/runtime/server`                       | Stable   | Request-local server scopes and the server catalog store.                                   |
 | `@palamedes/runtime/server/bundled`               | Stable   | `createBundledServerI18n` for server code built by `@palamedes/vite-plugin`.                |

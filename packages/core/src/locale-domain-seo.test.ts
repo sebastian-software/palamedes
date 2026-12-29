@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defineLocaleControls } from "./locale";
+import { createRouteManifest } from "./routes";
 
 const domains = defineLocaleControls({
   locales: ["en", "de"] as const,
@@ -186,5 +187,158 @@ describe("locale SEO links", () => {
     expect(() => domains.canonicalUrl({ locale: "fr", pathname: "/" })).toThrow(
       "configured locale host",
     );
+  });
+
+  it("composes seoLinks({ pathnames }) with translated paths and partial page availability", () => {
+    const manifest = createRouteManifest({
+      locales: ["en", "de"] as const,
+      sourceLocale: "en",
+      segmentsByLocale: {
+        en: { pricing: "pricing", imprint: "imprint" },
+        de: { pricing: "preise", imprint: "impressum" },
+      },
+    });
+
+    const routeControls = defineLocaleControls({
+      locales: ["en", "de"] as const,
+      defaultLocale: "en",
+    });
+
+    // Translated pathnames in route-prefix mode
+    expect(
+      routeControls.seoLinks({
+        locale: "de",
+        pathname: "/preise",
+        pathnames: manifest.alternates("/pricing"),
+        search: "?plan=team",
+      }),
+    ).toStrictEqual([
+      { href: "/de/preise?plan=team", rel: "canonical" },
+      { href: "/en/pricing?plan=team", hrefLang: "en", rel: "alternate" },
+      { href: "/de/preise?plan=team", hrefLang: "de", rel: "alternate" },
+      { href: "/en/pricing?plan=team", hrefLang: "x-default", rel: "alternate" },
+    ]);
+
+    // Translated pathnames in explicit domain mode
+    expect(
+      domains.seoLinks({
+        locale: "de",
+        pathname: "/preise",
+        pathnames: manifest.alternates("/pricing"),
+      }),
+    ).toStrictEqual([
+      { href: "https://mein-produkt.de/preise", rel: "canonical" },
+      { href: "https://product.example/pricing", hrefLang: "en", rel: "alternate" },
+      { href: "https://mein-produkt.de/preise", hrefLang: "de", rel: "alternate" },
+      { href: "https://product.example/pricing", hrefLang: "x-default", rel: "alternate" },
+    ]);
+
+    // Partial availability: German-only page omits unavailable English alternate & x-default
+    expect(
+      domains.seoLinks({
+        locale: "de",
+        pathname: "/impressum",
+        pathnames: manifest.alternates("/imprint", { availableLocales: ["de"] }),
+      }),
+    ).toStrictEqual([
+      { href: "https://mein-produkt.de/impressum", rel: "canonical" },
+      { href: "https://mein-produkt.de/impressum", hrefLang: "de", rel: "alternate" },
+    ]);
+
+    // Canonical falls back to pathname when current locale is absent from pathnames
+    expect(
+      domains.seoLinks({
+        locale: "en",
+        pathname: "/fallback",
+        pathnames: { de: "/impressum" },
+      }),
+    ).toStrictEqual([
+      { href: "https://product.example/fallback", rel: "canonical" },
+      { href: "https://mein-produkt.de/impressum", hrefLang: "de", rel: "alternate" },
+    ]);
+
+    expect(() =>
+      domains.seoLinks({
+        locale: "en",
+        pathname: "/pricing",
+        // @ts-expect-error Exercise untyped JavaScript callers.
+        pathnames: ["/pricing"],
+      }),
+    ).toThrow("SEO pathnames must be an object");
+  });
+
+  it("composes suggest({ pathnames }) with localized URLs and suppresses unavailable translations", () => {
+    const manifest = createRouteManifest({
+      locales: ["en", "de"] as const,
+      sourceLocale: "en",
+      segmentsByLocale: {
+        en: { pricing: "pricing", imprint: "imprint" },
+        de: { pricing: "preise", imprint: "impressum" },
+      },
+    });
+
+    const routeControls = defineLocaleControls({
+      locales: ["en", "de"] as const,
+      defaultLocale: "en",
+    });
+
+    // Accept-Language suggestion uses localized target path in route mode
+    expect(
+      routeControls.suggest({
+        currentLocale: "en",
+        acceptLanguageHeader: "de-DE,de;q=0.9",
+        pathname: "/pricing",
+        pathnames: manifest.alternates("/pricing"),
+        search: "?plan=team",
+      }),
+    ).toMatchObject({
+      reason: "accept-language",
+      recommendedLocale: "de",
+      recommendedUrl: "/de/preise?plan=team",
+    });
+
+    // Host mismatch suggestion uses localized target path in domain mode
+    expect(
+      domains.suggest({
+        currentLocale: "en",
+        requestHost: "mein-produkt.de",
+        pathname: "/pricing",
+        pathnames: manifest.alternates("/pricing"),
+      }),
+    ).toMatchObject({
+      reason: "host",
+      recommendedLocale: "de",
+      recommendedUrl: "https://mein-produkt.de/preise",
+    });
+
+    // Unavailable translation suppresses accept-language suggestion instead of returning a 404 URL
+    expect(
+      domains.suggest({
+        currentLocale: "de",
+        requestHost: "mein-produkt.de",
+        acceptLanguageHeader: "en-US,en;q=0.9",
+        pathname: "/impressum",
+        pathnames: manifest.alternates("/imprint", { availableLocales: ["de"] }),
+      }),
+    ).toBeNull();
+
+    // Unavailable translation suppresses host mismatch suggestion too
+    expect(
+      domains.suggest({
+        currentLocale: "de",
+        requestHost: "product.example",
+        pathname: "/impressum",
+        pathnames: manifest.alternates("/imprint", { availableLocales: ["de"] }),
+      }),
+    ).toBeNull();
+
+    expect(() =>
+      domains.suggest({
+        currentLocale: "en",
+        pathname: "/pricing",
+        // @ts-expect-error Exercise untyped JavaScript callers.
+        pathnames: null,
+      }),
+    ).toThrow("suggest pathnames must be an object");
   });
 });
