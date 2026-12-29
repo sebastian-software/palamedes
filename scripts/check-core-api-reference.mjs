@@ -13,6 +13,7 @@ const entrypoints = [
   { name: "compiled", source: "compiled.ts", dist: "compiled", marker: "core-compiled-exports" },
   { name: "macro", source: "macro.ts", dist: "macro", marker: "core-macro-exports" },
   { name: "locale", source: "locale.ts", dist: "locale", marker: "core-locale-exports" },
+  { name: "routes", source: "routes.ts", dist: "routes", marker: "core-routes-exports" },
 ];
 
 export function collectExports(source, filename = "index.ts") {
