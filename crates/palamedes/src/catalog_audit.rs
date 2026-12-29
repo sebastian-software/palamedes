@@ -133,13 +133,15 @@ pub fn audit_catalogs(request: CatalogAuditRequest) -> PalamedesResult<CatalogAu
         .into_iter()
         .map(ferrocat::MessageMetadataInput::from)
         .collect::<Vec<_>>();
-    let target_locales = target_locales(&request.config, &request.locales);
     let mut result = CatalogAuditResult {
         summary: CatalogAuditSummary::default(),
         diagnostics: Vec::new(),
     };
 
     for catalog in &request.config.catalogs {
+        let source_locale = catalog.effective_source_locale(&request.config.source_locale);
+        let target_locales =
+            target_locales_for_source(&request.config, &request.locales, source_locale);
         let loaded = load_audit_catalogs(&request.config, catalog, &target_locales)?;
         let catalogs = loaded
             .iter()
@@ -152,7 +154,7 @@ pub fn audit_catalogs(request: CatalogAuditRequest) -> PalamedesResult<CatalogAu
         let icu_options =
             CatalogAuditIcuOptions::new().with_syntax_policy(RUNTIME_ICU_SYNTAX_POLICY);
         // Share compatibility with patch writeback below; Ferrocat owns the other audit checks.
-        let options = CatalogAuditOptions::new(&request.config.source_locale)
+        let options = CatalogAuditOptions::new(source_locale)
             .with_locales(&locale_refs)
             .with_metadata(&metadata)
             .with_checks(
@@ -201,7 +203,7 @@ pub fn audit_catalogs(request: CatalogAuditRequest) -> PalamedesResult<CatalogAu
         }
         add_target_text_diagnostics(
             &loaded,
-            &request.config.source_locale,
+            source_locale,
             &target_locales,
             &paths_by_locale,
             request.checks.target_text,
@@ -210,7 +212,7 @@ pub fn audit_catalogs(request: CatalogAuditRequest) -> PalamedesResult<CatalogAu
         if request.checks.icu_compatibility.unwrap_or(true) {
             add_icu_compatibility_diagnostics(
                 &loaded,
-                &request.config.source_locale,
+                source_locale,
                 &target_locales,
                 &paths_by_locale,
                 &mut result,
@@ -411,18 +413,22 @@ impl CatalogAuditCheckOptions {
     }
 }
 
-pub(crate) fn target_locales(config: &CatalogArtifactConfig, requested: &[String]) -> Vec<String> {
+pub(crate) fn target_locales_for_source(
+    config: &CatalogArtifactConfig,
+    requested: &[String],
+    source_locale: &str,
+) -> Vec<String> {
     let mut locales = if requested.is_empty() {
         config
             .locales
             .iter()
-            .filter(|locale| locale.as_str() != config.source_locale)
+            .filter(|locale| locale.as_str() != source_locale)
             .cloned()
             .collect::<Vec<_>>()
     } else {
         requested
             .iter()
-            .filter(|locale| locale.as_str() != config.source_locale)
+            .filter(|locale| locale.as_str() != source_locale)
             .cloned()
             .collect::<Vec<_>>()
     };
@@ -437,7 +443,8 @@ pub(crate) fn load_audit_catalogs(
     catalog: &CatalogConfig,
     target_locales: &[String],
 ) -> PalamedesResult<Vec<LoadedAuditCatalog>> {
-    let mut locales = vec![config.source_locale.clone()];
+    let source_locale = catalog.effective_source_locale(&config.source_locale);
+    let mut locales = vec![source_locale.to_owned()];
     for locale in target_locales {
         if !locales.contains(locale) {
             locales.push(locale.clone());
@@ -451,7 +458,7 @@ pub(crate) fn load_audit_catalogs(
         let Some(content) = read_optional_contained_catalog_file(root_dir, &path)? else {
             continue;
         };
-        let options = ParseCatalogOptions::new(&content, &config.source_locale)
+        let options = ParseCatalogOptions::new(&content, source_locale)
             .with_locale(locale.as_str())
             .with_mode(catalog.format.ferrocat_mode());
 
@@ -484,7 +491,8 @@ fn source_catalog_path(
     config: &CatalogArtifactConfig,
     catalog: &CatalogConfig,
 ) -> PalamedesResult<PathBuf> {
-    resolve_catalog_path(config, catalog, &config.source_locale)
+    let source_locale = catalog.effective_source_locale(&config.source_locale);
+    resolve_catalog_path(config, catalog, source_locale)
 }
 
 fn diagnostic_locale_from_name(code: &str, name: Option<&str>) -> Option<String> {
@@ -1025,6 +1033,7 @@ msgstr "Hallo {{name}}"
                 catalogs: vec![CatalogConfig {
                     path: r"..\outside\{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 }],
             },
             locales: vec!["de".to_owned()],
@@ -1050,6 +1059,81 @@ msgstr "Hallo {{name}}"
         );
     }
 
+    #[test]
+    fn audits_mixed_source_locale_catalogs_against_each_catalogs_source_locale() {
+        let fixture = create_fixture_dir("catalog-audit-mixed-source");
+        let app_dir = fixture.join("locales/app");
+        let blog_dir = fixture.join("locales/blog");
+        fs::create_dir_all(&app_dir).expect("app dir");
+        fs::create_dir_all(&blog_dir).expect("blog dir");
+
+        // App catalog (`source_locale: en`): `de` is missing translation.
+        fs::write(
+            app_dir.join("en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Hello\"\nmsgstr \"Hello\"\n",
+        )
+        .expect("app en");
+        fs::write(
+            app_dir.join("de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Hello\"\nmsgstr \"\"\n",
+        )
+        .expect("app de");
+
+        // Blog catalog (`source_locale: de`): `en` is missing translation.
+        fs::write(
+            blog_dir.join("de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Hallo Welt\"\nmsgstr \"Hallo Welt\"\n",
+        )
+        .expect("blog de");
+        fs::write(
+            blog_dir.join("en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Hallo Welt\"\nmsgstr \"\"\n",
+        )
+        .expect("blog en");
+
+        let report = audit_catalogs(CatalogAuditRequest {
+            config: CatalogArtifactConfig {
+                root_dir: fixture.to_string_lossy().into_owned(),
+                locales: vec!["en".to_owned(), "de".to_owned()],
+                source_locale: "en".to_owned(),
+                fallback_locales: None,
+                pseudo_locale: None,
+                catalogs: vec![
+                    CatalogConfig {
+                        path: "locales/app/{locale}".to_owned(),
+                        format: PalamedesCatalogFormat::Po,
+                        source_locale: None,
+                    },
+                    CatalogConfig {
+                        path: "locales/blog/{locale}".to_owned(),
+                        format: PalamedesCatalogFormat::Po,
+                        source_locale: Some("de".to_owned()),
+                    },
+                ],
+            },
+            locales: Vec::new(),
+            checks: CatalogAuditCheckOptions::default(),
+            metadata: Vec::new(),
+        })
+        .expect("audit mixed source catalogs");
+
+        assert_eq!(report.summary.source_messages, 2);
+        let missing_locales = report
+            .diagnostics
+            .iter()
+            .filter(|diag| diag.code == ferrocat::po::diagnostic_codes::catalog::EMPTY_TRANSLATION)
+            .filter_map(|diag| diag.locale.as_deref())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            missing_locales,
+            vec!["de", "en"],
+            "diagnostics: {:?}",
+            report.diagnostics
+        );
+
+        let _ = fs::remove_dir_all(&fixture);
+    }
+
     fn config(root: &std::path::Path) -> CatalogArtifactConfig {
         CatalogArtifactConfig {
             root_dir: root.to_string_lossy().into_owned(),
@@ -1060,6 +1144,7 @@ msgstr "Hallo {{name}}"
             catalogs: vec![CatalogConfig {
                 path: "src/locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         }
     }

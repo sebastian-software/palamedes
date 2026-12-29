@@ -143,28 +143,33 @@ impl Command for MergeOptions {
             Err(error) => return Err(error),
         };
 
-        let source_locale = match &self.source_locale {
-            Some(source_locale) => source_locale.clone(),
-            None => config
-                .as_ref()
-                .map_or_else(|| "en".to_owned(), |config| config.source_locale.clone()),
-        };
-
         /*
          * Without the catalog's own options a merged catalog comes back folded
          * differently than the project writes it, and the next extraction
          * turns that into a diff.
          */
-        let po = match config.as_ref() {
-            Some(config) => config
-                .catalog_for_path(
-                    self.path.as_deref().unwrap_or(&self.output),
-                    &context.cwd()?,
-                )?
-                .and_then(|catalog| catalog.po.clone())
-                .map(Into::into),
+        let matched_catalog = match config.as_ref() {
+            Some(config) => config.catalog_for_path(
+                self.path.as_deref().unwrap_or(&self.output),
+                &context.cwd()?,
+            )?,
             None => None,
         };
+
+        let source_locale = match &self.source_locale {
+            Some(source_locale) => source_locale.clone(),
+            None => match (config.as_ref(), matched_catalog) {
+                (Some(config), Some(catalog)) => catalog
+                    .effective_source_locale(&config.source_locale)
+                    .to_owned(),
+                (Some(config), None) => config.source_locale.clone(),
+                (None, _) => "en".to_owned(),
+            },
+        };
+
+        let po = matched_catalog
+            .and_then(|catalog| catalog.po.clone())
+            .map(Into::into);
 
         let logical_format = self.path.as_deref().and_then(MergeFormat::from_path);
         let format = self.format.map(MergeFormat::core).or(logical_format);

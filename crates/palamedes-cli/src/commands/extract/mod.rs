@@ -544,7 +544,7 @@ fn extract_from_catalog(
             // --threads wins over the config file; both fall back to the core default.
             max_threads: options.threads.or(config.extract_threads),
         },
-        config.analysis_options(),
+        config.analysis_options_for_catalog(catalog),
         cache,
     )?;
     let extract_ms = extract_started_at.elapsed().as_millis();
@@ -2412,7 +2412,7 @@ fn process_catalog(
     let update_request = CatalogUpdateRequestRef {
         target_path: target_path.as_ref(),
         locale,
-        source_locale: &config.source_locale,
+        source_locale: catalog.effective_source_locale(&config.source_locale),
         clean: options.clean,
         force_clean: options.force_clean,
         format: catalog.format,
@@ -4169,5 +4169,83 @@ catalogs:
         );
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn extract_fills_source_msgstr_per_catalog_effective_source_locale() {
+        use super::{Command, Context, ExtractCheckStatus, ExtractOptions, ExtractOutput};
+
+        let app = crate::commands::test_support::temp_dir("extract-per-catalog-source-locale");
+        fs::create_dir_all(app.join("src/app")).expect("create app src");
+        fs::create_dir_all(app.join("src/blog")).expect("create blog src");
+        fs::write(
+            app.join("palamedes.yaml"),
+            r#"locales: [en, de]
+source-locale: en
+catalogs:
+  - path: locales/app/{locale}
+    include: [src/app]
+  - path: locales/blog/{locale}
+    source-locale: de
+    include: [src/blog]
+"#,
+        )
+        .expect("write config");
+        fs::write(
+            app.join("src/app/Page.tsx"),
+            r#"import { t } from "@palamedes/core/macro";
+export const heading = () => t`Welcome home`;
+"#,
+        )
+        .expect("write app source");
+        fs::write(
+            app.join("src/blog/Post.tsx"),
+            r#"import { t } from "@palamedes/core/macro";
+export const title = () => t`Willkommen im Blog`;
+"#,
+        )
+        .expect("write blog source");
+
+        let options = ExtractOptions {
+            config: None,
+            watch: false,
+            check: false,
+            json: false,
+            fail_on_empty_catalog: false,
+            clean: false,
+            force_clean: false,
+            threads: Some(1),
+            no_cache: false,
+            runtime_manifest: None,
+            verbose: false,
+        };
+        options
+            .run(&Context::with_cwd(&app))
+            .expect("extract mixed-source catalogs");
+
+        let app_en = fs::read_to_string(app.join("locales/app/en.po")).expect("read app en");
+        let app_de = fs::read_to_string(app.join("locales/app/de.po")).expect("read app de");
+        let blog_de = fs::read_to_string(app.join("locales/blog/de.po")).expect("read blog de");
+        let blog_en = fs::read_to_string(app.join("locales/blog/en.po")).expect("read blog en");
+
+        assert!(app_en.contains("msgid \"Welcome home\"\nmsgstr \"Welcome home\""));
+        assert!(app_de.contains("msgid \"Welcome home\"\nmsgstr \"\""));
+        assert!(blog_de.contains("msgid \"Willkommen im Blog\"\nmsgstr \"Willkommen im Blog\""));
+        assert!(blog_en.contains("msgid \"Willkommen im Blog\"\nmsgstr \"\""));
+
+        // Running `--check` right after extraction must report clean.
+        let check_options = ExtractOptions {
+            check: true,
+            ..options
+        };
+        let check_output = check_options
+            .run(&Context::with_cwd(&app))
+            .expect("extract --check");
+        assert!(matches!(
+            check_output,
+            ExtractOutput::Check(report) if report.status == ExtractCheckStatus::Clean
+        ));
+
+        let _ = fs::remove_dir_all(&app);
     }
 }

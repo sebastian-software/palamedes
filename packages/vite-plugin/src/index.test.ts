@@ -29,6 +29,7 @@ vi.mock("@palamedes/config", async (importOriginal) => {
   return {
     loadPalamedesConfig: mocks.loadPalamedesConfig,
     resolveCatalogPath: actual.resolveCatalogPath,
+    resolveCatalogSourceLocale: actual.resolveCatalogSourceLocale,
     catalogMatchesSource: actual.catalogMatchesSource,
     catalogResourcePath: actual.catalogResourcePath,
     getConfigDependencies: actual.getConfigDependencies,
@@ -2786,4 +2787,45 @@ describe("per-hook allocation optimizations", () => {
       }
     },
   );
+
+  it("forwards per-catalog sourceLocale into native artifact compilation", async () => {
+    mocks.loadPalamedesConfig.mockResolvedValue({
+      configPath: "/repo/palamedes.yaml",
+      rootDir: "/repo",
+      locales: ["en", "de"],
+      sourceLocale: "en",
+      catalogs: [
+        { path: "src/app/locales/{locale}", include: ["src/app/**"] },
+        { path: "src/blog/locales/{locale}", sourceLocale: "de", include: ["src/blog/**"] },
+      ],
+    });
+    mocks.compileCatalogArtifactSelected.mockResolvedValue({
+      messages: { "message-x": "Willkommen" },
+      missing: [],
+      diagnostics: [],
+      watchFiles: ["/repo/src/blog/locales/de.po"],
+    });
+    const { load, key } = await runSidecarLoad(
+      ["message-x"],
+      {},
+      {
+        sourceId: "/repo/src/blog/Post.tsx",
+        pluginOptions: { experimentalReactCatalogHmr: true },
+      },
+    );
+    await load(`\0palamedes:messages/${key}`);
+    expect(mocks.compileCatalogArtifactSelected).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceLocale: "en",
+        catalogs: [
+          expect.objectContaining({
+            path: "src/blog/locales/{locale}",
+            sourceLocale: "de",
+          }),
+        ],
+      }),
+      expect.stringContaining(path.join("src", "blog", "locales") + path.sep),
+      ["message-x"],
+    );
+  });
 });

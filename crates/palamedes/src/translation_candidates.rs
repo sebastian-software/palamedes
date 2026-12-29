@@ -346,13 +346,12 @@ struct CatalogBatchKey {
 pub fn list_translation_candidates(
     request: &TranslationCandidateRequest,
 ) -> PalamedesResult<TranslationCandidateResult> {
-    let locales = selected_locales(&request.config, &request.locales, &request.targets);
     let default_locale_selection = request.locales.is_empty() && request.targets.is_empty();
     let explicit = !request.targets.is_empty();
     let mut requested = BTreeMap::<TranslationCandidateId, usize>::new();
     let mut diagnostics = Vec::new();
     for target in &request.targets {
-        if is_source_locale(&request.config, &target.locale) {
+        if is_target_source_locale(&request.config, &target.catalog, &target.locale) {
             diagnostics.push(source_locale_diagnostic(target.clone()));
             continue;
         }
@@ -379,6 +378,12 @@ pub fn list_translation_candidates(
                 .push(id);
         }
         for catalog in &request.config.catalogs {
+            let locales = selected_locales_for_catalog(
+                &request.config,
+                catalog,
+                &request.locales,
+                &request.targets,
+            );
             for locale in &locales {
                 let Some(target_ids) =
                     targets_by_scope_locale.get(&(catalog.path.as_str(), locale.as_str()))
@@ -409,6 +414,12 @@ pub fn list_translation_candidates(
         }
     } else {
         for catalog in &request.config.catalogs {
+            let locales = selected_locales_for_catalog(
+                &request.config,
+                catalog,
+                &request.locales,
+                &request.targets,
+            );
             for locale in &locales {
                 let loaded = match load_catalog(&request.config, catalog, locale) {
                     Ok(loaded) => loaded,
@@ -526,7 +537,7 @@ where
     let mut groups = BTreeMap::<CatalogBatchKey, Vec<usize>>::new();
 
     for (index, patch) in request.patches.iter().enumerate() {
-        if is_source_locale(&request.config, &patch.id.locale) {
+        if is_target_source_locale(&request.config, &patch.id.catalog, &patch.id.locale) {
             rejected.insert(index);
             diagnostics.push(source_locale_diagnostic(patch.id.clone()));
             continue;
@@ -635,6 +646,13 @@ where
     // collisions against a source catalog always report `source_locale_read_only`.
     let mut configured_locales = Vec::with_capacity(request.config.locales.len() + 1);
     configured_locales.push(request.config.source_locale.as_str());
+    for catalog in &request.config.catalogs {
+        if let Some(source_locale) = catalog.source_locale.as_deref()
+            && !configured_locales.contains(&source_locale)
+        {
+            configured_locales.push(source_locale);
+        }
+    }
     for locale in &request.config.locales {
         if !configured_locales.contains(&locale.as_str()) {
             configured_locales.push(locale.as_str());
@@ -642,7 +660,14 @@ where
     }
     let mut unpatched_targets_by_parent: BTreeMap<PathBuf, Vec<(OsString, bool)>> = BTreeMap::new();
     for (catalog_index, catalog) in request.config.catalogs.iter().enumerate() {
-        for &locale in &configured_locales {
+        let catalog_source_locale = catalog.effective_source_locale(&request.config.source_locale);
+        let ordered_locales = std::iter::once(catalog_source_locale).chain(
+            configured_locales
+                .iter()
+                .copied()
+                .filter(|locale| *locale != catalog_source_locale),
+        );
+        for locale in ordered_locales {
             let key = CatalogBatchKey {
                 catalog_index,
                 locale: locale.to_owned(),
@@ -658,7 +683,7 @@ where
                         reason: error.to_string(),
                     },
                 )?;
-            let is_source = is_source_locale(&request.config, locale);
+            let is_source = is_catalog_source_locale(&request.config, catalog, locale);
             if let Some(colliding) =
                 target_batches.get(&(relative_parent.clone(), file_name.clone()))
             {
@@ -901,9 +926,11 @@ where
                     &request.patches[patch_index],
                 )?;
             }
+            let catalog_cfg = &request.config.catalogs[batch.catalog_index];
+            let source_locale = catalog_cfg.effective_source_locale(&request.config.source_locale);
             let content = render_target_catalog_from_po(
                 &loaded.po,
-                &request.config.source_locale,
+                source_locale,
                 &batch.locale,
                 loaded.format,
                 request.po.as_ref(),
@@ -1114,6 +1141,8 @@ where
                     });
                 }
             };
+            let catalog_cfg = &request.config.catalogs[plan.catalog_index];
+            let source_locale = catalog_cfg.effective_source_locale(&request.config.source_locale);
             let (changed, content, expected_original) = if current_original == plan.original {
                 (true, plan.content, current_original)
             } else {
@@ -1122,7 +1151,6 @@ where
                 // fingerprint against the live file, and re-render so unrelated
                 // concurrent edits are preserved and conflicting edits fail
                 // cleanly instead of being overwritten.
-                let catalog_cfg = &request.config.catalogs[plan.catalog_index];
                 let mut reloaded = build_loaded_catalog_from_content(
                     &request.config,
                     catalog_cfg,
@@ -1179,7 +1207,7 @@ where
                 }
                 let rendered = render_target_catalog_from_po(
                     &reloaded.po,
-                    &request.config.source_locale,
+                    source_locale,
                     &plan.locale,
                     reloaded.format,
                     request.po.as_ref(),
@@ -1196,12 +1224,7 @@ where
                 expected_original: Some(expected_original),
                 content,
             };
-            replace_catalog(
-                &prepared_catalog,
-                &request.config.source_locale,
-                request.po.as_ref(),
-            )
-            .map(Some)
+            replace_catalog(&prepared_catalog, source_locale, request.po.as_ref()).map(Some)
         })();
 
         match commit_result {
@@ -1960,8 +1983,9 @@ fn default_max_origins() -> usize {
     DEFAULT_TRANSLATION_CANDIDATE_MAX_ORIGINS
 }
 
-fn selected_locales(
+fn selected_locales_for_catalog(
     config: &CatalogArtifactConfig,
+    catalog: &CatalogConfig,
     requested: &[String],
     targets: &[TranslationCandidateId],
 ) -> Vec<String> {
@@ -1970,7 +1994,7 @@ fn selected_locales(
             config
                 .locales
                 .iter()
-                .filter(|locale| !is_source_locale(config, locale))
+                .filter(|locale| !is_catalog_source_locale(config, catalog, locale))
                 .cloned()
                 .collect::<Vec<_>>()
         } else {
@@ -1978,7 +2002,8 @@ fn selected_locales(
                 .iter()
                 .map(|target| &target.locale)
                 .filter(|locale| {
-                    config.locales.contains(*locale) && !is_source_locale(config, locale)
+                    config.locales.contains(*locale)
+                        && !is_catalog_source_locale(config, catalog, locale)
                 })
                 .cloned()
                 .collect::<Vec<_>>()
@@ -1986,7 +2011,10 @@ fn selected_locales(
     } else {
         requested
             .iter()
-            .filter(|locale| config.locales.contains(locale) && !is_source_locale(config, locale))
+            .filter(|locale| {
+                config.locales.contains(locale)
+                    && !is_catalog_source_locale(config, catalog, locale)
+            })
             .cloned()
             .collect::<Vec<_>>()
     };
@@ -1995,11 +2023,32 @@ fn selected_locales(
     locales
 }
 
-fn is_source_locale(config: &CatalogArtifactConfig, locale: &str) -> bool {
+fn is_catalog_source_locale(
+    config: &CatalogArtifactConfig,
+    catalog: &CatalogConfig,
+    locale: &str,
+) -> bool {
     // Catalog paths and candidate identities use the configured locale spelling verbatim.
     // Keep the comparison on that canonical configuration value rather than accepting a
     // differently spelled locale that would resolve to a different on-disk path.
-    locale == config.source_locale
+    locale == catalog.effective_source_locale(&config.source_locale)
+}
+
+fn is_target_source_locale(
+    config: &CatalogArtifactConfig,
+    catalog_path: &str,
+    locale: &str,
+) -> bool {
+    let mut matched = false;
+    for catalog in &config.catalogs {
+        if catalog.path == catalog_path {
+            matched = true;
+            if is_catalog_source_locale(config, catalog, locale) {
+                return true;
+            }
+        }
+    }
+    !matched && locale == config.source_locale
 }
 
 fn load_catalog(
@@ -2085,7 +2134,8 @@ fn build_loaded_catalog_from_content(
     file_name: OsString,
     original: String,
 ) -> PalamedesResult<LoadedCatalog> {
-    let po = parse_catalog_as_po(&original, &config.source_locale, locale, catalog.format)?;
+    let source_locale = catalog.effective_source_locale(&config.source_locale);
+    let po = parse_catalog_as_po(&original, source_locale, locale, catalog.format)?;
     let mut po_item_indexes = HashMap::with_capacity(po.items.len());
     for (index, item) in po.items.iter().enumerate() {
         validate_icu_native_po_item(item)?;
@@ -3256,10 +3306,12 @@ mod tests {
         let po_catalog = CatalogConfig {
             path: "messages/{locale}".to_owned(),
             format: PalamedesCatalogFormat::Po,
+            source_locale: None,
         };
         let fcl_catalog = CatalogConfig {
             path: "features/{locale}".to_owned(),
             format: PalamedesCatalogFormat::Fcl,
+            source_locale: None,
         };
 
         reset_source_catalog_parse_count();
@@ -3562,6 +3614,7 @@ mod tests {
         let catalog = CatalogConfig {
             path: "messages/{locale}".to_owned(),
             format: PalamedesCatalogFormat::Po,
+            source_locale: None,
         };
         let loaded = load_catalog(&po_config(fixture.path()), &catalog, "de")
             .expect("load duplicate catalog");
@@ -5301,10 +5354,12 @@ mod tests {
                 CatalogConfig {
                     path: "messages/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: r"messages\{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -5318,6 +5373,7 @@ mod tests {
                 catalogs: vec![CatalogConfig {
                     path: "messages/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 }],
             },
             locales: vec!["de".to_owned()],
@@ -5378,10 +5434,12 @@ mod tests {
                 CatalogConfig {
                     path: "messages/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "alias/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -5395,6 +5453,7 @@ mod tests {
                 catalogs: vec![CatalogConfig {
                     path: "messages/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 }],
             },
             locales: vec!["de".to_owned()],
@@ -5575,10 +5634,12 @@ mod tests {
                 CatalogConfig {
                     path: "messages/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "features/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Fcl,
+                    source_locale: None,
                 },
             ],
         }
@@ -5609,10 +5670,12 @@ mod tests {
                 CatalogConfig {
                     path: "first/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "second/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         }
@@ -5719,6 +5782,7 @@ mod tests {
             catalogs: vec![CatalogConfig {
                 path: "locales/{locale}/messages".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         };
 
@@ -5798,10 +5862,12 @@ mod tests {
                     CatalogConfig {
                         path: "Locales/{locale}".to_owned(),
                         format: PalamedesCatalogFormat::Po,
+                        source_locale: None,
                     },
                     CatalogConfig {
                         path: "locales/{locale}".to_owned(),
                         format: PalamedesCatalogFormat::Po,
+                        source_locale: None,
                     },
                 ],
             };
@@ -5880,6 +5946,7 @@ mod tests {
             catalogs: vec![CatalogConfig {
                 path: "locales/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         };
         let listed = list_translation_candidates(&TranslationCandidateRequest {
@@ -5939,10 +6006,12 @@ mod tests {
                 CatalogConfig {
                     path: "LongDirectory/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "LONGDI~1/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -6019,10 +6088,12 @@ mod tests {
                 CatalogConfig {
                     path: "LongDirectory/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "LONGDI~2/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -6114,10 +6185,12 @@ mod tests {
                     CatalogConfig {
                         path: first_pattern.clone(),
                         format: PalamedesCatalogFormat::Po,
+                        source_locale: None,
                     },
                     CatalogConfig {
                         path: second_pattern.clone(),
                         format: PalamedesCatalogFormat::Po,
+                        source_locale: None,
                     },
                 ],
             };
@@ -6210,10 +6283,12 @@ mod tests {
                 CatalogConfig {
                     path: nfc_scope.to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: nfd_scope.to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -6301,10 +6376,12 @@ mod tests {
                 CatalogConfig {
                     path: "{locale}/en/messages".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: r"de\{locale}\messages".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -6374,10 +6451,12 @@ mod tests {
                 CatalogConfig {
                     path: "{locale}/fr/messages".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "de/{locale}/messages".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -6442,10 +6521,12 @@ mod tests {
                 CatalogConfig {
                     path: "{locale}/en/messages".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "DE/{locale}/messages".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -6512,6 +6593,7 @@ mod tests {
             catalogs: vec![CatalogConfig {
                 path: "locales/{locale}/messages".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         };
         let mut writes = 0usize;
@@ -6566,6 +6648,7 @@ mod tests {
             catalogs: vec![CatalogConfig {
                 path: "locales/{locale}/messages".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         };
         let mut dir_writes = 0usize;
@@ -6631,10 +6714,12 @@ mod tests {
                 CatalogConfig {
                     path: "app/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
                 CatalogConfig {
                     path: "admin/{locale}".to_owned(),
                     format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
                 },
             ],
         };
@@ -6704,6 +6789,7 @@ mod tests {
             catalogs: vec![CatalogConfig {
                 path: "locales/{locale}/messages".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             }],
         };
 
@@ -6738,6 +6824,121 @@ mod tests {
         assert_eq!(
             fs::read_to_string(&de_po).expect("read po after rejection"),
             original
+        );
+    }
+
+    #[test]
+    fn lists_and_patches_using_per_catalog_source_locale() {
+        let fixture = tempfile::tempdir().expect("fixture directory");
+        let app_dir = fixture.path().join("locales/app");
+        let blog_dir = fixture.path().join("locales/blog");
+        fs::create_dir_all(&app_dir).expect("app dir");
+        fs::create_dir_all(&blog_dir).expect("blog dir");
+
+        fs::write(
+            app_dir.join("en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Save\"\nmsgstr \"Save\"\n",
+        )
+        .expect("app en");
+        fs::write(
+            app_dir.join("de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Save\"\nmsgstr \"\"\n",
+        )
+        .expect("app de");
+
+        fs::write(
+            blog_dir.join("de.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\nmsgid \"Willkommen\"\nmsgstr \"Willkommen\"\n",
+        )
+        .expect("blog de");
+        fs::write(
+            blog_dir.join("en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgid \"Willkommen\"\nmsgstr \"\"\n",
+        )
+        .expect("blog en");
+
+        let make_config = || CatalogArtifactConfig {
+            root_dir: fixture.path().to_string_lossy().into_owned(),
+            locales: vec!["en".to_owned(), "de".to_owned()],
+            source_locale: "en".to_owned(),
+            fallback_locales: None,
+            pseudo_locale: None,
+            catalogs: vec![
+                CatalogConfig {
+                    path: "locales/app/{locale}".to_owned(),
+                    format: PalamedesCatalogFormat::Po,
+                    source_locale: None,
+                },
+                CatalogConfig {
+                    path: "locales/blog/{locale}".to_owned(),
+                    format: PalamedesCatalogFormat::Po,
+                    source_locale: Some("de".to_owned()),
+                },
+            ],
+        };
+
+        let listed = list_translation_candidates(&TranslationCandidateRequest {
+            config: make_config(),
+            locales: Vec::new(),
+            targets: Vec::new(),
+            max_origins: crate::DEFAULT_TRANSLATION_CANDIDATE_MAX_ORIGINS,
+        })
+        .expect("list candidates");
+        assert!(listed.diagnostics.is_empty());
+        assert_eq!(listed.candidates.len(), 2);
+        let blog_en_candidate = listed
+            .candidates
+            .iter()
+            .find(|candidate| candidate.id.catalog == "locales/blog/{locale}")
+            .expect("blog en candidate");
+        assert_eq!(blog_en_candidate.id.locale, "en");
+
+        // Attempting to patch the blog catalog's own source locale (`de`) must be rejected.
+        let rejected = apply_translation_patches(TranslationPatchRequest {
+            config: make_config(),
+            po: None,
+            patches: vec![TranslationPatch {
+                id: TranslationCandidateId {
+                    catalog: "locales/blog/{locale}".to_owned(),
+                    locale: "de".to_owned(),
+                    message: "Willkommen".to_owned(),
+                    context: None,
+                },
+                fingerprint: blog_en_candidate.fingerprint.clone(),
+                translation: TranslationValue::Singular {
+                    value: "Changed".to_owned(),
+                },
+                machine: None,
+            }],
+        })
+        .expect("patch rejection returns diagnostics");
+        assert!(!rejected.updated);
+        assert!(
+            rejected
+                .diagnostics
+                .iter()
+                .any(|diag| diag.code == "translation.source_locale")
+        );
+
+        // Patching `en` on the `de`-sourced blog catalog must succeed.
+        let applied = apply_translation_patches(TranslationPatchRequest {
+            config: make_config(),
+            po: None,
+            patches: vec![TranslationPatch {
+                id: blog_en_candidate.id.clone(),
+                fingerprint: blog_en_candidate.fingerprint.clone(),
+                translation: TranslationValue::Singular {
+                    value: "Welcome".to_owned(),
+                },
+                machine: None,
+            }],
+        })
+        .expect("patch en target in de-sourced catalog");
+        assert!(applied.updated);
+        assert!(
+            fs::read_to_string(blog_dir.join("en.po"))
+                .expect("read blog en")
+                .contains("msgstr \"Welcome\"")
         );
     }
 }

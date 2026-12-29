@@ -1825,6 +1825,7 @@ pub fn analyze_source_files_cached(
                 if fresh {
                     cache.insert_with_suppressions(
                         path.clone(),
+                        options.source_locale.as_deref(),
                         relative_origin_file(Path::new(root_dir), &path),
                         &analysis.messages,
                         &analysis.diagnostics,
@@ -1885,6 +1886,7 @@ pub fn lint_source_files_cached(
             SourceFileLintOutcome::ExtractionOnly { path, fingerprint } => {
                 cache.insert_extraction_only(
                     path.clone(),
+                    options.source_locale.as_deref(),
                     relative_origin_file(Path::new(root_dir), &path),
                     fingerprint,
                 );
@@ -1900,6 +1902,7 @@ pub fn lint_source_files_cached(
             } => {
                 cache.insert_with_suppressions(
                     path.clone(),
+                    options.source_locale.as_deref(),
                     relative_origin_file(Path::new(root_dir), &path),
                     &analysis.messages,
                     &analysis.diagnostics,
@@ -1942,7 +1945,7 @@ fn lint_one_source_file_cached(
     options: &ExtractCatalogMessagesOptions,
     cache: &ExtractCache,
 ) -> SourceFileLintOutcome {
-    if let Some(hit) = cache.get_for_lint(&file.path) {
+    if let Some(hit) = cache.get_for_lint(&file.path, options.source_locale.as_deref()) {
         return match hit {
             CachedLintEntry::Clean => SourceFileLintOutcome::Hit(SourceLintFileResult::default()),
             CachedLintEntry::Complete {
@@ -2044,7 +2047,7 @@ fn analyze_one_source_file_cached(
         }
     };
     if let Some((_relative_file, messages, diagnostics, comments)) =
-        cache.get_after_read(&file.path, fingerprint)
+        cache.get_after_read(&file.path, options.source_locale.as_deref(), fingerprint)
     {
         return SourceFileAnalysisOutcome::Analyzed {
             path: file.path.clone(),
@@ -2420,10 +2423,9 @@ pub fn extract_catalog_messages_cached(
     let mut diagnostics = Vec::new();
     let file_count = request.files.len();
     let reference_scopes = options.reference_scopes;
+    let source_locale = options.source_locale;
     let mdx_options = options.mdx;
-    let rules = options
-        .rules
-        .for_source_locale(options.source_locale.as_deref());
+    let rules = options.rules.for_source_locale(source_locale.as_deref());
 
     /*
      * Reading and parsing each file is independent work and dominates extraction
@@ -2447,6 +2449,7 @@ pub fn extract_catalog_messages_cached(
                 extract_one_file(
                     file,
                     &root_dir,
+                    source_locale.as_deref(),
                     reference_scopes,
                     &mdx_options,
                     &rules,
@@ -2464,6 +2467,7 @@ pub fn extract_catalog_messages_cached(
                     extract_one_file(
                         file,
                         &root_dir,
+                        source_locale.as_deref(),
                         reference_scopes,
                         &mdx_options,
                         &rules,
@@ -2509,6 +2513,7 @@ pub fn extract_catalog_messages_cached(
                 match cache_insert {
                     Some(CacheInsertKind::Complete) => cache.insert_with_suppressions(
                         path.clone(),
+                        source_locale.as_deref(),
                         relative_file.clone(),
                         &messages,
                         &file_diagnostics,
@@ -2519,6 +2524,7 @@ pub fn extract_catalog_messages_cached(
                     ),
                     Some(CacheInsertKind::ExtractionOnly) => cache.insert_extraction_only(
                         path.clone(),
+                        source_locale.as_deref(),
                         relative_file.clone(),
                         fingerprint,
                     ),
@@ -2567,12 +2573,13 @@ thread_local! {
 fn extract_one_file(
     file: &String,
     root_dir: &Path,
+    source_locale: Option<&str>,
     reference_scopes: bool,
     mdx_options: &MdxOptions,
     rules: &SourceRuleOptions,
     cache: &ExtractCache,
 ) -> FileExtraction {
-    if let Some((relative_file, messages, diagnostics, comments)) = cache.get(file) {
+    if let Some((relative_file, messages, diagnostics, comments)) = cache.get(file, source_locale) {
         return FileExtraction::Extracted {
             path: file.clone(),
             relative_file,
@@ -5010,7 +5017,9 @@ const message = t({ message })
         )
         .expect("marker-free extraction");
         assert_eq!(cache.len(), 1, "fast path should seed an extract hit");
-        let extraction_hit = cache.get(&path).expect("marker-free extraction hit");
+        let extraction_hit = cache
+            .get(&path, options.source_locale.as_deref())
+            .expect("marker-free extraction hit");
         assert!(extraction_hit.1.is_empty());
         assert!(extraction_hit.2.is_empty());
         assert!(extraction_hit.3.is_empty());
@@ -5031,10 +5040,15 @@ const message = t({ message })
             "the sentinel should not serialize empty full-analysis vectors"
         );
         let mut cache = ExtractCache::load_with_options(&cache_path, &root_dir, &options);
-        assert!(cache.get(&path).is_some(), "persisted extraction hit");
+        assert!(
+            cache.get(&path, options.source_locale.as_deref()).is_some(),
+            "persisted extraction hit"
+        );
         let before = cache.fingerprint_before_read(&path);
         assert!(
-            cache.get_after_read(&path, before).is_none(),
+            cache
+                .get_after_read(&path, options.source_locale.as_deref(), before)
+                .is_none(),
             "incomplete comments must not satisfy source analysis"
         );
 
@@ -5046,7 +5060,9 @@ const message = t({ message })
         assert_eq!(cache.len(), 1, "full analysis should replace the sentinel");
         let before = cache.fingerprint_before_read(&path);
         assert!(
-            cache.get_after_read(&path, before).is_some(),
+            cache
+                .get_after_read(&path, options.source_locale.as_deref(), before)
+                .is_some(),
             "the replacement entry should satisfy source analysis"
         );
 

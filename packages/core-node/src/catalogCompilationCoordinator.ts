@@ -52,6 +52,7 @@ export function selectedCatalogBuildKey(
     catalogs: Array<{
       path: string;
       format?: string;
+      sourceLocale?: string;
       include?: string[];
       exclude?: string[];
     }>;

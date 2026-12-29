@@ -65,6 +65,26 @@ pub struct CatalogConfig {
     /// Storage format for configured catalogs.
     #[serde(default)]
     pub format: PalamedesCatalogFormat,
+    /// Optional source locale override for this catalog. Defaults to
+    /// [`CatalogArtifactConfig::source_locale`] when omitted.
+    #[serde(
+        default,
+        rename = "sourceLocale",
+        alias = "source-locale",
+        alias = "source_locale"
+    )]
+    pub source_locale: Option<String>,
+}
+
+impl CatalogConfig {
+    /// Returns this catalog's effective source locale, falling back to
+    /// `default_source_locale` when no per-catalog override is configured.
+    #[must_use]
+    pub fn effective_source_locale<'a>(&'a self, default_source_locale: &'a str) -> &'a str {
+        self.source_locale
+            .as_deref()
+            .unwrap_or(default_source_locale)
+    }
 }
 
 /// Palamedes catalog storage format.

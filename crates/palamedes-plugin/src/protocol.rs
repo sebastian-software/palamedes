@@ -66,6 +66,9 @@ pub struct Catalog {
     /// Catalog storage format, `po` or `fcl`.
     #[serde(default = "default_format")]
     pub format: String,
+    /// Effective source locale for this catalog.
+    #[serde(default)]
+    pub source_locale: Option<String>,
     /// Configured include patterns.
     #[serde(default)]
     pub include: Vec<String>,

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::catalog_artifact::resolve_catalog_path;
-use crate::catalog_audit::{load_audit_catalogs, target_locales};
+use crate::catalog_audit::{load_audit_catalogs, target_locales_for_source};
 use crate::{CatalogArtifactConfig, PalamedesResult};
 
 /// Request for read-only inspection of stored machine-translation claims.
@@ -52,14 +52,14 @@ pub struct CatalogMachineTranslationInspection {
 pub fn inspect_catalog_machine_translations(
     request: CatalogMachineTranslationInspectionRequest,
 ) -> PalamedesResult<CatalogMachineTranslationInspectionResult> {
-    let locales = target_locales(&request.config, &request.locales);
-    let locale_refs = locales.iter().map(String::as_str).collect::<Vec<_>>();
-    let mut options =
-        ferrocat::CatalogReviewOptions::new(&request.config.source_locale).with_details(true);
-    options.locales = &locale_refs;
     let mut catalogs = Vec::new();
 
     for catalog in &request.config.catalogs {
+        let source_locale = catalog.effective_source_locale(&request.config.source_locale);
+        let locales = target_locales_for_source(&request.config, &request.locales, source_locale);
+        let locale_refs = locales.iter().map(String::as_str).collect::<Vec<_>>();
+        let mut options = ferrocat::CatalogReviewOptions::new(source_locale).with_details(true);
+        options.locales = &locale_refs;
         let loaded = load_audit_catalogs(&request.config, catalog, &locales)?;
         let state = loaded
             .iter()

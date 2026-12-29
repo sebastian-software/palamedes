@@ -10,6 +10,7 @@ use napi_derive::napi;
 pub struct CatalogArtifactCatalogConfig {
     pub path: String,
     pub format: Option<CatalogConfigFormat>,
+    pub source_locale: Option<String>,
     /// Host-side source selection only. Native catalog workflows do not apply
     /// these patterns; adapters such as the Vite plugin filter source modules
     /// before invoking the native operation.
@@ -59,6 +60,7 @@ impl From<CatalogArtifactCatalogConfig> for palamedes::CatalogConfig {
                 .format
                 .map(palamedes::PalamedesCatalogFormat::from)
                 .unwrap_or_default(),
+            source_locale: value.source_locale,
         }
     }
 }

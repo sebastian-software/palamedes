@@ -122,16 +122,36 @@ impl From<ConfigLintRules> for SourceRuleOptions {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(
+    rename_all(serialize = "camelCase", deserialize = "kebab-case"),
+    deny_unknown_fields
+)]
 pub struct ConfigCatalog {
     pub path: String,
     #[serde(default)]
     pub format: PalamedesCatalogFormat,
     #[serde(default)]
     pub po: Option<ConfigPoOutputOptions>,
+    #[serde(
+        default,
+        alias = "source_locale",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub source_locale: Option<String>,
     pub include: Vec<String>,
     #[serde(default)]
     pub exclude: Vec<String>,
+}
+
+impl ConfigCatalog {
+    /// Returns this catalog's effective source locale, falling back to
+    /// `default_source_locale` when no per-catalog override is set.
+    #[must_use]
+    pub fn effective_source_locale<'a>(&'a self, default_source_locale: &'a str) -> &'a str {
+        self.source_locale
+            .as_deref()
+            .unwrap_or(default_source_locale)
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -385,7 +405,16 @@ fn check_nested_keys(value: &serde_json::Value, path: &Path) -> Result<(), Confi
         "include-source-metadata",
         "include_source_metadata",
     ];
-    const CATALOG_KEYS: &[&str] = &["path", "format", "po", "include", "exclude"];
+    const CATALOG_CAMEL_CASE_KEYS: &[(&str, &str)] = &[("sourceLocale", "source-locale")];
+    const CATALOG_KEYS: &[&str] = &[
+        "path",
+        "format",
+        "po",
+        "source-locale",
+        "source_locale",
+        "include",
+        "exclude",
+    ];
     const LINT_KEYS: &[&str] = &["rules"];
     const LINT_RULE_KEYS: &[&str] = &[
         "placeholder-only",
@@ -444,6 +473,16 @@ fn check_nested_keys(value: &serde_json::Value, path: &Path) -> Result<(), Confi
                 continue;
             };
             let field_path = format!("catalogs[{index}].");
+            for (camel, kebab) in CATALOG_CAMEL_CASE_KEYS {
+                if catalog.contains_key(*camel) {
+                    return invalid(
+                        path,
+                        &format!(
+                            "unknown key \"catalogs[{index}].{camel}\". Palamedes data configs use kebab-case: \"catalogs[{index}].{kebab}\"."
+                        ),
+                    );
+                }
+            }
             check_object_keys(catalog, path, &field_path, CATALOG_KEYS, false)?;
             if let Some(po) = catalog.get("po").and_then(serde_json::Value::as_object) {
                 for (camel, kebab) in PO_CAMEL_CASE_KEYS {
@@ -508,8 +547,26 @@ fn is_data_metadata_key(key: &str) -> bool {
 impl LoadedConfig {
     /// Options that define the source-analysis result and its cache stamp.
     pub fn analysis_options(&self) -> ExtractCatalogMessagesOptions {
+        self.analysis_options_for_source_locale(&self.source_locale)
+    }
+
+    /// Source-analysis options scoped to a specific catalog's effective source locale.
+    pub fn analysis_options_for_catalog(
+        &self,
+        catalog: &ConfigCatalog,
+    ) -> ExtractCatalogMessagesOptions {
+        self.analysis_options_for_source_locale(
+            catalog.effective_source_locale(&self.source_locale),
+        )
+    }
+
+    /// Source-analysis options scoped to an explicit source locale.
+    pub fn analysis_options_for_source_locale(
+        &self,
+        source_locale: &str,
+    ) -> ExtractCatalogMessagesOptions {
         ExtractCatalogMessagesOptions {
-            source_locale: Some(self.source_locale.clone()),
+            source_locale: Some(source_locale.to_owned()),
             reference_scopes: self.reference_scopes,
             mdx: self.mdx.clone(),
             rules: self.lint.rules.clone().into(),
@@ -532,6 +589,7 @@ impl LoadedConfig {
                 .map(|catalog| CatalogConfig {
                     path: catalog.path.clone(),
                     format: catalog.format,
+                    source_locale: catalog.source_locale.clone(),
                 })
                 .collect(),
         }
@@ -766,6 +824,9 @@ fn validate_config(raw: &RawConfig, path: &Path) -> Result<(), ConfigError> {
                 ),
             );
         }
+        if pseudo_locale == &raw.source_locale {
+            return invalid(path, "\"source-locale\" must not equal \"pseudo-locale\".");
+        }
         // Documented behavior: a pseudo-locale outside `locales` is ignored.
         // Make the ignore visible instead of silent.
         if !raw.locales.iter().any(|locale| locale == pseudo_locale) {
@@ -833,6 +894,36 @@ fn validate_config(raw: &RawConfig, path: &Path) -> Result<(), ConfigError> {
                 path,
                 &format!("\"catalogs[{index}].include\" must contain at least one pattern."),
             );
+        }
+        if let Some(source_locale) = &catalog.source_locale {
+            if source_locale.trim().is_empty() {
+                return invalid(
+                    path,
+                    &format!("\"catalogs[{index}].source-locale\" must be a non-empty string."),
+                );
+            }
+            if !palamedes::is_valid_locale(source_locale) {
+                return invalid(
+                    path,
+                    &format!(
+                        "\"catalogs[{index}].source-locale\" (\"{source_locale}\") is not a valid locale identifier. Use only ASCII letters, digits, '-', '_', or '.', without leading/trailing dots, '..', or path separators."
+                    ),
+                );
+            }
+            if !raw.locales.iter().any(|locale| locale == source_locale) {
+                return invalid(
+                    path,
+                    &format!("\"catalogs[{index}].source-locale\" must be listed in \"locales\"."),
+                );
+            }
+            if raw.pseudo_locale.as_deref() == Some(source_locale.as_str()) {
+                return invalid(
+                    path,
+                    &format!(
+                        "\"catalogs[{index}].source-locale\" must not equal \"pseudo-locale\"."
+                    ),
+                );
+            }
         }
     }
     if raw
@@ -2080,6 +2171,160 @@ catalogs:
                 .split('/')
                 .fold(root.to_path_buf(), |acc, part| acc.join(part));
             assert_eq!(actual, expected, "parity mismatch for pattern {pattern:?}");
+        }
+    }
+
+    #[test]
+    fn loads_and_validates_per_catalog_source_locale() {
+        let app = temp_dir("per-catalog-source-locale-valid");
+        fs::write(
+            app.join("palamedes.yaml"),
+            r#"locales: [en, de, pseudo]
+source-locale: en
+pseudo-locale: pseudo
+catalogs:
+  - path: locales/app/{locale}
+    include: [src/app]
+  - path: locales/blog/{locale}
+    source-locale: de
+    include: [src/blog]
+  - path: locales/notes/{locale}
+    source_locale: de
+    include: [src/notes]
+"#,
+        )
+        .expect("write config");
+
+        let config = load_config(&app, None).expect("load valid per-catalog source-locale config");
+        assert_eq!(config.catalogs[0].source_locale, None);
+        assert_eq!(
+            config.catalogs[0].effective_source_locale(&config.source_locale),
+            "en"
+        );
+        assert_eq!(config.catalogs[1].source_locale.as_deref(), Some("de"));
+        assert_eq!(
+            config.catalogs[1].effective_source_locale(&config.source_locale),
+            "de"
+        );
+        assert_eq!(config.catalogs[2].source_locale.as_deref(), Some("de"));
+
+        let artifact = config.artifact_config();
+        assert_eq!(artifact.catalogs[0].source_locale, None);
+        assert_eq!(artifact.catalogs[1].source_locale.as_deref(), Some("de"));
+
+        let serialized = serde_json::to_value(&config).expect("serialize loaded config");
+        assert!(serialized["catalogs"][0].get("sourceLocale").is_none());
+        assert_eq!(serialized["catalogs"][1]["sourceLocale"], "de");
+
+        // Rejects camelCase `sourceLocale` inside catalogs in data configs with a kebab-case hint.
+        let camel_app = temp_dir("per-catalog-source-locale-camel");
+        fs::write(
+            camel_app.join("palamedes.yaml"),
+            r#"locales: [en, de]
+source-locale: en
+catalogs:
+  - path: locales/blog/{locale}
+    sourceLocale: de
+    include: [src/blog]
+"#,
+        )
+        .expect("write camel config");
+        let error = load_config(&camel_app, None).expect_err("camelCase sourceLocale must fail");
+        assert!(
+            error.to_string().contains("catalogs[0].sourceLocale")
+                && error.to_string().contains("catalogs[0].source-locale"),
+            "unexpected error: {error}"
+        );
+
+        // Rejects a catalog source-locale that is not listed in locales.
+        let unlisted_app = temp_dir("per-catalog-source-locale-unlisted");
+        fs::write(
+            unlisted_app.join("palamedes.yaml"),
+            r#"locales: [en, de]
+source-locale: en
+catalogs:
+  - path: locales/blog/{locale}
+    source-locale: fr
+    include: [src/blog]
+"#,
+        )
+        .expect("write unlisted config");
+        let error = load_config(&unlisted_app, None).expect_err("unlisted source-locale must fail");
+        assert!(
+            error
+                .to_string()
+                .contains("\"catalogs[0].source-locale\" must be listed in \"locales\"."),
+            "unexpected error: {error}"
+        );
+
+        // Rejects a catalog source-locale equal to pseudo-locale.
+        let pseudo_app = temp_dir("per-catalog-source-locale-pseudo");
+        fs::write(
+            pseudo_app.join("palamedes.yaml"),
+            r#"locales: [en, de, pseudo]
+source-locale: en
+pseudo-locale: pseudo
+catalogs:
+  - path: locales/blog/{locale}
+    source-locale: pseudo
+    include: [src/blog]
+"#,
+        )
+        .expect("write pseudo config");
+        let error =
+            load_config(&pseudo_app, None).expect_err("pseudo-locale as catalog source must fail");
+        assert!(
+            error
+                .to_string()
+                .contains("\"catalogs[0].source-locale\" must not equal \"pseudo-locale\"."),
+            "unexpected error: {error}"
+        );
+
+        // Rejects top-level source-locale equal to pseudo-locale.
+        let top_pseudo_app = temp_dir("top-source-locale-pseudo");
+        fs::write(
+            top_pseudo_app.join("palamedes.yaml"),
+            r#"locales: [en, pseudo]
+source-locale: pseudo
+pseudo-locale: pseudo
+catalogs:
+  - path: locales/{locale}
+    include: [src]
+"#,
+        )
+        .expect("write top pseudo config");
+        let error =
+            load_config(&top_pseudo_app, None).expect_err("pseudo-locale as top source must fail");
+        assert!(
+            error
+                .to_string()
+                .contains("\"source-locale\" must not equal \"pseudo-locale\"."),
+            "unexpected error: {error}"
+        );
+
+        // Rejects empty and invalid locale identifiers on catalogs.
+        for bad in ["", "../escape"] {
+            let bad_app = temp_dir("per-catalog-source-locale-invalid");
+            fs::write(
+                bad_app.join("palamedes.json"),
+                serde_json::json!({
+                    "locales": ["en", "de"],
+                    "source-locale": "en",
+                    "catalogs": [{
+                        "path": "locales/{locale}",
+                        "source-locale": bad,
+                        "include": ["src"]
+                    }]
+                })
+                .to_string(),
+            )
+            .expect("write bad config");
+            let error =
+                load_config(&bad_app, None).expect_err("invalid catalog source-locale must fail");
+            assert!(
+                error.to_string().contains("catalogs[0].source-locale"),
+                "unexpected error for {bad:?}: {error}"
+            );
         }
     }
 

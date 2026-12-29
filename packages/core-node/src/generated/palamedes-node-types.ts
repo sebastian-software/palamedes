@@ -422,6 +422,7 @@ export interface CatalogModuleResult {
 export interface CatalogArtifactCatalogConfig {
   path: string;
   format?: CatalogConfigFormat;
+  sourceLocale?: string;
   /**
    * Host-side source selection only. Native catalog workflows do not apply
    * these patterns; adapters such as the Vite plugin filter source modules

@@ -1,5 +1,6 @@
 //! `pmds lint` — non-mutating Palamedes source-authoring diagnostics.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use clap::{Args, ValueEnum};
@@ -77,16 +78,43 @@ impl Command for LintOptions {
     fn run(&self, context: &Context) -> Result<Self::Output, CliError> {
         let config = context.load_config(self.config.as_deref())?;
         let mut files = Vec::new();
+        let mut files_by_source_locale = BTreeMap::<String, Vec<PathBuf>>::new();
         if self.files.is_empty() {
             for catalog in &config.catalogs {
-                files.extend(collect_source_files(catalog, &config)?);
+                let catalog_files = collect_source_files(catalog, &config)?;
+                let source_locale = catalog
+                    .effective_source_locale(&config.source_locale)
+                    .to_owned();
+                files.extend(catalog_files.iter().cloned());
+                files_by_source_locale
+                    .entry(source_locale)
+                    .or_default()
+                    .extend(catalog_files);
             }
         } else {
             let cwd = context.cwd()?;
             let canonical_root = std::fs::canonicalize(&config.root_dir).ok();
-            files.extend(self.files.iter().map(|path| {
+            let has_catalog_source_overrides = config
+                .catalogs
+                .iter()
+                .any(|catalog| catalog.source_locale.is_some());
+            let mut explicit_source_locales = BTreeMap::<PathBuf, BTreeSet<String>>::new();
+            if has_catalog_source_overrides {
+                for catalog in &config.catalogs {
+                    let source_locale = catalog
+                        .effective_source_locale(&config.source_locale)
+                        .to_owned();
+                    for catalog_file in collect_source_files(catalog, &config)? {
+                        explicit_source_locales
+                            .entry(catalog_file)
+                            .or_default()
+                            .insert(source_locale.clone());
+                    }
+                }
+            }
+            for path in &self.files {
                 let resolved: PathBuf = cwd.join(path).components().collect();
-                std::fs::canonicalize(&resolved).map_or(resolved, |canonical| {
+                let normalized = std::fs::canonicalize(&resolved).map_or(resolved, |canonical| {
                     canonical_root
                         .as_ref()
                         .and_then(|root| canonical.strip_prefix(root).ok())
@@ -94,55 +122,80 @@ impl Command for LintOptions {
                             || canonical.clone(),
                             |relative| config.root_dir.join(relative),
                         )
-                })
-            }));
+                });
+                files.push(normalized.clone());
+                if let Some(locales) = explicit_source_locales.get(&normalized) {
+                    for locale in locales {
+                        files_by_source_locale
+                            .entry(locale.clone())
+                            .or_default()
+                            .push(normalized.clone());
+                    }
+                } else {
+                    files_by_source_locale
+                        .entry(config.source_locale.clone())
+                        .or_default()
+                        .push(normalized);
+                }
+            }
         }
         sort_and_dedupe_paths(&mut files);
 
         let mut diagnostics = Vec::new();
-        let mut failed_files = Vec::new();
-        let mut suppressed = 0usize;
-        let analysis_options = config.analysis_options();
+        let mut failed_files_by_name = BTreeMap::<String, String>::new();
+        let mut suppressed_by_file = BTreeMap::<String, usize>::new();
         let mut cache = load_extract_cache(&config, self.no_cache);
 
-        let analysis_files = files
-            .iter()
-            .filter(|path| {
-                if self.files.is_empty() || is_supported_source_file(path) {
-                    true
-                } else {
-                    failed_files.push(LintFileFailure {
-                        file: display_source_path(path, &config.root_dir),
-                        message: "Expected a JS, JSX, TS, TSX, MDX, Vue, or Svelte source file; directories and unexpanded globs are not supported.".to_owned(),
-                    });
-                    false
-                }
-            })
-            .map(|path| SourceFileAnalysisRequest {
-                path: source_path_string(path),
-                filename: display_source_path(path, &config.root_dir),
-            })
-            .collect::<Vec<_>>();
-        let analyses = lint_source_files_cached(
-            &analysis_files,
-            &config.source_reference_root.to_string_lossy(),
-            &analysis_options,
-            self.threads.or(config.extract_threads),
-            &mut cache,
-        )?;
+        for (source_locale, mut group_files) in files_by_source_locale {
+            sort_and_dedupe_paths(&mut group_files);
+            let analysis_options = config.analysis_options_for_source_locale(&source_locale);
+            let analysis_files = group_files
+                .iter()
+                .filter(|path| {
+                    if self.files.is_empty() || is_supported_source_file(path) {
+                        true
+                    } else {
+                        failed_files_by_name
+                            .entry(display_source_path(path, &config.root_dir))
+                            .or_insert_with(|| {
+                                "Expected a JS, JSX, TS, TSX, MDX, Vue, or Svelte source file; directories and unexpanded globs are not supported.".to_owned()
+                            });
+                        false
+                    }
+                })
+                .map(|path| SourceFileAnalysisRequest {
+                    path: source_path_string(path),
+                    filename: display_source_path(path, &config.root_dir),
+                })
+                .collect::<Vec<_>>();
+            let analyses = lint_source_files_cached(
+                &analysis_files,
+                &config.source_reference_root.to_string_lossy(),
+                &analysis_options,
+                self.threads.or(config.extract_threads),
+                &mut cache,
+            )?;
 
-        for (file, analysis) in analysis_files.iter().zip(analyses) {
-            match analysis {
-                Ok(mut result) => {
-                    diagnostics.append(&mut result.diagnostics);
-                    suppressed += result.suppressed;
+            for (file, analysis) in analysis_files.iter().zip(analyses) {
+                match analysis {
+                    Ok(mut result) => {
+                        diagnostics.append(&mut result.diagnostics);
+                        let entry = suppressed_by_file.entry(file.filename.clone()).or_default();
+                        *entry = (*entry).max(result.suppressed);
+                    }
+                    Err(error) => {
+                        failed_files_by_name
+                            .entry(file.filename.clone())
+                            .or_insert_with(|| error.to_string());
+                    }
                 }
-                Err(error) => failed_files.push(LintFileFailure {
-                    file: file.filename.clone(),
-                    message: error.to_string(),
-                }),
             }
         }
+        let suppressed: usize = suppressed_by_file.into_values().sum();
+        let failed_files = failed_files_by_name
+            .into_iter()
+            .map(|(file, message)| LintFileFailure { file, message })
+            .collect::<Vec<_>>();
 
         let cache_keys = files
             .iter()
@@ -168,7 +221,7 @@ impl Command for LintOptions {
                     right.code.as_str(),
                 ))
         });
-        failed_files.sort_by(|left, right| left.file.cmp(&right.file));
+        diagnostics.dedup();
 
         let mut summary = LintSummary {
             files: files.len(),
@@ -1018,5 +1071,103 @@ export function View({ status }: { status: string }) {
             super::parse_suppressions_from_comments(source, "app.ts", &corrupt_comments);
         assert!(suppressions.is_empty());
         assert!(diagnostics.is_empty());
+    }
+
+    #[test]
+    fn lint_gates_pseudo_plural_by_per_catalog_source_locale_with_shared_cache() {
+        let app = temp_dir("source-lint-per-catalog-locale");
+        fs::create_dir_all(app.join("src/app")).expect("create app dir");
+        fs::create_dir_all(app.join("src/blog")).expect("create blog dir");
+        fs::write(
+            app.join("palamedes.yaml"),
+            r#"locales: [en, de]
+source-locale: en
+lint:
+  rules:
+    pseudo-plural: warning
+catalogs:
+  - path: locales/app/{locale}
+    include: [src/app]
+  - path: locales/blog/{locale}
+    source-locale: de
+    include: [src/blog]
+"#,
+        )
+        .expect("write config");
+        let en_file = app.join("src/app/list.ts");
+        let de_file = app.join("src/blog/post.ts");
+        let contents = r#"import { t } from "@palamedes/core/macro";
+export const countLabel = (count: number) => t`Imported ${count} record(s)`;
+"#;
+        fs::write(&en_file, contents).expect("write en file");
+        fs::write(&de_file, contents).expect("write de file");
+
+        // Backdate both files so the shared extract/lint cache persists entries.
+        let aged = std::time::SystemTime::now() - std::time::Duration::from_secs(10);
+        for file in [&en_file, &de_file] {
+            fs::File::options()
+                .write(true)
+                .open(file)
+                .expect("open")
+                .set_modified(aged)
+                .expect("backdate");
+        }
+
+        let context = Context::with_cwd(&app);
+        let uncached = LintOptions {
+            files: Vec::new(),
+            config: None,
+            json: false,
+            fail_on: LintFailOn::Error,
+            threads: Some(1),
+            no_cache: true,
+        }
+        .run(&context)
+        .expect("uncached lint");
+
+        assert_eq!(uncached.summary.files, 2);
+        assert_eq!(uncached.diagnostics.len(), 1);
+        assert_eq!(uncached.diagnostics[0].code, "pmds/no-pseudo-plural");
+        assert!(uncached.diagnostics[0].file.ends_with("src/app/list.ts"));
+
+        // First cached pass populates both catalog entries; second cached pass reuses them.
+        let cached_first = LintOptions {
+            files: Vec::new(),
+            config: None,
+            json: false,
+            fail_on: LintFailOn::Error,
+            threads: Some(1),
+            no_cache: false,
+        }
+        .run(&context)
+        .expect("first cached lint");
+        let cached_second = LintOptions {
+            files: Vec::new(),
+            config: None,
+            json: false,
+            fail_on: LintFailOn::Error,
+            threads: Some(1),
+            no_cache: false,
+        }
+        .run(&context)
+        .expect("second cached lint");
+
+        assert_eq!(cached_first, uncached);
+        assert_eq!(cached_second, uncached);
+
+        // Explicit file targeting the German-sourced catalog must still skip pseudo-plural.
+        let targeted_de = LintOptions {
+            files: vec![std::path::PathBuf::from("src/blog/post.ts")],
+            config: None,
+            json: false,
+            fail_on: LintFailOn::Error,
+            threads: Some(1),
+            no_cache: false,
+        }
+        .run(&context)
+        .expect("targeted de lint");
+        assert!(targeted_de.diagnostics.is_empty());
+
+        let _ = fs::remove_dir_all(&app);
     }
 }

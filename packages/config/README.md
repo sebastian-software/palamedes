@@ -41,6 +41,7 @@ for FCL catalogs.
 - `CONFIG_FILENAMES`
 - `expandFallbackLocales(locales, fallbackLocales?)`
 - `resolveCatalogPath(config, catalogPath, locale)`
+- `resolveCatalogSourceLocale(config, catalog)`
 - `resolveConfigPattern(config, pattern)`
 - `PalamedesPluginDeclaration` (TypeScript)
 
@@ -60,6 +61,11 @@ for FCL catalogs.
   component/function scope extraction and emit file-only PO and FCL references.
 - `catalogs[].format` defaults to `"po"`. Set it to `"fcl"` to use Ferrocat
   Catalog Lines for canonical, merge-friendly generated catalog storage.
+- `catalogs[].source-locale` (or `sourceLocale` in JS/TS configs) optionally
+  overrides the top-level `source-locale` for that catalog. It must be listed in
+  `locales` and must not equal `pseudo-locale`. Use
+  `resolveCatalogSourceLocale(config, catalog)` to read a catalog's effective
+  source locale.
 - `plugins` explicitly lists CLI plugin package specifiers or
   `[specifier, options]` pairs. Packages are never auto-discovered, and built-in
   CLI commands do not load them.

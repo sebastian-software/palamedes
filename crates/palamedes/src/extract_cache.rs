@@ -28,7 +28,7 @@ use crate::source::{LintSuppression, SourceComment, SourceDiagnostic, SourceRule
 
 /// Bumped whenever the cached payload shape or the extractor's output changes
 /// in a way that makes previously stored entries wrong.
-const CACHE_SCHEMA: u32 = 10;
+const CACHE_SCHEMA: u32 = 11;
 
 /// Maximum bytes read from the advisory extraction cache file (64 MiB).
 const MAX_CACHE_FILE_BYTES: u64 = 64 * 1024 * 1024;
@@ -128,6 +128,10 @@ type CachedAnalysis = (
  * Everything that can change extraction output without changing any source
  * file. A mismatch discards the whole cache rather than trying to reason about
  * which entries survived.
+ *
+ * `source_locale` is deliberately keyed per entry rather than in the whole
+ * cache stamp so projects with catalogs authored in different source locales
+ * share one cache without evicting each other on every run.
  */
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct CacheStamp {
@@ -141,8 +145,17 @@ struct CacheStamp {
     mdx_stamp: String,
     /// Rule levels affect diagnostics but never extracted messages.
     rules: SourceRuleOptions,
-    /// Locale-specific authoring diagnostics depend on the source language.
-    source_locale: Option<String>,
+}
+
+fn cache_entry_key(path: &str, source_locale: Option<&str>) -> String {
+    match source_locale {
+        Some(locale) => format!("{locale}\0{path}"),
+        None => path.to_owned(),
+    }
+}
+
+fn cache_entry_path(key: &str) -> &str {
+    key.split_once('\0').map_or(key, |(_, path)| path)
 }
 
 #[derive(Deserialize)]
@@ -184,7 +197,6 @@ impl ExtractCache {
                 reference_scopes: false,
                 mdx_stamp: String::new(),
                 rules: SourceRuleOptions::disabled(),
-                source_locale: None,
             },
             entries: HashMap::new(),
             dirty: false,
@@ -227,7 +239,6 @@ impl ExtractCache {
             reference_scopes: options.reference_scopes,
             mdx_stamp: options.mdx.extraction_stamp(),
             rules: options.rules.clone(),
-            source_locale: options.source_locale.clone(),
         };
 
         let entries = read_bounded_cache(path, MAX_CACHE_FILE_BYTES)
@@ -268,15 +279,17 @@ impl ExtractCache {
         Ok(pool)
     }
 
-    /// Cached result for `path`, if the file still looks exactly as it did.
-    pub(crate) fn get(&self, path: &str) -> Option<CachedAnalysis>
+    /// Cached result for `path` under `source_locale`, if the file still looks
+    /// exactly as it did.
+    pub(crate) fn get(&self, path: &str, source_locale: Option<&str>) -> Option<CachedAnalysis>
     where
         ExtractedMessageRecord: Clone,
     {
         if !self.enabled {
             return None;
         }
-        let entry = self.entries.get(path)?;
+        let key = cache_entry_key(path, source_locale);
+        let entry = self.entries.get(&key)?;
         let current = FileFingerprint::read(Path::new(path))?;
         if current != entry.fingerprint {
             return None;
@@ -302,12 +315,18 @@ impl ExtractCache {
         })
     }
 
-    /// Cached lint result for `path`, validated with a single `stat` and zero disk reads.
-    pub(crate) fn get_for_lint(&self, path: &str) -> Option<CachedLintEntry> {
+    /// Cached lint result for `path` under `source_locale`, validated with a
+    /// single `stat` and zero disk reads.
+    pub(crate) fn get_for_lint(
+        &self,
+        path: &str,
+        source_locale: Option<&str>,
+    ) -> Option<CachedLintEntry> {
         if !self.enabled {
             return None;
         }
-        let entry = self.entries.get(path)?;
+        let key = cache_entry_key(path, source_locale);
+        let entry = self.entries.get(&key)?;
         let current = FileFingerprint::read(Path::new(path))?;
         if current != entry.fingerprint {
             return None;
@@ -331,6 +350,7 @@ impl ExtractCache {
     pub(crate) fn get_after_read(
         &self,
         path: &str,
+        source_locale: Option<&str>,
         before: Option<ReadStartFingerprint>,
     ) -> Option<CachedAnalysis>
     where
@@ -340,7 +360,8 @@ impl ExtractCache {
             return None;
         }
         let before = before?;
-        let entry = self.entries.get(path)?;
+        let key = cache_entry_key(path, source_locale);
+        let entry = self.entries.get(&key)?;
         let CachedEntryAnalysis::Complete {
             messages,
             diagnostics,
@@ -392,8 +413,7 @@ impl ExtractCache {
             || (self.stamp.root_dir == root_dir
                 && self.stamp.reference_scopes == options.reference_scopes
                 && self.stamp.mdx_stamp == mdx_stamp
-                && self.stamp.rules == options.rules
-                && self.stamp.source_locale == options.source_locale)
+                && self.stamp.rules == options.rules)
         {
             return;
         }
@@ -402,7 +422,6 @@ impl ExtractCache {
         self.stamp.reference_scopes = options.reference_scopes;
         self.stamp.mdx_stamp = mdx_stamp;
         self.stamp.rules = options.rules.clone();
-        self.stamp.source_locale = options.source_locale.clone();
         if !self.entries.is_empty() {
             self.entries.clear();
             self.dirty = true;
@@ -418,9 +437,11 @@ impl ExtractCache {
     /// identity here and requiring both to agree means a file edited mid-run is
     /// simply not cached.
     #[cfg(test)]
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn insert(
         &mut self,
         path: String,
+        source_locale: Option<&str>,
         relative_file: String,
         messages: &[ExtractedMessageRecord],
         diagnostics: &[SourceDiagnostic],
@@ -431,6 +452,7 @@ impl ExtractCache {
     {
         self.insert_with_suppressions(
             path,
+            source_locale,
             relative_file,
             messages,
             diagnostics,
@@ -445,6 +467,7 @@ impl ExtractCache {
     pub(crate) fn insert_with_suppressions(
         &mut self,
         path: String,
+        source_locale: Option<&str>,
         relative_file: String,
         messages: &[ExtractedMessageRecord],
         diagnostics: &[SourceDiagnostic],
@@ -457,6 +480,7 @@ impl ExtractCache {
     {
         self.insert_entry(
             path,
+            source_locale,
             relative_file,
             CachedEntryAnalysis::Complete {
                 messages: messages.to_vec(),
@@ -476,11 +500,13 @@ impl ExtractCache {
     pub(crate) fn insert_extraction_only(
         &mut self,
         path: String,
+        source_locale: Option<&str>,
         relative_file: String,
         before: Option<ReadStartFingerprint>,
     ) {
         self.insert_entry(
             path,
+            source_locale,
             relative_file,
             CachedEntryAnalysis::ExtractionOnly,
             before,
@@ -490,6 +516,7 @@ impl ExtractCache {
     fn insert_entry(
         &mut self,
         path: String,
+        source_locale: Option<&str>,
         relative_file: String,
         analysis: CachedEntryAnalysis,
         before: Option<ReadStartFingerprint>,
@@ -511,7 +538,7 @@ impl ExtractCache {
             return;
         }
         self.entries.insert(
-            path,
+            cache_entry_key(&path, source_locale),
             CacheEntry {
                 fingerprint,
                 relative_file,
@@ -531,7 +558,8 @@ impl ExtractCache {
             return;
         }
         let before = self.entries.len();
-        self.entries.retain(|path, _| keep.contains(path.as_str()));
+        self.entries
+            .retain(|key, _| keep.contains(cache_entry_path(key)));
         if self.entries.len() != before {
             self.dirty = true;
         }
@@ -719,6 +747,7 @@ mod tests {
         let before = cache.fingerprint_before_read(&key);
         cache.insert(
             key.clone(),
+            None,
             "a.tsx".to_owned(),
             &[record("Hello")],
             &[],
@@ -726,14 +755,14 @@ mod tests {
             before,
         );
 
-        let hit = cache.get(&key).expect("cache hit");
+        let hit = cache.get(&key, None).expect("cache hit");
         assert_eq!(hit.0, "a.tsx");
         assert_eq!(hit.1[0].message, "Hello");
         assert_eq!(hit.3, comments);
 
         // Any content change moves size and mtime, so the entry stops matching.
         write_aged(&source, "const a = 22222\n");
-        assert!(cache.get(&key).is_none());
+        assert!(cache.get(&key, None).is_none());
 
         std::fs::remove_dir_all(root).expect("cleanup");
     }
@@ -750,6 +779,7 @@ mod tests {
         let cached_read = cache.fingerprint_before_read(&key);
         cache.insert(
             key.clone(),
+            None,
             "a.tsx".to_owned(),
             &[record("Hello")],
             &[],
@@ -762,7 +792,7 @@ mod tests {
         assert_eq!(read_source, "const a = 1\n");
         write_aged(&source, "const a = 22222\n");
 
-        assert!(cache.get_after_read(&key, before).is_none());
+        assert!(cache.get_after_read(&key, None, before).is_none());
         std::fs::remove_dir_all(root).expect("cleanup");
     }
 
@@ -778,7 +808,8 @@ mod tests {
         let mut cache = ExtractCache::load(&cache_path, "root-one", true);
         let before = cache.fingerprint_before_read(&key);
         cache.insert(
-            key,
+            key.clone(),
+            None,
             "a.tsx".to_owned(),
             &[record("Hello")],
             &[],
@@ -833,6 +864,8 @@ mod tests {
             "changed source rule levels must discard cached diagnostics"
         );
 
+        // Per-entry source locale isolates diagnostics without discarding
+        // sibling catalogs' entries from the shared cache.
         let locale_changed_options = ExtractCatalogMessagesOptions {
             source_locale: Some("en".to_owned()),
             ..options(true)
@@ -840,14 +873,18 @@ mod tests {
         let locale_changed =
             ExtractCache::load_with_options(&cache_path, "root-one", &locale_changed_options);
         assert!(
-            locale_changed.is_empty(),
-            "source locale must enter the disk cache stamp"
+            locale_changed.get(&key, Some("en")).is_none(),
+            "entries cached without a source locale must miss under a specific source locale"
+        );
+        assert!(
+            locale_changed.get(&key, None).is_some(),
+            "sibling entries for other source locales stay reusable in the shared cache"
         );
         let mut retained = same;
         retained.reset_if_request_differs("root-one", &locale_changed_options);
         assert!(
-            retained.is_empty(),
-            "locale changes must invalidate in-memory diagnostics"
+            retained.get(&key, Some("en")).is_none(),
+            "in-memory lookups must isolate entries by source locale"
         );
 
         std::fs::remove_dir_all(root).expect("cleanup");
@@ -867,6 +904,7 @@ mod tests {
         let before = cache.fingerprint_before_read(&key);
         cache.insert(
             key.clone(),
+            None,
             "a.tsx".to_owned(),
             &[record("Hello")],
             &[],
@@ -874,7 +912,7 @@ mod tests {
             before,
         );
         assert!(cache.is_empty(), "young files must not be cached");
-        assert!(cache.get(&key).is_none());
+        assert!(cache.get(&key, None).is_none());
 
         std::fs::remove_dir_all(root).expect("cleanup");
     }
@@ -902,6 +940,7 @@ mod tests {
 
         cache.insert(
             key.clone(),
+            None,
             "a.tsx".to_owned(),
             &[record("Stale")],
             &[],
@@ -912,7 +951,7 @@ mod tests {
             cache.is_empty(),
             "a file edited between read and insert must not be cached"
         );
-        assert!(cache.get(&key).is_none());
+        assert!(cache.get(&key, None).is_none());
 
         std::fs::remove_dir_all(root).expect("cleanup");
     }
@@ -941,6 +980,7 @@ mod tests {
 
         cache.insert(
             key,
+            None,
             "a.tsx".to_owned(),
             &[record("Hello")],
             &[],
@@ -967,6 +1007,7 @@ mod tests {
         let before = cache.fingerprint_before_read(&key);
         cache.insert(
             key.clone(),
+            None,
             "a.tsx".to_owned(),
             &[record("Hello")],
             &[],
@@ -983,11 +1024,12 @@ mod tests {
         // reused, and later inserts must be stamped for the new request.
         cache.reset_if_request_differs("root-two", &options(true));
         assert!(cache.is_empty());
-        assert!(cache.get(&key).is_none());
+        assert!(cache.get(&key, None).is_none());
 
         let before = cache.fingerprint_before_read(&key);
         cache.insert(
             key,
+            None,
             "a.tsx".to_owned(),
             &[record("Hello")],
             &[],
@@ -1024,6 +1066,7 @@ mod tests {
             let before = cache.fingerprint_before_read(&key);
             cache.insert(
                 key,
+                None,
                 "file.tsx".to_owned(),
                 &[record("Hello")],
                 &[],
@@ -1041,9 +1084,9 @@ mod tests {
         cache.retain_paths(&keep);
 
         assert_eq!(cache.len(), 2);
-        assert!(cache.get(&first_key).is_some());
-        assert!(cache.get(&second_key).is_some());
-        assert!(cache.get(&dropped.to_string_lossy()).is_none());
+        assert!(cache.get(&first_key, None).is_some());
+        assert!(cache.get(&second_key, None).is_some());
+        assert!(cache.get(&dropped.to_string_lossy(), None).is_none());
         assert!(cache.is_dirty());
 
         std::fs::remove_dir_all(root).expect("cleanup");
@@ -1083,13 +1126,14 @@ mod tests {
         let before = cache.fingerprint_before_read(&key);
         cache.insert(
             key.clone(),
+            None,
             "a.tsx".to_owned(),
             &[record("Hello")],
             &[],
             &[],
             before,
         );
-        assert!(cache.get(&key).is_none());
+        assert!(cache.get(&key, None).is_none());
         assert!(!cache.is_dirty());
 
         std::fs::remove_dir_all(root).expect("cleanup");
@@ -1107,6 +1151,77 @@ mod tests {
             super::read_bounded_cache(&cache_path, 128).map(|v| v.len()),
             Some(128)
         );
+
+        std::fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn isolates_and_retains_entries_across_multiple_source_locales() {
+        let root = temp_root("multi-source-locale");
+        std::fs::create_dir_all(&root).expect("root");
+        let en_file = root.join("en.tsx");
+        let de_file = root.join("de.tsx");
+        write_aged(&en_file, "const a = 1\n");
+        write_aged(&de_file, "const b = 2\n");
+        let en_key = en_file.to_string_lossy().into_owned();
+        let de_key = de_file.to_string_lossy().into_owned();
+        let cache_path = root.join("cache.json");
+
+        let mut cache = ExtractCache::load_with_options(
+            &cache_path,
+            "root",
+            &ExtractCatalogMessagesOptions {
+                source_locale: Some("en".to_owned()),
+                ..options(true)
+            },
+        );
+        let en_before = cache.fingerprint_before_read(&en_key);
+        cache.insert(
+            en_key.clone(),
+            Some("en"),
+            "en.tsx".to_owned(),
+            &[record("Hello")],
+            &[],
+            &[],
+            en_before,
+        );
+        let de_before = cache.fingerprint_before_read(&de_key);
+        cache.insert(
+            de_key.clone(),
+            Some("de"),
+            "de.tsx".to_owned(),
+            &[record("Hallo")],
+            &[],
+            &[],
+            de_before,
+        );
+
+        // Switching request source_locale must not wipe sibling catalog entries.
+        cache.reset_if_request_differs(
+            "root",
+            &ExtractCatalogMessagesOptions {
+                source_locale: Some("de".to_owned()),
+                ..options(true)
+            },
+        );
+        assert_eq!(cache.len(), 2);
+        assert!(cache.get(&en_key, Some("en")).is_some());
+        assert!(cache.get(&en_key, Some("de")).is_none());
+        assert!(cache.get(&de_key, Some("de")).is_some());
+        assert!(cache.get(&de_key, Some("en")).is_none());
+
+        cache.save(&cache_path).expect("save");
+        let mut reloaded = ExtractCache::load_with_options(&cache_path, "root", &options(true));
+        assert!(reloaded.get(&en_key, Some("en")).is_some());
+        assert!(reloaded.get(&de_key, Some("de")).is_some());
+
+        let keep = [en_key.as_str()]
+            .into_iter()
+            .collect::<std::collections::HashSet<_>>();
+        reloaded.retain_paths(&keep);
+        assert_eq!(reloaded.len(), 1);
+        assert!(reloaded.get(&en_key, Some("en")).is_some());
+        assert!(reloaded.get(&de_key, Some("de")).is_none());
 
         std::fs::remove_dir_all(root).expect("cleanup");
     }

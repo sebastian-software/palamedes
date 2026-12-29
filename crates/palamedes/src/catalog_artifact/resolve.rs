@@ -20,23 +20,20 @@ struct ResolvedCatalogRequest {
 
 pub(super) struct PreparedCompilationRequest {
     pub(super) locale: String,
+    pub(super) source_locale: String,
     pub(super) fallback_chain: Vec<String>,
     pub(super) resolved_files: Vec<ResolvedCatalogFile>,
     pub(super) watch_files: Vec<PathBuf>,
 }
 
 impl PreparedCompilationRequest {
-    pub(super) fn into_snapshot(
-        self,
-        sources: CatalogSources,
-        source_locale: String,
-    ) -> CompilationSnapshot {
+    pub(super) fn into_snapshot(self, sources: CatalogSources) -> CompilationSnapshot {
         CompilationSnapshot {
             locale: self.locale,
+            source_locale: self.source_locale,
             fallback_chain: self.fallback_chain,
             watch_files: self.watch_files,
             sources,
-            source_locale,
         }
     }
 }
@@ -49,8 +46,11 @@ pub(super) fn prepare_compilation_request(
     let root_dir = PathBuf::from(&config.root_dir);
     let resolved = resolve_catalog_request(config, &resource_path)?;
 
-    let fallback_chain = resolve_locale_chain(config, &resolved.locale);
     let catalog = &config.catalogs[resolved.catalog_index];
+    let source_locale = catalog
+        .effective_source_locale(&config.source_locale)
+        .to_owned();
+    let fallback_chain = resolve_locale_chain(config, &source_locale, &resolved.locale);
     let resolved_files = collect_watch_files(&root_dir, &resolved, catalog, &fallback_chain)?;
     let watch_files = resolved_files
         .iter()
@@ -59,6 +59,7 @@ pub(super) fn prepare_compilation_request(
 
     Ok(PreparedCompilationRequest {
         locale: resolved.locale,
+        source_locale,
         fallback_chain,
         resolved_files,
         watch_files,
@@ -70,10 +71,11 @@ pub(super) fn prepare_compilation(
     resource_path: &str,
 ) -> PalamedesResult<PreparedCompilation> {
     let prepared = prepare_compilation_request(config, resource_path)?;
-    let loaded = load_catalogs(&prepared.resolved_files, config)?;
+    let loaded = load_catalogs(&prepared.resolved_files, config, &prepared.source_locale)?;
 
     Ok(PreparedCompilation {
         locale: prepared.locale,
+        source_locale: prepared.source_locale,
         fallback_chain: prepared.fallback_chain,
         watch_files: prepared.watch_files,
         loaded,
@@ -82,10 +84,10 @@ pub(super) fn prepare_compilation(
 
 pub(super) struct CompilationSnapshot {
     pub(super) locale: String,
+    pub(super) source_locale: String,
     pub(super) fallback_chain: Vec<String>,
     pub(super) watch_files: Vec<PathBuf>,
     pub(super) sources: CatalogSources,
-    source_locale: String,
 }
 
 impl CompilationSnapshot {
@@ -100,6 +102,7 @@ impl CompilationSnapshot {
             parse_catalog_sources_with_observer(&self.sources, &self.source_locale, on_parse)?;
         Ok(PreparedCompilation {
             locale: self.locale,
+            source_locale: self.source_locale,
             fallback_chain: self.fallback_chain,
             watch_files: self.watch_files,
             loaded,
@@ -107,7 +110,11 @@ impl CompilationSnapshot {
     }
 }
 
-pub(super) fn resolve_locale_chain(config: &CatalogArtifactConfig, locale: &str) -> Vec<String> {
+pub(super) fn resolve_locale_chain(
+    config: &CatalogArtifactConfig,
+    source_locale: &str,
+    locale: &str,
+) -> Vec<String> {
     let mut chain = vec![locale.to_owned()];
 
     match &config.fallback_locales {
@@ -139,8 +146,8 @@ pub(super) fn resolve_locale_chain(config: &CatalogArtifactConfig, locale: &str)
         None => {}
     }
 
-    if !chain.contains(&config.source_locale) {
-        chain.push(config.source_locale.clone());
+    if !chain.iter().any(|entry| entry == source_locale) {
+        chain.push(source_locale.to_owned());
     }
 
     chain
@@ -453,6 +460,7 @@ mod tests {
         let catalog = CatalogConfig {
             path: "locales/{locale}/messages.v2".to_owned(),
             format: PalamedesCatalogFormat::Po,
+            source_locale: None,
         };
         let matcher = catalog_locale_matcher(root, &catalog).expect("catalog matcher");
         let expected = normalize_path(&root.join("locales/pt.BR/messages.v2.po"));
@@ -479,6 +487,7 @@ mod tests {
         let catalog = CatalogConfig {
             path: "locales/{locale}/messages.po".to_owned(),
             format: PalamedesCatalogFormat::Po,
+            source_locale: None,
         };
         let matcher = catalog_locale_matcher(root, &catalog).expect("catalog matcher");
 
@@ -495,6 +504,7 @@ mod tests {
             &CatalogConfig {
                 path: "locales/{locale}/{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             },
         )
         .expect("repeated segment matcher");
@@ -512,6 +522,7 @@ mod tests {
             &CatalogConfig {
                 path: "locales/{locale}-{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             },
         )
         .expect("same-segment repeated matcher");
@@ -530,6 +541,7 @@ mod tests {
             &CatalogConfig {
                 path: "locales/{locale}{locale}".to_owned(),
                 format: PalamedesCatalogFormat::Po,
+                source_locale: None,
             },
         )
         .expect("adjacent repeated matcher");
