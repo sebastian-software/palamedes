@@ -64,7 +64,7 @@ The layer lookup holds at most one entry per message in the loaded catalogs.
 
 ## Bundle size
 
-The tree-shaken Core client profile grows from 3,953 to 4,341 bytes gzip. That
+The tree-shaken Core client profile grows from 3,953 to 4,395 bytes gzip. That
 is the price of the additional caches, paid once per application.
 
 ## Limits
