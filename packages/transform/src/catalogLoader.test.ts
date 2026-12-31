@@ -33,7 +33,7 @@ describe("catalog loader helpers", () => {
 
   it("renders catalog modules consistently", () => {
     expect(renderCatalogModule({ greeting: "Hallo" })).toBe(
-      'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";\nexport const messages=__palamedesDefineCompiledCatalog({["greeting"]:"Hallo"});export default { messages };',
+      'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";\nexport const messages=__palamedesDefineCompiledCatalog({"greeting":"Hallo"});export default { messages };',
     );
   });
 
@@ -53,7 +53,7 @@ describe("catalog loader helpers", () => {
         inbox: "{count, plural, one {# Nachricht} other {# Nachrichten}}",
       }),
     ).toBe(
-      'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";const __pb0=(v,r,p)=>r.join(r.pound(p)," Nachricht");const __pb1=(v,r,p)=>r.join(r.pound(p)," Nachrichten");const __pc0={["one"]:__pb0,["other"]:__pb1};const __pm0=(v,r)=>r.plural(v,"count",0,"plural",__pc0);\nexport const messages=__palamedesDefineCompiledCatalog({["inbox"]:__pm0});export default { messages };',
+      'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";const __pb0=(v,r,p)=>r.join(r.pound(p)," Nachricht");const __pb1=(v,r,p)=>r.join(r.pound(p)," Nachrichten");const __pc0={"one":__pb0,"other":__pb1};const __pm0=(v,r)=>r.plural(v,"count",0,"plural",__pc0);\nexport const messages=__palamedesDefineCompiledCatalog({"inbox":__pm0});export default { messages };',
     );
   });
 
@@ -74,6 +74,8 @@ describe("catalog loader helpers", () => {
       rich: "Hallo <strong>{name}</strong>",
       offset: "{count, plural, offset:1 one {eins} other {# weitere}}",
       ordinal: "{count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      ["__proto__"]: "Prototyp",
+      protoSelect: "{kind, select, __proto__ {Prototyp} other {Sonst}}",
     };
     const code = renderCatalogModule(patterns)
       .replace(
@@ -92,6 +94,9 @@ describe("catalog loader helpers", () => {
       i18n.load("de", module.default);
 
       expect(i18n._("plain")).toBe("Willkommen");
+      expect(i18n._("__proto__")).toBe("Prototyp");
+      expect(i18n._("protoSelect", { kind: "__proto__" })).toBe("Prototyp");
+      expect(i18n._("protoSelect", { kind: "toString" })).toBe("Sonst");
       expect(i18n._("greeting", { name: "Ada" })).toBe("Hallo Ada");
       expect(i18n._("inbox", { count: 2 })).toBe("2 Nachrichten");
       expect(i18n._("hashSelect", { gender: "other" })).toBe("# Profil");
