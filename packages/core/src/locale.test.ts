@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildLocaleSwitchItems, defineLocaleControls, parseAcceptLanguage } from "./locale";
 
 const controls = defineLocaleControls({
@@ -64,6 +64,49 @@ describe("locale controls", () => {
   it("prefers supported accept-language entries", () => {
     expect(controls.preferredLocale("fr-CA, de;q=0.9, en;q=0.8")).toBe("de");
     expect(controls.preferredLocale("it, fr")).toBe("en");
+  });
+
+  it("negotiates a repeated accept-language header once per configuration", () => {
+    const header = "fr-CA, de;q=0.9, en;q=0.8";
+    const french = defineLocaleControls({ locales: ["fr", "en"], defaultLocale: "en" });
+    const german = defineLocaleControls({ locales: ["de", "en"], defaultLocale: "en" });
+    const maximize = vi.spyOn(Intl.Locale.prototype, "maximize");
+    try {
+      expect(french.preferredLocale(header)).toBe("fr");
+      expect(german.preferredLocale(header)).toBe("de");
+      const parsed = maximize.mock.calls.length;
+      expect(parsed).toBeGreaterThan(0);
+      expect(french.preferredLocale(header)).toBe("fr");
+      expect(german.preferredLocale(header)).toBe("de");
+      expect(maximize).toHaveBeenCalledTimes(parsed);
+    } finally {
+      maximize.mockRestore();
+    }
+  });
+
+  it("bounds the remembered accept-language headers by count and length", () => {
+    const german = defineLocaleControls({ locales: ["de", "en"], defaultLocale: "en" });
+    const long = `de-AT, ${"x".repeat(300)};q=0.5`;
+    const maximize = vi.spyOn(Intl.Locale.prototype, "maximize");
+    const parses = (header: string) => {
+      const before = maximize.mock.calls.length;
+      expect(german.preferredLocale(header)).toBe("de");
+      return maximize.mock.calls.length > before;
+    };
+    try {
+      expect([parses("de-AT"), parses("de-AT")]).toEqual([true, false]);
+      expect([parses(long), parses(long)]).toEqual([true, true]);
+      const lookup = vi.spyOn(Map.prototype, "get");
+      german.preferredLocale(long);
+      expect(lookup.mock.calls.filter(([key]) => key === long)).toHaveLength(0);
+      lookup.mockRestore();
+      for (let index = 0; index < 255; index += 1) parses(`de-AT, en;q=0.${index + 100}`);
+      expect(parses("de-AT")).toBe(false);
+      parses("de-AT, en;q=0.99");
+      expect(parses("de-AT")).toBe(true);
+    } finally {
+      maximize.mockRestore();
+    }
   });
 
   it("derives stable locale labels from Intl.DisplayNames", () => {

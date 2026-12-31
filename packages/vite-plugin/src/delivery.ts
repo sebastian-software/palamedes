@@ -222,9 +222,9 @@ export function createViteCatalogDelivery(options: ViteCatalogDeliveryOptions): 
               const errorHtml =
                 transformOptions.errorHtml ??
                 '<main role="alert" data-palamedes-catalog-error><h1>This page is temporarily unavailable.</h1><p>Reload the page to try again.</p><a href="" target="_self">Reload page</a> <a href="/" target="_self">Go home</a></main>';
-              const document = parse(head, { sourceCodeLocationInfo: true }) as StaticNode;
-              const htmlElement = document.childNodes?.find((node) => node.tagName === "html");
-              const headElement = htmlElement?.childNodes?.find((node) => node.tagName === "head");
+              const { document, sourceOffset } = parseHead(head, headScanner.plainTextRanges());
+              const htmlElement = findChild(document, "html");
+              const headElement = findHead(document);
               const headChildren = headElement?.childNodes ?? [];
               const preloads = binding ? modulePreloads(headChildren, binding) : [];
               // React Router imports initial routes before executing entry.client.
@@ -252,6 +252,7 @@ export function createViteCatalogDelivery(options: ViteCatalogDeliveryOptions): 
                 headElement,
                 htmlAttributes,
                 importMap,
+                sourceOffset,
               );
               output = `${rewritten}${probe}${links}${tail}`;
               passthrough = true;
@@ -371,6 +372,8 @@ function createHeadCloseScanner(): {
   scan(value: string): number;
   sawHeadOpen(): boolean;
   hasPendingHeadCloseAtOrBefore(limit: number): boolean;
+  /** Bodies of raw-text elements that contain no `<`, in source order. */
+  plainTextRanges(): readonly TextRange[];
 } {
   let state: "normal" | "comment" | "tag-attrs" | "raw-open" | "raw-body" = "normal";
   let rawTag = "";
@@ -378,8 +381,15 @@ function createHeadCloseScanner(): {
   let scanOffset = 0;
   let headOpened = false;
   let pendingHeadCloseStart = -1;
+  // Start of the current raw-text body, or -1 once it contained a `<`.
+  let plainBodyStart = -1;
+  const plainTextRanges: TextRange[] = [];
 
   return {
+    plainTextRanges(): readonly TextRange[] {
+      return plainTextRanges;
+    },
+
     sawHeadOpen(): boolean {
       return headOpened;
     },
@@ -549,7 +559,12 @@ function createHeadCloseScanner(): {
           }
           cursor = foundEnd + 1;
           quote = "";
-          state = state === "raw-open" ? "raw-body" : "normal";
+          if (state === "raw-open") {
+            state = "raw-body";
+            plainBodyStart = cursor;
+          } else {
+            state = "normal";
+          }
           continue;
         }
 
@@ -567,6 +582,7 @@ function createHeadCloseScanner(): {
             scanOffset = cursor;
             return -1;
           }
+          plainBodyStart = -1;
           cursor += 1;
           continue;
         }
@@ -579,17 +595,74 @@ function createHeadCloseScanner(): {
             scanOffset = cursor;
             return -1;
           }
+          if (plainBodyStart !== -1 && plainBodyStart < cursor) {
+            plainTextRanges.push({ start: plainBodyStart, end: cursor });
+          }
           cursor = gt + 1;
           state = "normal";
           rawTag = "";
           continue;
         }
+        plainBodyStart = -1;
         cursor += 1;
       }
       scanOffset = value.length;
       return -1;
     },
   };
+}
+
+type TextRange = { readonly start: number; readonly end: number };
+
+type ParsedHead = {
+  document: StaticNode;
+  /** Maps a location in the parsed text to the original source. */
+  sourceOffset(offset: number): number;
+};
+
+/**
+ * Leaves out inline style and script text before HTML parsing. The tokenizer
+ * visits every character, so inlined CSS would dominate the cost of a document.
+ *
+ * Inside a raw-text element, text without `<` cannot change the parsed structure.
+ * Elsewhere it can, and the scanner may take markup such as `<![CDATA[<style>`
+ * for an element. The shortcut therefore only counts when the parsed head has a
+ * raw-text element exactly where each text was left out.
+ */
+function parseHead(source: string, ranges: readonly TextRange[]): ParsedHead {
+  let text = "";
+  let cursor = 0;
+  const cuts: { offset: number; length: number }[] = [];
+  for (const { start, end } of ranges) {
+    text += source.slice(cursor, start);
+    cuts.push({ offset: text.length, length: end - start });
+    cursor = end;
+  }
+  text += source.slice(cursor);
+  const document = parse(text, { sourceCodeLocationInfo: true }) as StaticNode;
+  const rawTextStarts = new Set<number | undefined>();
+  for (const node of findHead(document)?.childNodes ?? []) {
+    if (HEAD_RAW_TAGS.some((tag) => tag === node.tagName)) {
+      rawTextStarts.add(node.sourceCodeLocation?.startTag?.endOffset);
+    }
+  }
+  if (!cuts.every(({ offset }) => rawTextStarts.has(offset))) return parseHead(source, []);
+  return {
+    document,
+    sourceOffset(offset) {
+      let result = offset;
+      for (const cut of cuts) if (cut.offset < offset) result += cut.length;
+      return result;
+    },
+  };
+}
+
+function findChild(node: StaticNode | undefined, tagName: string): StaticNode | undefined {
+  return node?.childNodes?.find((child) => child.tagName === tagName);
+}
+
+function findHead(document: StaticNode): StaticNode | undefined {
+  return findChild(findChild(document, "html"), "head");
 }
 
 function isAsciiAlpha(code: number): boolean {
@@ -636,6 +709,7 @@ function rewriteDocumentHead(
   headElement: StaticNode | undefined,
   attributes: Readonly<Record<string, string>>,
   importMap: string,
+  sourceOffset: (offset: number) => number,
 ): string {
   const edits: { start: number; end: number; value: string }[] = [];
   const htmlTag = htmlElement?.sourceCodeLocation?.startTag;
@@ -663,7 +737,7 @@ function rewriteDocumentHead(
   }
   let output = head;
   for (const { start, end, value } of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
-    output = output.slice(0, start) + value + output.slice(end);
+    output = output.slice(0, sourceOffset(start)) + value + output.slice(sourceOffset(end));
   }
   return output;
 }
