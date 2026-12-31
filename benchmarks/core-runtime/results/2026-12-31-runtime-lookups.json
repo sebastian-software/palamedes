@@ -1,0 +1,1338 @@
+{
+  "environment": {
+    "browser": "151.0.7922.34",
+    "node": "v24.24.0",
+    "cpu": "Apple M1 Ultra",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "runs": 9,
+  "iterations": 300000,
+  "warmup": 10000,
+  "summary": {
+    "main": {
+      "repeatedCurrency": 265.9000000357628,
+      "tableCells": 226.70000004768372,
+      "shuffledCells": 229.19999998807907,
+      "tableRows": 228.39999997615814,
+      "alternatingLocales": 241.69999998807907,
+      "plural": 187.10000002384186,
+      "pluralLargeCounts": 207.19999998807907,
+      "dateShort": 313.5,
+      "timeShort": 306.69999998807907,
+      "interpolation": 30.700000047683716,
+      "fiftyLayers": 107.59999996423721,
+      "createWithTimeZone": 100.29999995231628
+    },
+    "current": {
+      "repeatedCurrency": 99.19999998807907,
+      "tableCells": 104.60000002384186,
+      "shuffledCells": 106.69999998807907,
+      "tableRows": 98.70000004768372,
+      "alternatingLocales": 116.10000002384186,
+      "plural": 45.30000001192093,
+      "pluralLargeCounts": 174.19999998807907,
+      "dateShort": 198.89999997615814,
+      "timeShort": 205,
+      "interpolation": 17.100000023841858,
+      "fiftyLayers": 19.700000047683716,
+      "createWithTimeZone": 1.100000023841858
+    }
+  },
+  "samples": {
+    "main": [
+      {
+        "repeatedCurrency": {
+          "ms": 278.69999998807907,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 235.4000000357628,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 233.5,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 236.89999997615814,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 242.19999998807907,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 195.30000001192093,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 213,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 318.60000002384186,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 316.80000001192093,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 31.600000023841858,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 111.39999997615814,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 117.19999998807907,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 268.69999998807907,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 230.4000000357628,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 232.39999997615814,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 233.89999997615814,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 244.10000002384186,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 195.79999995231628,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 217.39999997615814,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 315.5,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 309.60000002384186,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 31.899999976158142,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 113.19999998807907,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 138.70000004768372,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 287.39999997615814,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 234.69999998807907,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 241.69999998807907,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 236.19999998807907,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 247.5,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 193.70000004768372,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 207.19999998807907,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 314.5,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 305.0999999642372,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 30.5,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 109.19999998807907,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 107.5,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 264.80000001192093,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 223.5999999642372,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 226,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 225.5,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 238.0999999642372,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 185.5999999642372,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 207.5999999642372,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 311.5,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 307.89999997615814,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 30.700000047683716,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 107.59999996423721,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 97.19999998807907,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 271.0999999642372,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 226.70000004768372,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 229.19999998807907,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 228.39999997615814,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 242.5,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 193.5,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 210.10000002384186,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 313.5,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 310.5,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 30.899999976158142,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 114.59999996423721,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 93.19999998807907,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 263.69999998807907,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 222.19999998807907,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 223.4000000357628,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 218.69999998807907,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 233.70000004768372,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 182.69999998807907,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 198.4000000357628,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 307.5,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 300.10000002384186,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 29.69999998807907,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 104.30000001192093,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 98.89999997615814,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 254.60000002384186,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 216.89999997615814,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 220.60000002384186,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 215.69999998807907,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 231.19999998807907,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 178.19999998807907,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 190.9000000357628,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 300.80000001192093,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 305,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 29.299999952316284,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 105.09999996423721,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 100.5,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 265.9000000357628,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 226.19999998807907,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 230.9000000357628,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 228.5999999642372,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 241.69999998807907,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 187.10000002384186,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 206,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 313.80000001192093,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 306.69999998807907,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 31.099999964237213,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 107.30000001192093,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 94.19999998807907,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 265.60000002384186,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 229.60000002384186,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 226.89999997615814,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 225.5,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 240.19999998807907,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 184.69999998807907,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 205,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 312,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 301.19999998807907,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 30.30000001192093,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 106.60000002384186,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 100.29999995231628,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      }
+    ],
+    "current": [
+      {
+        "repeatedCurrency": {
+          "ms": 101.19999998807907,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 106.89999997615814,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 109.29999995231628,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 104.30000001192093,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 118,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 46.5,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 182.10000002384186,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 203.89999997615814,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 209.39999997615814,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 17.400000035762787,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 20.200000047683716,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 1.100000023841858,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 101,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 104.60000002384186,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 107.20000004768372,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 99.5,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 118.69999998807907,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 46.19999998807907,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 174.0999999642372,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 210.9000000357628,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 212.19999998807907,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 18.5,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 20.600000023841858,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 1.199999988079071,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 104,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 107.90000003576279,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 110.80000001192093,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 103,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 121.30000001192093,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 46.89999997615814,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 182.19999998807907,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 211.29999995231628,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 222,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 18.299999952316284,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 21.100000023841858,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 2.300000011920929,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 100.30000001192093,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 104.80000001192093,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 108.69999998807907,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 102.20000004768372,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 118.39999997615814,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 45.30000001192093,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 175.80000001192093,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 201.69999998807907,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 205.89999997615814,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 17.600000023841858,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 20.69999998807907,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 1.199999988079071,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 97.59999996423721,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 101.30000001192093,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 106.69999998807907,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 96.89999997615814,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 115.5,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 44.19999998807907,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 167.69999998807907,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 198.89999997615814,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 201.19999998807907,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 16.5,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 19.200000047683716,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 1.100000023841858,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 95.10000002384186,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 99.69999998807907,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 102.19999998807907,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 96.70000004768372,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 112.39999997615814,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 43.90000003576279,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 171.69999998807907,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 193.89999997615814,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 196,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 16.69999998807907,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 19.399999976158142,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 1,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 96.89999997615814,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 100.80000001192093,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 104.80000001192093,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 98.59999996423721,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 116.10000002384186,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 45.89999997615814,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 174.69999998807907,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 198.30000001192093,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 205,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 16.30000001192093,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 19.5,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 1.0999999642372131,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 99.19999998807907,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 104.79999995231628,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 106.30000001192093,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 97.60000002384186,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 114.09999996423721,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 44.5,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 171.29999995231628,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 198,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 202.89999997615814,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 17.100000023841858,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 19.600000023841858,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 1.100000023841858,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      },
+      {
+        "repeatedCurrency": {
+          "ms": 98.10000002384186,
+          "checksum": 2383200,
+          "calls": 300000
+        },
+        "tableCells": {
+          "ms": 101.80000001192093,
+          "checksum": 2025000,
+          "calls": 300000
+        },
+        "shuffledCells": {
+          "ms": 106.19999998807907,
+          "checksum": 2027820,
+          "calls": 300000
+        },
+        "tableRows": {
+          "ms": 98.70000004768372,
+          "checksum": 2745000,
+          "calls": 60000
+        },
+        "alternatingLocales": {
+          "ms": 115.70000004768372,
+          "checksum": 2185000,
+          "calls": 300000
+        },
+        "plural": {
+          "ms": 45,
+          "checksum": 2057100,
+          "calls": 300000
+        },
+        "pluralLargeCounts": {
+          "ms": 174.19999998807907,
+          "checksum": 3392100,
+          "calls": 300000
+        },
+        "dateShort": {
+          "ms": 195.19999998807907,
+          "checksum": 2065800,
+          "calls": 300000
+        },
+        "timeShort": {
+          "ms": 201.80000001192093,
+          "checksum": 2174700,
+          "calls": 300000
+        },
+        "interpolation": {
+          "ms": 16.5,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "fiftyLayers": {
+          "ms": 19.700000047683716,
+          "checksum": 6900000,
+          "calls": 300000
+        },
+        "createWithTimeZone": {
+          "ms": 1,
+          "checksum": 15000,
+          "calls": 3000
+        }
+      }
+    ]
+  },
+  "lookupControls": {
+    "iterations": 3000000,
+    "warmup": 100000,
+    "summary": {
+      "compositeKey": 126,
+      "precomputedCompositeKey": 25.19999998807907,
+      "nestedMaps": 33.5,
+      "selectedLocaleBucket": 24.30000001192093
+    },
+    "samples": [
+      {
+        "compositeKey": {
+          "ms": 124.39999997615814,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 25.30000001192093,
+          "checksum": 9000000
+        },
+        "nestedMaps": {
+          "ms": 34,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 24,
+          "checksum": 9000000
+        }
+      },
+      {
+        "compositeKey": {
+          "ms": 126,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 26.299999952316284,
+          "checksum": 9000000
+        },
+        "nestedMaps": {
+          "ms": 33.59999996423721,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 23.30000001192093,
+          "checksum": 9000000
+        }
+      },
+      {
+        "nestedMaps": {
+          "ms": 23.5,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 25.80000001192093,
+          "checksum": 9000000
+        },
+        "compositeKey": {
+          "ms": 146.5999999642372,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 22.899999976158142,
+          "checksum": 9000000
+        }
+      },
+      {
+        "nestedMaps": {
+          "ms": 23,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 26.30000001192093,
+          "checksum": 9000000
+        },
+        "compositeKey": {
+          "ms": 146.89999997615814,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 23.80000001192093,
+          "checksum": 9000000
+        }
+      },
+      {
+        "compositeKey": {
+          "ms": 123.5,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 25.19999998807907,
+          "checksum": 9000000
+        },
+        "nestedMaps": {
+          "ms": 33.59999996423721,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 24.19999998807907,
+          "checksum": 9000000
+        }
+      },
+      {
+        "compositeKey": {
+          "ms": 122,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 25.5,
+          "checksum": 9000000
+        },
+        "nestedMaps": {
+          "ms": 33.5,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 22.80000001192093,
+          "checksum": 9000000
+        }
+      },
+      {
+        "nestedMaps": {
+          "ms": 23.5,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 25.5,
+          "checksum": 9000000
+        },
+        "compositeKey": {
+          "ms": 146.5999999642372,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 22.899999976158142,
+          "checksum": 9000000
+        }
+      },
+      {
+        "nestedMaps": {
+          "ms": 23.200000047683716,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 26.30000001192093,
+          "checksum": 9000000
+        },
+        "compositeKey": {
+          "ms": 146.5,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 23.900000035762787,
+          "checksum": 9000000
+        }
+      },
+      {
+        "compositeKey": {
+          "ms": 124.59999996423721,
+          "checksum": 9000000
+        },
+        "precomputedCompositeKey": {
+          "ms": 25.30000001192093,
+          "checksum": 9000000
+        },
+        "nestedMaps": {
+          "ms": 34,
+          "checksum": 9000000
+        },
+        "selectedLocaleBucket": {
+          "ms": 24.30000001192093,
+          "checksum": 9000000
+        }
+      }
+    ]
+  }
+}

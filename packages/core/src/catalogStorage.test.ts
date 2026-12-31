@@ -63,6 +63,48 @@ describe.each([
     expect(i18n._("greeting")).toBe("Replaced");
   });
 
+  it("keeps repeated lookups current while layers and locales change", () => {
+    const i18n = create({ locale: "en" });
+    for (const locale of ["en", "de"]) {
+      for (let layer = 0; layer < 20; layer += 1) {
+        i18n.load(
+          locale,
+          defineCompiledCatalog({ shared: `${locale} ${layer}`, [`only-${layer}`]: locale }),
+        );
+      }
+    }
+
+    for (let index = 0; index < 2; index += 1) {
+      expect(i18n._("shared")).toBe("en 19");
+      expect(i18n._("only-0")).toBe("en");
+      expect(() => i18n._("toString")).toThrow(/required compiled message/);
+    }
+    i18n.activate("de");
+    expect(i18n._("shared")).toBe("de 19");
+    expect(i18n._("only-0")).toBe("de");
+
+    // A chunk that loads after the first render overrides and adds messages.
+    expect(() => i18n._("late")).toThrow(/required compiled message/);
+    i18n.load("de", defineCompiledCatalog({ shared: "de late", late: "da", empty: "" }));
+    for (let index = 0; index < 2; index += 1) {
+      expect(i18n._("shared")).toBe("de late");
+      expect(i18n._("late")).toBe("da");
+      expect(i18n._("empty")).toBe("");
+    }
+    i18n.activate("en");
+    expect(i18n._("shared")).toBe("en 19");
+  });
+
+  it("does not remember lookups by mutable non-string IDs from untyped callers", () => {
+    const i18n = create({ locale: "en" });
+    i18n.load("en", defineCompiledCatalog({ x: "X", y: "Y" }));
+    i18n.load("en", defineCompiledCatalog({ z: "Z" }));
+    const id = ["x"];
+    expect(i18n._(id as unknown as string)).toBe("X");
+    id[0] = "y";
+    expect(i18n._(id as unknown as string)).toBe("Y");
+  });
+
   it("does not enumerate catalog entries again for warmed loads", () => {
     const catalog = defineCompiledCatalog({ greeting: "Hello" });
     const ownKeys = vi.spyOn(Object, "keys");

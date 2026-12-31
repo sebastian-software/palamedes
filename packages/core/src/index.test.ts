@@ -156,4 +156,19 @@ describe("unified public compiled runtime", () => {
     expect(() => root.createI18n({ timeZone: "invalid-zone" })).toThrow(/Invalid IANA/);
     expect(() => root.createI18n({ timeZone: "" })).toThrow(/non-empty IANA/);
   });
+
+  it("validates a time zone once per process and rejects invalid ones every time", () => {
+    const dateTimeFormat = vi.spyOn(Intl, "DateTimeFormat");
+    try {
+      for (let request = 0; request < 5; request += 1) {
+        expect(root.createI18n({ timeZone: "Pacific/Auckland" }).timeZone).toBe("Pacific/Auckland");
+        expect(() => root.createI18n({ timeZone: "Pacific/Nowhere" })).toThrow(/Invalid IANA/);
+      }
+      const zones = dateTimeFormat.mock.calls.map(([, options]) => options?.timeZone);
+      expect(zones.filter((zone) => zone === "Pacific/Auckland")).toHaveLength(1);
+      expect(zones.filter((zone) => zone === "Pacific/Nowhere")).toHaveLength(5);
+    } finally {
+      dateTimeFormat.mockRestore();
+    }
+  });
 });
