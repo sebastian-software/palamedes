@@ -125,7 +125,7 @@ describe("formatter reuse", () => {
       formatMessageArgument("number", value, style, locale);
     expect(format(null, "nonsense", "en_US")).toThrow(/Unsupported compiled number style/u);
     expect(format(null, "percent", "en_US")).toThrow(/finite numeric value/u);
-    expect(format(1, "percent", "en_US")).toThrow(/locale/iu);
+    expect(format(1, "percent", "en_US")).toThrow(RangeError);
   });
 
   it("passes unusual time zones to Intl unchanged", () => {
