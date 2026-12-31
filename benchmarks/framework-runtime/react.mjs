@@ -1,6 +1,7 @@
-import { createElement } from "react";
-import { createRoot } from "react-dom/client";
+import { createElement, useLayoutEffect } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
+import { renderToString } from "react-dom/server.browser";
 import { createI18n } from "@palamedes/core/compiled";
 import { setClientI18n } from "@palamedes/runtime";
 import { Trans } from "@palamedes/react/compiled";
@@ -24,6 +25,10 @@ function rows(tick) {
     });
   });
 }
+function Hydrated({ children, onReady }) {
+  useLayoutEffect(onReady, [onReady]);
+  return children;
+}
 globalThis.benchmark = {
   retainedComponent() {
     return lastComponent?.deref() !== undefined;
@@ -39,6 +44,42 @@ globalThis.benchmark = {
   },
   probe() {
     return { text: host.textContent, tags: host.querySelectorAll("strong").length };
+  },
+  async hydrate() {
+    const html = renderToString(rows(0));
+    let hydrateMs = 0;
+    // The first pass warms up the hydration path; the second one is reported.
+    for (let pass = 0; pass < 2; pass += 1) {
+      const container = document.createElement("div");
+      container.innerHTML = html;
+      document.body.append(container);
+      const errors = [];
+      const start = performance.now();
+      const hydrated = await new Promise((resolve) => {
+        const instance = hydrateRoot(
+          container,
+          createElement(Hydrated, { onReady: () => resolve(instance) }, rows(0)),
+          { onRecoverableError: (error) => errors.push(error) },
+        );
+      });
+      hydrateMs = performance.now() - start;
+      if (errors.length > 0) throw errors[0];
+      flushSync(() => hydrated.unmount());
+      container.remove();
+    }
+    const parsed = document.createElement("div");
+    parsed.innerHTML = html;
+    const walker = document.createTreeWalker(
+      parsed,
+      NodeFilter.SHOW_TEXT | NodeFilter.SHOW_COMMENT,
+    );
+    let textAndCommentNodes = 0;
+    while (walker.nextNode()) textAndCommentNodes += 1;
+    return {
+      hydrateMs,
+      htmlBytes: new TextEncoder().encode(html).length,
+      textAndCommentNodes,
+    };
   },
   unmount() {
     flushSync(() => root.unmount());

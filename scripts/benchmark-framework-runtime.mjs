@@ -54,6 +54,10 @@ try {
               replacement: path.join(root, "packages/core/dist/compiled.mjs"),
             },
             {
+              find: /^@palamedes\/core\/(internal|locale)$/,
+              replacement: path.join(root, "packages/core/dist/$1.mjs"),
+            },
+            {
               find: /^@palamedes\/runtime$/,
               replacement: path.join(root, "packages/runtime/dist/index.mjs"),
             },
@@ -63,6 +67,10 @@ try {
             },
             { find: /^react$/, replacement: reactRequire.resolve("react") },
             { find: /^react-dom\/client$/, replacement: reactRequire.resolve("react-dom/client") },
+            {
+              find: /^react-dom\/server\.browser$/,
+              replacement: reactRequire.resolve("react-dom/server.browser"),
+            },
             { find: /^react-dom$/, replacement: reactRequire.resolve("react-dom") },
             {
               find: /^solid-js$/,
@@ -150,6 +158,8 @@ try {
           const retainedComponent = await page.evaluate(() =>
             Number(globalThis.benchmark.retainedComponent?.() ?? false),
           );
+          // Runs last so its server renderer and DOM stay out of the heap probes.
+          const hydration = await page.evaluate(() => globalThis.benchmark.hydrate?.() ?? {});
           assert.deepEqual(errors, []);
           samples[`${framework}-${name}`].push({
             mountMs: timing.mountMs,
@@ -157,6 +167,7 @@ try {
             mountedBytes: mounted.usedSize - before.usedSize,
             afterUnmountBytes: after.usedSize - before.usedSize,
             retainedComponent,
+            ...hydration,
           });
         } finally {
           await context.close();
