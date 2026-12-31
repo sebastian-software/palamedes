@@ -17,7 +17,7 @@
     "@palamedes/runtime": "workspace:*",
     "@vanilla-extract/css": "1.21.3",
     "ardo": "6.9.1",
-    "kerameikos": "github:sebastian-software/kerameikos#55e507c0839a443980c014121156113a446783c7",
+    "kerameikos": "github:sebastian-software/kerameikos#eb0930927754961f51b0909c3bd277fcfea9c755",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -27,34 +27,16 @@ export const island = style({
   position: "fixed",
   zIndex: 100,
   insetInline: 0,
-  top: 0,
+  // An offset and not a padding: at the window's top edge lies the family's `HeaderVeil` alone.
+  top: gap,
   boxSizing: "border-box",
   width: `min(${vars.layout.page}, 100%)`,
   marginInline: "auto",
   paddingInline: vars.layout.edge,
-  paddingTop: gap,
   pointerEvents: "none",
-  // The page scrolls on through the gap above the paper. A blur across the window dissolves it
-  // there and lets go behind the paper, so no line of text shows up a second time over the header.
-  // It has no color of its own, because the ground beneath changes from band to band.
-  "::before": {
-    content: '""',
-    position: "absolute",
-    zIndex: -1,
-    top: 0,
-    left: "50%",
-    width: "100vw",
-    height: `calc(${gap} + ${bar})`,
-    transform: "translateX(-50%)",
-    backdropFilter: "blur(18px)",
-    maskImage: `linear-gradient(#000 ${gap}, transparent)`,
-  },
   "@media": {
     [media.wide]: { paddingInline: `calc(${vars.layout.inset} - 1.1rem)` },
     "(max-width: 22em)": { paddingInline: "0.5rem" },
-    "(prefers-reduced-transparency: reduce)": {
-      "::before": { background: "rgb(250, 246, 239)", backdropFilter: "none" },
-    },
   },
 });
 
@@ -122,14 +104,7 @@ globalStyle(`${island} ${header} > div`, {
 });
 globalStyle(`${island}[data-home]`, {
   vars: { [open]: "1" },
-  paddingTop: by(gap, "1rem"),
-});
-globalStyle(`${island}[data-home]::before`, {
-  height: `calc(${by(gap, "1rem")} + ${by(bar, boldBar)})`,
-  maskImage: `linear-gradient(#000 ${by(gap, "1rem")}, transparent)`,
-  "@media": {
-    [media.narrow]: { height: `calc(${by(gap, "1rem")} + ${by(bar, boldBarNarrow)})` },
-  },
+  top: by(gap, "1rem"),
 });
 globalStyle(`${island}[data-home] ${header} > div`, {
   height: by(bar, boldBar),
