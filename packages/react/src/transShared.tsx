@@ -176,10 +176,7 @@ function createResettableReactMessageRuntime(
       tag(name, children) {
         const component = currentComponents[name];
         if (component && isValidElement(component)) {
-          // Custom components can inspect their children, so they get every part.
-          const content =
-            typeof component.type === "string" ? joinNeighboringText(children) : children;
-          return [cloneElement(component, { key: nextKey++ }, ...content)];
+          return [cloneElement(component, { key: nextKey++ }, ...children)];
         }
         return children;
       },
@@ -196,8 +193,9 @@ function createResettableReactMessageRuntime(
 
 /**
  * React gives every string its own DOM text node and separates neighbors with
- * `<!-- -->` in server HTML. Text next to text becomes one string before React
- * renders it.
+ * `<!-- -->` in server HTML, so text next to text becomes one string. This only
+ * covers the message itself: elements get their children part by part, because a
+ * component can inspect them and React treats some, such as `<title>`, specially.
  */
 function joinNeighboringText(nodes: readonly ReactNode[]): ReactNode[] {
   const result: ReactNode[] = [];

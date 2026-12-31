@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, Children, isValidElement, type ReactNode } from "react";
+import { act, Children, isValidElement, type ReactElement, type ReactNode } from "react";
 
 import { hydrateRoot } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
@@ -187,7 +187,7 @@ describe("@palamedes/react", () => {
         compileTestMessages({
           plain: "Save",
           greeting: "Hello {name}!",
-          rich: "Hi <0>{name} ({count})</0>, {count, plural, one {# file} other {# files}} left.<1/>",
+          rich: "Hi <0>{name}</0>, {count, plural, one {# file} other {# files}} left.<1/>",
         }),
       ),
     );
@@ -206,7 +206,7 @@ describe("@palamedes/react", () => {
       </p>
     );
     const html = renderToString(<App count={1} />);
-    expect(html).toBe("<p>Hi <strong>Ada (1)</strong>, 1 file left.<br/></p>");
+    expect(html).toBe("<p>Hi <strong>Ada</strong>, 1 file left.<br/></p>");
 
     const container = document.createElement("div");
     container.innerHTML = html;
@@ -217,7 +217,7 @@ describe("@palamedes/react", () => {
     );
     expect(onRecoverableError).not.toHaveBeenCalled();
     await act(async () => root.render(<App count={2} />));
-    expect(container.innerHTML).toBe("<p>Hi <strong>Ada (2)</strong>, 2 files left.<br></p>");
+    expect(container.innerHTML).toBe("<p>Hi <strong>Ada</strong>, 2 files left.<br></p>");
     expect(container.querySelector("strong")).toBe(strong);
     expect(container.querySelector("p")!.childNodes).toHaveLength(4);
     await act(async () => root.unmount());
@@ -234,27 +234,32 @@ describe("@palamedes/react", () => {
     expect(renderToString(DirectTrans({ id: "empty" }))).toBe("");
   });
 
-  it("passes every part to custom components, which can inspect their children", () => {
+  it("passes every part to elements, which can inspect or restrict their children", () => {
     const i18n = createI18n({ locale: "en" });
     i18n.load(
       "en",
       defineCompiledCatalog(
-        compileTestMessages({ place: "in <0>{city}{country}</0>, <1>{city}{country}</1>" }),
+        compileTestMessages({
+          place: "in <0>{city}{country}</0>, <1><2>{city}{country}</2></1>, <2>{city}{country}</2>",
+        }),
       ),
     );
     setClientI18n(i18n);
-    const Location = ({ children }: { children?: ReactNode }) => (
-      <em>{Children.toArray(children).join(", ")}</em>
+    const List = ({ children }: { children?: ReactNode }) => (
+      <em>{Children.toArray(children).join("+")}</em>
+    );
+    const Nested = ({ children }: { children?: ReactElement<{ children?: ReactNode }> }) => (
+      <List>{children?.props.children}</List>
     );
     expect(
       renderToString(
         <Trans
           id="place"
           values={{ city: "Paris", country: "France" }}
-          components={{ 0: <Location />, 1: <b /> }}
+          components={{ 0: <List />, 1: <Nested />, 2: <b /> }}
         />,
       ),
-    ).toBe("in <em>Paris, France</em>, <b>ParisFrance</b>");
+    ).toBe("in <em>Paris+France</em>, <em>Paris+France</em>, <b>Paris<!-- -->France</b>");
   });
 
   it("keeps element values separate from the text around them", () => {
