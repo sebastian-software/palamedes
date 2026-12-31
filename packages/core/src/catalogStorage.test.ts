@@ -95,6 +95,16 @@ describe.each([
     expect(i18n._("shared")).toBe("en 19");
   });
 
+  it("does not remember lookups by mutable non-string IDs from untyped callers", () => {
+    const i18n = create({ locale: "en" });
+    i18n.load("en", defineCompiledCatalog({ x: "X", y: "Y" }));
+    i18n.load("en", defineCompiledCatalog({ z: "Z" }));
+    const id = ["x"];
+    expect(i18n._(id as unknown as string)).toBe("X");
+    id[0] = "y";
+    expect(i18n._(id as unknown as string)).toBe("Y");
+  });
+
   it("does not enumerate catalog entries again for warmed loads", () => {
     const catalog = defineCompiledCatalog({ greeting: "Hello" });
     const ownKeys = vi.spyOn(Object, "keys");

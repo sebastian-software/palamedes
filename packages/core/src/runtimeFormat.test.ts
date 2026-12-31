@@ -120,6 +120,47 @@ describe("formatter reuse", () => {
     }
   });
 
+  it("reports invalid styles, values, and locales in that order", () => {
+    const format = (value: unknown, style: string, locale: string) => () =>
+      formatMessageArgument("number", value, style, locale);
+    expect(format(null, "nonsense", "en_US")).toThrow(/Unsupported compiled number style/u);
+    expect(format(null, "percent", "en_US")).toThrow(/finite numeric value/u);
+    expect(format(1, "percent", "en_US")).toThrow(/locale/iu);
+  });
+
+  it("passes unusual time zones to Intl unchanged", () => {
+    for (const timeZone of ["", "UTC|invalid", "|UTC"]) {
+      expect(() => formatMessageArgument("date", 0, "short", "en", timeZone)).toThrow(RangeError);
+    }
+  });
+
+  it("formats a repeated small integer once", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(Intl.NumberFormat.prototype, "format")!;
+    let reads = 0;
+    Object.defineProperty(Intl.NumberFormat.prototype, "format", {
+      ...descriptor,
+      get() {
+        reads += 1;
+        return descriptor.get!.call(this);
+      },
+    });
+    const readsFor = (value: number) => {
+      reads = 0;
+      for (let index = 0; index < 5; index += 1) {
+        formatMessageArgument("number", value, undefined, "sv");
+        replacePoundPlaceholders("#", value, "sv");
+      }
+      return reads;
+    };
+    try {
+      expect(readsFor(999)).toBe(1);
+      expect(readsFor(1000)).toBe(10);
+      expect(readsFor(-0)).toBe(10);
+    } finally {
+      Object.defineProperty(Intl.NumberFormat.prototype, "format", descriptor);
+    }
+  });
+
   it("asks Intl once for a repeated small count", () => {
     const select = vi.spyOn(Intl.PluralRules.prototype, "select");
     try {

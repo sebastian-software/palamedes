@@ -36,12 +36,13 @@ const samples = Object.fromEntries(variants.map(([name]) => [name, []]));
 const browser = await chromium.launch();
 try {
   for (let run = 0; run < runs; run += 1) {
-    // Rotate the first variant and reverse alternate rounds to spread ordering effects.
+    // Rotate the first variant and reverse every other full rotation to spread
+    // ordering effects. Reversing every other round would undo the rotation of two.
     const order = [
       ...variants.slice(run % variants.length),
       ...variants.slice(0, run % variants.length),
     ];
-    if (run % 2) order.reverse();
+    if (Math.floor(run / variants.length) % 2) order.reverse();
     for (const [name, directory] of order) {
       const context = await browser.newContext();
       try {

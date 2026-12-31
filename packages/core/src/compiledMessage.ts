@@ -273,7 +273,8 @@ function getBranch(
   return Object.hasOwn(branches, key) ? branches[key] : undefined;
 }
 
-// Generated branches are module constants, so each plural is inspected once.
+// Generated branches are module constants that never change after creation, so
+// each plural is inspected once.
 // Most have no `=N` branch and never need that key built for a lookup.
 const exactBranchFlags = new WeakMap<CompiledMessageBranches, boolean>();
 

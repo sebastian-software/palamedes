@@ -32,10 +32,10 @@ const getStyledNumberFormatter = /* @__PURE__ */ createLocaleFormatterCache(
 );
 const getStyledDateTimeFormatter = /* @__PURE__ */ createLocaleFormatterCache(
   (locale: string | undefined, key: string) => {
-    const [format, style, timeZone] = key.split("|");
+    const [format, style, ...timeZone] = key.split("|");
     return new Intl.DateTimeFormat(locale, {
       [format === "date" ? "dateStyle" : "timeStyle"]: style || undefined,
-      timeZone: timeZone || undefined,
+      timeZone: timeZone.length > 0 ? timeZone.join("|") : undefined,
     });
   },
   FORMATTER_CACHE_LIMIT,
@@ -87,15 +87,21 @@ export function formatMessageArgument(
 ): string {
   if (format === "number") {
     if (style === undefined) return formatNumberValue(value, undefined, locale);
-    return getStyledNumberFormatter(locale, style).format(requireNumberValue(value));
+    const numericValue = normalizeFormattedNumberValue(value);
+    // Report an unsupported style first, then the value, and only then the locale.
+    if (numericValue === undefined) {
+      return formatNumberValue(value, parseNumberFormatOptions(style), locale);
+    }
+    return getStyledNumberFormatter(locale, style).format(numericValue);
   }
 
   const normalizedStyle = normalizeDateTimeStyle(style, format) ?? "";
   const dateValue = requireDateValue(value);
-  const resolvedTimeZone = isDateOnlyIsoString(value) ? "UTC" : (timeZone ?? "");
+  const resolvedTimeZone = isDateOnlyIsoString(value) ? "UTC" : timeZone;
+  const key = `${format}|${normalizedStyle}`;
   return getStyledDateTimeFormatter(
     locale,
-    `${format}|${normalizedStyle}|${resolvedTimeZone}`,
+    resolvedTimeZone === undefined ? key : `${key}|${resolvedTimeZone}`,
   ).format(dateValue);
 }
 

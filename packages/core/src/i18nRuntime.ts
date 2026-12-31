@@ -77,7 +77,8 @@ export class MissingCompiledMessageError extends Error {
 }
 
 // Servers create one instance per request, usually with one of a few zones, and
-// the Intl check costs far more than the rest of the instance.
+// the Intl check costs far more than the rest of the instance. Each loaded copy
+// of this module keeps its own set.
 const TIME_ZONE_CACHE_LIMIT = 64;
 const validatedTimeZones = new Set<string>();
 
@@ -99,12 +100,15 @@ export function createI18nRuntime(options: CreateI18nOptions = {}): PalamedesI18
       const message = layers[0]?.[id];
       if (message !== undefined) return message;
     } else if (layers) {
-      const resolved = resolvedMessages.get(id);
+      // Untyped callers can pass other values. Objects as keys would pile up and
+      // go stale when they change, so only strings are remembered.
+      const remember = typeof id === "string";
+      const resolved = remember ? resolvedMessages.get(id) : undefined;
       if (resolved !== undefined) return resolved;
       for (let index = layers.length - 1; index >= 0; index -= 1) {
         const message = layers[index]?.[id];
         if (message !== undefined) {
-          resolvedMessages.set(id, message);
+          if (remember) resolvedMessages.set(id, message);
           return message;
         }
       }

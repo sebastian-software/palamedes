@@ -14,18 +14,18 @@
     "baseline": {
       "loadMs": 0,
       "retainedBytes": 4676,
-      "constantMs": 9.900000035762787,
-      "interpolationMs": 53,
-      "pluralMs": 247.5,
-      "mixedNumberMs": 240.89999997615814
+      "constantMs": 9.699999988079071,
+      "interpolationMs": 49.299999952316284,
+      "pluralMs": 219,
+      "mixedNumberMs": 235.69999998807907
     },
     "current": {
       "loadMs": 0.09999996423721313,
       "retainedBytes": 4692,
-      "constantMs": 7.200000047683716,
-      "interpolationMs": 34.19999998807907,
-      "pluralMs": 69.20000004768372,
-      "mixedNumberMs": 97.80000001192093
+      "constantMs": 7,
+      "interpolationMs": 32,
+      "pluralMs": 67.80000001192093,
+      "mixedNumberMs": 97
     }
   },
   "samples": {
@@ -34,19 +34,99 @@
         "loadMs": 0,
         "retainedBytes": 4676,
         "constant": {
-          "ms": 11.5,
+          "ms": 9.800000011920929,
           "checksum": 3488400
         },
         "interpolation": {
-          "ms": 53.40000003576279,
+          "ms": 49.299999952316284,
           "checksum": 6789300
         },
         "plural": {
-          "ms": 223.10000002384186,
+          "ms": 213.89999997615814,
           "checksum": 3489300
         },
         "mixedNumber": {
-          "ms": 240.79999995231628,
+          "ms": 233.80000001192093,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0,
+        "retainedBytes": 4676,
+        "constant": {
+          "ms": 9.399999976158142,
+          "checksum": 3488400
+        },
+        "interpolation": {
+          "ms": 48.30000001192093,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 208,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 238.39999997615814,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0.09999996423721313,
+        "retainedBytes": 4676,
+        "constant": {
+          "ms": 9.699999988079071,
+          "checksum": 3488400
+        },
+        "interpolation": {
+          "ms": 50.39999997615814,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 221.0999999642372,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 235.89999997615814,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0.09999996423721313,
+        "retainedBytes": 4676,
+        "constant": {
+          "ms": 9.399999976158142,
+          "checksum": 3488400
+        },
+        "interpolation": {
+          "ms": 47.5,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 212.10000002384186,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 229,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0,
+        "retainedBytes": 4676,
+        "constant": {
+          "ms": 9.400000035762787,
+          "checksum": 3488400
+        },
+        "interpolation": {
+          "ms": 47.19999998807907,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 219,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 231.10000002384186,
           "checksum": 2200000
         }
       },
@@ -54,79 +134,19 @@
         "loadMs": 0.10000002384185791,
         "retainedBytes": 4676,
         "constant": {
-          "ms": 9.900000035762787,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 48.39999997615814,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 218.5999999642372,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 243.39999997615814,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0,
-        "retainedBytes": 4676,
-        "constant": {
-          "ms": 9.699999988079071,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 52.299999952316284,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 217.60000002384186,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 241.39999997615814,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0,
-        "retainedBytes": 4676,
-        "constant": {
-          "ms": 10.100000023841858,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 52.19999998807907,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 248.19999998807907,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 241,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0.19999998807907104,
-        "retainedBytes": 4676,
-        "constant": {
           "ms": 9.600000023841858,
           "checksum": 3488400
         },
         "interpolation": {
-          "ms": 59,
+          "ms": 50.59999996423721,
           "checksum": 6789300
         },
         "plural": {
-          "ms": 249,
+          "ms": 235.10000002384186,
           "checksum": 3489300
         },
         "mixedNumber": {
-          "ms": 240.89999997615814,
+          "ms": 236.5999999642372,
           "checksum": 2200000
         }
       },
@@ -138,15 +158,15 @@
           "checksum": 3488400
         },
         "interpolation": {
-          "ms": 58.89999997615814,
+          "ms": 51,
           "checksum": 6789300
         },
         "plural": {
-          "ms": 247.5,
+          "ms": 255.39999997615814,
           "checksum": 3489300
         },
         "mixedNumber": {
-          "ms": 239.4000000357628,
+          "ms": 235.69999998807907,
           "checksum": 2200000
         }
       },
@@ -154,19 +174,19 @@
         "loadMs": 0.09999996423721313,
         "retainedBytes": 4676,
         "constant": {
-          "ms": 9.800000011920929,
+          "ms": 9.699999988079071,
           "checksum": 3488400
         },
         "interpolation": {
-          "ms": 54.89999997615814,
+          "ms": 50.80000001192093,
           "checksum": 6789300
         },
         "plural": {
-          "ms": 257.7000000476837,
+          "ms": 228,
           "checksum": 3489300
         },
         "mixedNumber": {
-          "ms": 241.19999998807907,
+          "ms": 239.79999995231628,
           "checksum": 2200000
         }
       },
@@ -174,113 +194,113 @@
         "loadMs": 0,
         "retainedBytes": 4676,
         "constant": {
-          "ms": 10.099999964237213,
+          "ms": 9.800000011920929,
           "checksum": 3488400
         },
         "interpolation": {
-          "ms": 53,
+          "ms": 48.5,
           "checksum": 6789300
         },
         "plural": {
-          "ms": 271.0999999642372,
+          "ms": 211.89999997615814,
           "checksum": 3489300
         },
         "mixedNumber": {
-          "ms": 240.80000001192093,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0.10000002384185791,
-        "retainedBytes": 4676,
-        "constant": {
-          "ms": 10.599999964237213,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 50.19999998807907,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 211.30000001192093,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 234.5999999642372,
+          "ms": 235.60000002384186,
           "checksum": 2200000
         }
       }
     ],
     "current": [
       {
-        "loadMs": 0.10000002384185791,
-        "retainedBytes": 4692,
-        "constant": {
-          "ms": 7.399999976158142,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 33.90000003576279,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 74.59999996423721,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 99.69999998807907,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0,
-        "retainedBytes": 4692,
-        "constant": {
-          "ms": 7.399999976158142,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 32.90000003576279,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 68.40000003576279,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 96,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0,
-        "retainedBytes": 4692,
-        "constant": {
-          "ms": 7.200000047683716,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 34.30000001192093,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 67.5,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 97.80000001192093,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0,
+        "loadMs": 0.09999996423721313,
         "retainedBytes": 4692,
         "constant": {
           "ms": 7.100000023841858,
           "checksum": 3488400
         },
         "interpolation": {
+          "ms": 32,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 67.90000003576279,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 97.79999995231628,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0,
+        "retainedBytes": 4692,
+        "constant": {
+          "ms": 7,
+          "checksum": 3488400
+        },
+        "interpolation": {
           "ms": 32.30000001192093,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 66.79999995231628,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 96.60000002384186,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0.10000002384185791,
+        "retainedBytes": 4692,
+        "constant": {
+          "ms": 7,
+          "checksum": 3488400
+        },
+        "interpolation": {
+          "ms": 32.30000001192093,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 69,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 98,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0.10000002384185791,
+        "retainedBytes": 4692,
+        "constant": {
+          "ms": 7.199999988079071,
+          "checksum": 3488400
+        },
+        "interpolation": {
+          "ms": 31.19999998807907,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 67.80000001192093,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 96.19999998807907,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0,
+        "retainedBytes": 4692,
+        "constant": {
+          "ms": 6.699999988079071,
+          "checksum": 3488400
+        },
+        "interpolation": {
+          "ms": 31.600000023841858,
           "checksum": 6789300
         },
         "plural": {
@@ -296,59 +316,19 @@
         "loadMs": 0.09999996423721313,
         "retainedBytes": 4692,
         "constant": {
-          "ms": 7.300000011920929,
+          "ms": 6.900000035762787,
           "checksum": 3488400
         },
         "interpolation": {
-          "ms": 36.40000003576279,
+          "ms": 31.5,
           "checksum": 6789300
         },
         "plural": {
-          "ms": 74.80000001192093,
+          "ms": 67.19999998807907,
           "checksum": 3489300
         },
         "mixedNumber": {
-          "ms": 98.79999995231628,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0.10000002384185791,
-        "retainedBytes": 4692,
-        "constant": {
-          "ms": 7.300000011920929,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 34.39999997615814,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 69.20000004768372,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 99.59999996423721,
-          "checksum": 2200000
-        }
-      },
-      {
-        "loadMs": 0.10000002384185791,
-        "retainedBytes": 4692,
-        "constant": {
-          "ms": 7.199999988079071,
-          "checksum": 3488400
-        },
-        "interpolation": {
-          "ms": 35.09999996423721,
-          "checksum": 6789300
-        },
-        "plural": {
-          "ms": 76.90000003576279,
-          "checksum": 3489300
-        },
-        "mixedNumber": {
-          "ms": 98,
+          "ms": 97,
           "checksum": 2200000
         }
       },
@@ -360,15 +340,35 @@
           "checksum": 3488400
         },
         "interpolation": {
-          "ms": 34.19999998807907,
+          "ms": 32.80000001192093,
           "checksum": 6789300
         },
         "plural": {
-          "ms": 70.5,
+          "ms": 69,
           "checksum": 3489300
         },
         "mixedNumber": {
-          "ms": 96.5,
+          "ms": 97,
+          "checksum": 2200000
+        }
+      },
+      {
+        "loadMs": 0.10000002384185791,
+        "retainedBytes": 4692,
+        "constant": {
+          "ms": 7.199999988079071,
+          "checksum": 3488400
+        },
+        "interpolation": {
+          "ms": 32.90000003576279,
+          "checksum": 6789300
+        },
+        "plural": {
+          "ms": 70.39999997615814,
+          "checksum": 3489300
+        },
+        "mixedNumber": {
+          "ms": 98.90000003576279,
           "checksum": 2200000
         }
       },
@@ -376,19 +376,19 @@
         "loadMs": 0.09999996423721313,
         "retainedBytes": 4692,
         "constant": {
-          "ms": 7.199999988079071,
+          "ms": 6.900000035762787,
           "checksum": 3488400
         },
         "interpolation": {
-          "ms": 34,
+          "ms": 31.69999998807907,
           "checksum": 6789300
         },
         "plural": {
-          "ms": 66.90000003576279,
+          "ms": 66.60000002384186,
           "checksum": 3489300
         },
         "mixedNumber": {
-          "ms": 96.80000001192093,
+          "ms": 96,
           "checksum": 2200000
         }
       }
