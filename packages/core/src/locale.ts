@@ -110,6 +110,10 @@ const HTTP_PROTOCOL_PATTERN = /^https?:?$/i;
 const DNS_LABEL_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
 const MAX_ACCEPT_LANGUAGE_LENGTH = 2048;
 const MAX_ACCEPT_LANGUAGE_ENTRIES = 32;
+// Browsers send few distinct, short headers. Both bounds keep unusual or hostile
+// ones from retaining memory in a long-running server.
+const NEGOTIATION_CACHE_LIMIT = 256;
+const MAX_CACHED_ACCEPT_LANGUAGE_LENGTH = 256;
 // ICU rejects any bare or transformed language ID beyond ~208 chars, so a fixed
 // 256-char Intl.Locale boundary preserves exact host canonicalization for every
 // valid base/transformed tag while bounding per-tag parser work.
@@ -939,7 +943,7 @@ export function defineLocaleControls<TLocale extends string>(
     languageLocales.map((entry) => entry.locale.toLowerCase()),
   );
 
-  const preferredLocale = (header: string | null | undefined): TLocale => {
+  const negotiateLocale = (header: string): TLocale => {
     const preferences = languagePreferences(header, customLocaleIds, configuredExactLocaleIds);
     const exclusions = preferences
       .filter(({ quality }) => quality === 0)
@@ -1006,6 +1010,23 @@ export function defineLocaleControls<TLocale extends string>(
     }
 
     return config.defaultLocale;
+  };
+
+  const negotiatedLocales = new Map<string, TLocale>();
+
+  const preferredLocale = (header: string | null | undefined): TLocale => {
+    if (!header) return config.defaultLocale;
+    const known = negotiatedLocales.get(header);
+    if (known !== undefined) return known;
+    const locale = negotiateLocale(header);
+    if (header.length <= MAX_CACHED_ACCEPT_LANGUAGE_LENGTH) {
+      if (negotiatedLocales.size >= NEGOTIATION_CACHE_LIMIT) {
+        const oldest = negotiatedLocales.keys().next().value;
+        if (oldest !== undefined) negotiatedLocales.delete(oldest);
+      }
+      negotiatedLocales.set(header, locale);
+    }
+    return locale;
   };
 
   const readChoice = (cookieHeader: string | null | undefined): TLocale | null => {
