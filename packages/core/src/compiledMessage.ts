@@ -218,7 +218,7 @@ export function createCompiledMessageRuntime<TResult>(
     plural(values, name, offset, kind, branches) {
       const numericValue = requireChoiceNumericValue(name, kind, requireValue(values, name));
       const operand = numericValue - offset;
-      const exact = getBranch(branches, `=${numericValue}`);
+      const exact = hasExactBranch(branches) ? getBranch(branches, `=${numericValue}`) : undefined;
       if (exact !== undefined) {
         return runBranch(exact, values, runtime, operand);
       }
@@ -240,7 +240,9 @@ export function createStringMessageRuntime(
 ): CompiledMessageRuntime<string> {
   return createCompiledMessageRuntime(locale, {
     join(...parts) {
-      return parts.join("");
+      let result = "";
+      for (const part of parts) result += part;
+      return result;
     },
     value: stringifyValue,
     number(value, style) {
@@ -269,6 +271,19 @@ function getBranch(
   key: string,
 ): CompiledMessageBranch | undefined {
   return Object.hasOwn(branches, key) ? branches[key] : undefined;
+}
+
+// Generated branches are module constants, so each plural is inspected once.
+// Most have no `=N` branch and never need that key built for a lookup.
+const exactBranchFlags = new WeakMap<CompiledMessageBranches, boolean>();
+
+function hasExactBranch(branches: CompiledMessageBranches): boolean {
+  let hasExact = exactBranchFlags.get(branches);
+  if (hasExact === undefined) {
+    hasExact = Object.keys(branches).some((key) => key.startsWith("="));
+    exactBranchFlags.set(branches, hasExact);
+  }
+  return hasExact;
 }
 
 function runBranch<TResult>(

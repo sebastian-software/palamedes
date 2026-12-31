@@ -96,6 +96,9 @@ are the evidence for changing the production cache.
 
 ## Memory and complexity
 
+> Superseded in part: since [December](2026-12-31-runtime-lookups.md#memory),
+> entries for default numbers and plurals keep results for small integers.
+
 The new helper shares one eviction policy between number and plural caches, with
 independent instances for each. Each cache still retains at most **64 formatters
 in total across all locales**, not 64 per locale. FIFO bookkeeping runs only on

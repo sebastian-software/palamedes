@@ -22,6 +22,9 @@ const patterns = Object.fromEntries(
 );
 patterns.row = row;
 patterns.plural = "{count, plural, one {# item} other {# items}}";
+patterns.date = "{when, date, short}";
+patterns.time = "{when, time, short}";
+patterns.greeting = "Hello {name}, welcome back";
 const catalog = renderCatalogModule(patterns).replaceAll(
   '"@palamedes/core/compiled"',
   '"/runtime/compiled.mjs"',
@@ -62,7 +65,7 @@ try {
         await page.goto("http://palamedes-benchmark.test/");
         const result = await page.evaluate(
           async ({ iterations, warmup }) => {
-            const { createI18n } = await import("/runtime/compiled.mjs");
+            const { createI18n, defineCompiledCatalog } = await import("/runtime/compiled.mjs");
             const { messages } = await import("/catalog.mjs");
             const locales = ["en-US", "de-DE", "fr-FR"];
             const instances = locales.map((locale) => {
@@ -70,6 +73,22 @@ try {
               i18n.load(locale, messages);
               return i18n;
             });
+            // One catalog object per layer, as separately loaded client modules produce.
+            const layered = createI18n({ locale: "en-US" });
+            const layerCount = 50;
+            const messageIds = Object.keys(messages);
+            for (let layer = 0; layer < layerCount; layer += 1) {
+              layered.load(
+                "en-US",
+                defineCompiledCatalog(
+                  Object.fromEntries(messageIds.map((id) => [`${layer}.${id}`, messages[id]])),
+                ),
+              );
+            }
+            const layeredIds = Array.from(
+              { length: layerCount },
+              (_, layer) => `${layer}.greeting`,
+            );
             const options = [
               { style: "currency", currency: "EUR" },
               { maximumFractionDigits: 0 },
@@ -83,6 +102,8 @@ try {
               return {
                 amount,
                 count: index % 7,
+                name: "Ada",
+                when: new Date(Date.UTC(2026, 0, 1 + index, index % 24, index % 60)),
                 v0: amount,
                 v1: amount,
                 v2: amount / 100,
@@ -90,6 +111,8 @@ try {
                 v4: amount * 1.1,
               };
             });
+            // Counts above the small-integer memo, so every call reaches Intl.
+            const largeCounts = rows.map((_row, index) => ({ count: 1000 + index * 13 }));
             const cells = rows.map((values) =>
               ids.map((_id, column) => ({ amount: values[`v${column}`] })),
             );
@@ -114,6 +137,20 @@ try {
                     expectedFormatters[column].format(cells[index][column].amount),
                   ]);
                 }
+                probes.push(
+                  [
+                    instances[localeIndex]._("date", values),
+                    new Intl.DateTimeFormat(locales[localeIndex], { dateStyle: "short" }).format(
+                      values.when,
+                    ),
+                  ],
+                  [
+                    instances[localeIndex]._("time", values),
+                    new Intl.DateTimeFormat(locales[localeIndex], { timeStyle: "short" }).format(
+                      values.when,
+                    ),
+                  ],
+                );
                 probes.push([
                   instances[localeIndex]._("row", values),
                   expectedFormatters
@@ -150,11 +187,30 @@ try {
               plural(index) {
                 return instances[0]._("plural", rows[index % rows.length]);
               },
+              pluralLargeCounts(index) {
+                return instances[0]._("plural", largeCounts[index % largeCounts.length]);
+              },
+              dateShort(index) {
+                return instances[0]._("date", rows[index % rows.length]);
+              },
+              timeShort(index) {
+                return instances[0]._("time", rows[index % rows.length]);
+              },
+              interpolation(index) {
+                return instances[0]._("greeting", rows[index % rows.length]);
+              },
+              fiftyLayers(index) {
+                return layered._(layeredIds[index % layerCount], rows[index % rows.length]);
+              },
+              createWithTimeZone() {
+                return createI18n({ locale: "en-US", timeZone: "Europe/Berlin" }).locale;
+              },
             };
+            const callCounts = { tableRows: iterations / 5, createWithTimeZone: 3000 };
             const measurements = {};
             for (const [workload, render] of Object.entries(workloads)) {
-              const calls = workload === "tableRows" ? iterations / 5 : iterations;
-              for (let index = 0; index < warmup; index += 1) render(index);
+              const calls = callCounts[workload] ?? iterations;
+              for (let index = 0; index < Math.min(warmup, calls); index += 1) render(index);
               let checksum = 0;
               const start = performance.now();
               for (let index = 0; index < calls; index += 1) checksum += render(index).length;
