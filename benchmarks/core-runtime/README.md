@@ -1,6 +1,9 @@
 # Compiled Core browser benchmark
 
-For the current formatter-cache comparison, including five alternating table
+For the latest comparison, covering formatter, plural, catalog-layer, and
+time-zone lookups, see [Runtime lookups](2026-12-31-runtime-lookups.md).
+
+For the earlier formatter-cache comparison, including five alternating table
 formats and controls that isolate the formatter changes, see
 [Locale-bucket experiments](2026-09-10-locale-buckets.md). Earlier runtime
 experiments remain documented separately below and in
