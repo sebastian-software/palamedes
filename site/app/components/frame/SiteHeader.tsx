@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "ardo/react";
 import { ArdoHeaderSearch, ArdoMobileNavigation } from "ardo/ui";
 import { useArdoPath } from "ardo/runtime";
-import { Header, Lockup, type HeaderLanguage } from "kerameikos/ui";
+import { Header, HeaderVeil, Lockup, type HeaderLanguage } from "kerameikos/ui";
 import emblem from "kerameikos/marks/palamedes/mark-on-dark.svg";
 import compactEmblem from "kerameikos/marks/palamedes/mark-small-on-dark.svg";
 
@@ -84,6 +84,7 @@ export function SiteHeader({ sidebar }: SiteHeaderProps) {
 
   return (
     <>
+      <HeaderVeil />
       <div ref={island} className={css.island} data-home={home ? "" : undefined}>
         <div className={css.sheet}>
           <Header

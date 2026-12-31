@@ -2177,8 +2177,8 @@ importers:
         specifier: 6.9.1
         version: 6.9.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(oxc-parser@0.156.0)(terser@5.51.4)(tsx@4.21.0)(typescript@6.0.3)
       kerameikos:
-        specifier: github:sebastian-software/kerameikos#55e507c0839a443980c014121156113a446783c7
-        version: https://codeload.github.com/sebastian-software/kerameikos/tar.gz/55e507c0839a443980c014121156113a446783c7(ardo@6.9.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(oxc-parser@0.156.0)(terser@5.51.4)(tsx@4.21.0)(typescript@6.0.3))(react@19.3.1)
+        specifier: github:sebastian-software/kerameikos#eb0930927754961f51b0909c3bd277fcfea9c755
+        version: https://codeload.github.com/sebastian-software/kerameikos/tar.gz/eb0930927754961f51b0909c3bd277fcfea9c755(ardo@6.9.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(oxc-parser@0.156.0)(terser@5.51.4)(tsx@4.21.0)(typescript@6.0.3))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -8972,8 +8972,8 @@ packages:
     resolution: {integrity: sha512-p/nXbhSEcu3pZRdkW1OfJhpsVtW1gd4Wa1fnQc9YLiTfAjn0312eMKimbdIQzuZl9aa9xUGaRlP9T/CJE/ditQ==}
     engines: {node: '>=0.10.0'}
 
-  kerameikos@https://codeload.github.com/sebastian-software/kerameikos/tar.gz/55e507c0839a443980c014121156113a446783c7:
-    resolution: {gitHosted: true, integrity: sha512-EJEDLz7RynQIB2oXsZ5zzK4lJIIcZQDpCSgIUvjzjUUEaUauaZnV4W8WmOXkEh6dZ7vfWgKpNERsKajyk5dXNg==, tarball: https://codeload.github.com/sebastian-software/kerameikos/tar.gz/55e507c0839a443980c014121156113a446783c7}
+  kerameikos@https://codeload.github.com/sebastian-software/kerameikos/tar.gz/eb0930927754961f51b0909c3bd277fcfea9c755:
+    resolution: {gitHosted: true, integrity: sha512-Ppr1Flhze+AoBdLCkadQgyh/UXmu9we/cDpXLV2ow4otkVPhEwNej6Rhpr5G+VwUkuYpTX9WhJSaTYtBzSzLFw==, tarball: https://codeload.github.com/sebastian-software/kerameikos/tar.gz/eb0930927754961f51b0909c3bd277fcfea9c755}
     version: 0.3.0
     peerDependencies:
       ardo: '>=6.6.0'
@@ -18534,7 +18534,7 @@ snapshots:
 
   jsonpointer@5.0.1: {}
 
-  kerameikos@https://codeload.github.com/sebastian-software/kerameikos/tar.gz/55e507c0839a443980c014121156113a446783c7(ardo@6.9.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(oxc-parser@0.156.0)(terser@5.51.4)(tsx@4.21.0)(typescript@6.0.3))(react@19.3.1):
+  kerameikos@https://codeload.github.com/sebastian-software/kerameikos/tar.gz/eb0930927754961f51b0909c3bd277fcfea9c755(ardo@6.9.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(oxc-parser@0.156.0)(terser@5.51.4)(tsx@4.21.0)(typescript@6.0.3))(react@19.3.1):
     optionalDependencies:
       ardo: 6.9.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(oxc-parser@0.156.0)(terser@5.51.4)(tsx@4.21.0)(typescript@6.0.3)
       react: 19.3.1
