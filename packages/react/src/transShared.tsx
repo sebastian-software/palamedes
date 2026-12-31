@@ -63,7 +63,9 @@ export function createTrans(useI18n: () => RendererI18n) {
     };
     const lease = runtimeCache.acquire(i18n, components ?? EMPTY_COMPONENTS);
     try {
-      const nodes = renderI18nMessage(i18n, id, values ?? EMPTY_VALUES, lease.runtime, metadata);
+      const nodes = joinNeighboringText(
+        renderI18nMessage(i18n, id, values ?? EMPTY_VALUES, lease.runtime, metadata),
+      );
       // Plain text needs neither a fragment nor a child array to reconcile.
       const [text] = nodes;
       return nodes.length === 1 && typeof text === "string" ? text : <>{nodes}</>;
@@ -144,10 +146,10 @@ function createResettableReactMessageRuntime(
         const result: ReactNode[] = [];
         for (const part of parts) {
           if (typeof part === "string") {
-            appendNode(result, part);
+            result.push(part);
           } else {
             for (let index = 0; index < part.length; index += 1) {
-              if (index in part) appendNode(result, part[index]);
+              if (index in part) result.push(part[index]);
             }
           }
         }
@@ -174,7 +176,10 @@ function createResettableReactMessageRuntime(
       tag(name, children) {
         const component = currentComponents[name];
         if (component && isValidElement(component)) {
-          return [cloneElement(component, { key: nextKey++ }, ...children)];
+          // Custom components can inspect their children, so they get every part.
+          const content =
+            typeof component.type === "string" ? joinNeighboringText(children) : children;
+          return [cloneElement(component, { key: nextKey++ }, ...content)];
         }
         return children;
       },
@@ -191,16 +196,22 @@ function createResettableReactMessageRuntime(
 
 /**
  * React gives every string its own DOM text node and separates neighbors with
- * `<!-- -->` in server HTML, so text next to text becomes one string.
+ * `<!-- -->` in server HTML. Text next to text becomes one string before React
+ * renders it.
  */
-function appendNode(nodes: ReactNode[], node: ReactNode): void {
-  const last = nodes.length - 1;
-  const previous = last < 0 ? undefined : nodes[last];
-  if (typeof node === "string" && typeof previous === "string") {
-    nodes[last] = previous + node;
-  } else {
-    nodes.push(node);
+function joinNeighboringText(nodes: readonly ReactNode[]): ReactNode[] {
+  const result: ReactNode[] = [];
+  let previous: ReactNode;
+  for (const node of nodes) {
+    if (typeof node === "string" && typeof previous === "string") {
+      previous += node;
+      result[result.length - 1] = previous;
+    } else {
+      previous = node;
+      result.push(node);
+    }
   }
+  return result;
 }
 
 function renderVariable(value: unknown, key: number): ReactNode {

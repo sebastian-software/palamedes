@@ -3,8 +3,9 @@
 A message such as `Hello {name}, welcome` reached React as three separate
 strings. React keeps each string as its own text node, and the server separates
 them with `<!-- -->` so hydration can find them again. `Trans` now joins
-neighboring strings before React sees them. Elements and React nodes passed as
-values stay separate.
+neighboring strings before React renders them, at the top level and inside native
+elements. Elements passed as values stay separate, and custom components still
+receive every part, because they can inspect their children.
 
 - **Main:** `31f44fc7312fb908bd6ce9e62189f21574ed5149`.
 - **Current:** the same commit with only the React renderer changed.
@@ -18,16 +19,17 @@ alternating order; values are medians.
 | ----------------------------------- | ----------: | ----------: |
 | Server HTML                         |    37,382 B |    25,382 B |
 | Text and comment nodes in that HTML |       4,999 |       1,999 |
-| Hydration                           |      9.6 ms |      6.1 ms |
-| Mounted heap delta                  | 1,804,884 B | 1,463,432 B |
-| Mount                               |     16.9 ms |     15.0 ms |
-| 40 updates                          |     45.8 ms |     43.9 ms |
+| Hydration                           |      9.7 ms |      2.7 ms |
+| Mounted heap delta                  | 1,804,312 B | 1,467,444 B |
+| Mount                               |     15.0 ms |     14.6 ms |
+| 40 updates                          |     41.8 ms |     40.0 ms |
 
 [All samples](results/2026-12-31-react-text-nodes.json) are retained. HTML size,
-node count, and heap are the stable results. Hydration samples vary between 2.7
-and 6.4 ms with the change and between 5.2 and 17.3 ms without it. The Solid
-renderer is unchanged and serves as a control: its two builds differ by about 1%,
-so treat the update time as a small improvement.
+node count, and heap are the stable results. Hydration samples fall into a fast
+and a slow group in both variants: 2.5 to 6.7 ms with the change and 3.9 to
+13.8 ms without it. Read the medians as "clearly faster", not as an exact factor.
+The Solid renderer is unchanged and serves as a control: its two builds differ by
+less than 1%. Mount and update times improve only slightly.
 
 The tree-shaken React client profile grows from 4,603 to 4,662 bytes gzip.
 

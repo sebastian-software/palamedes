@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, isValidElement, type ReactNode } from "react";
+import { act, Children, isValidElement, type ReactNode } from "react";
 
 import { hydrateRoot } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
@@ -173,9 +173,7 @@ describe("@palamedes/react", () => {
     const sparse: string[] = [];
     sparse.length = 2;
     sparse[1] = "tail";
-    expect(lease.runtime.join("", parts, sparse)).toEqual(["text", nested, "tail"]);
-    expect(lease.runtime.join("", [""])).toEqual([""]);
-    expect(lease.runtime.join()).toEqual([]);
+    expect(lease.runtime.join("", parts, sparse)).toEqual(["", "text", nested, "tail"]);
     expect(parts).toEqual(["text", nested]);
     cache.release(lease);
   });
@@ -223,6 +221,40 @@ describe("@palamedes/react", () => {
     expect(container.querySelector("strong")).toBe(strong);
     expect(container.querySelector("p")!.childNodes).toHaveLength(4);
     await act(async () => root.unmount());
+  });
+
+  it("returns a text-only message as a bare string", () => {
+    const i18n = createI18n({ locale: "en" });
+    i18n.load(
+      "en",
+      defineCompiledCatalog(compileTestMessages({ greeting: "Hello {name}!", empty: "" })),
+    );
+    const DirectTrans = createTrans(() => i18n);
+    expect(DirectTrans({ id: "greeting", values: { name: "Ada" } })).toBe("Hello Ada!");
+    expect(renderToString(DirectTrans({ id: "empty" }))).toBe("");
+  });
+
+  it("passes every part to custom components, which can inspect their children", () => {
+    const i18n = createI18n({ locale: "en" });
+    i18n.load(
+      "en",
+      defineCompiledCatalog(
+        compileTestMessages({ place: "in <0>{city}{country}</0>, <1>{city}{country}</1>" }),
+      ),
+    );
+    setClientI18n(i18n);
+    const Location = ({ children }: { children?: ReactNode }) => (
+      <em>{Children.toArray(children).join(", ")}</em>
+    );
+    expect(
+      renderToString(
+        <Trans
+          id="place"
+          values={{ city: "Paris", country: "France" }}
+          components={{ 0: <Location />, 1: <b /> }}
+        />,
+      ),
+    ).toBe("in <em>Paris, France</em>, <b>ParisFrance</b>");
   });
 
   it("keeps element values separate from the text around them", () => {
