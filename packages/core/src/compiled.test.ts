@@ -120,6 +120,25 @@ describe("parser-free compiled runtime", () => {
     expect(i18n._("inbox", { count: 2 })).toBe("2 Nachrichten");
   });
 
+  it("prefers exact plural branches over categories and renders the offset operand", () => {
+    const none: CompiledMessageBranch = (_values, runtime) => runtime.join("nobody");
+    const you: CompiledMessageBranch = (_values, runtime) => runtime.join("only you");
+    const one: CompiledMessageBranch = (_values, runtime, pluralValue) =>
+      runtime.join("you and ", runtime.pound(pluralValue!), " guest");
+    const other: CompiledMessageBranch = (_values, runtime, pluralValue) =>
+      runtime.join("you and ", runtime.pound(pluralValue!), " guests");
+    const branches = { "=0": none, "=1": you, one, other };
+    const guests: CompiledMessage = (values, runtime) =>
+      runtime.plural(values, "count", 1, "plural", branches);
+    const i18n = createI18n({ locale: "en" });
+    i18n.load("en", defineCompiledCatalog({ guests }));
+
+    for (const count of [0, "0"]) expect(i18n._("guests", { count })).toBe("nobody");
+    for (const count of [1, "1"]) expect(i18n._("guests", { count })).toBe("only you");
+    expect(i18n._("guests", { count: 2 })).toBe("you and 1 guest");
+    expect(i18n._("guests", { count: 1501 })).toBe("you and 1,500 guests");
+  });
+
   it("preserves date-only ISO strings as civil dates in compiled messages", () => {
     const due: CompiledMessage = (values, runtime) =>
       runtime.join("Due ", runtime.date(values, "when", "medium"));

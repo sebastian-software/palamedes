@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "measuredAt": "2026-12-31T18:51:25.214Z",
-  "sourceCommit": "0240eb2aa4c6e2ebe11530f1b2c07b55b13fcdea",
+  "measuredAt": "2026-12-31T19:41:34.387Z",
+  "sourceCommit": "bab6d4c44ed14e84e03595651bd6e4e0b87e4da7",
   "worktreeDirty": false,
-  "sourceSha256": "b85127841945dc6971d9a51cdbd7f23021787f644a1a756c2a410d670cdeaeac",
+  "sourceSha256": "7e89bbf2755c51c8c873b13bff95ec70787fd754a58002339b61e7e5a3a6b0c2",
   "environment": {
     "node": "v24.24.0",
     "vite": "8.2.6",
@@ -25,11 +25,11 @@
     {
       "id": "core",
       "bytes": {
-        "raw": 14978,
-        "gzip": 5049,
-        "brotli": 4462
+        "raw": 16484,
+        "gzip": 5481,
+        "brotli": 4860
       },
-      "sha256": "6d4709c6b2c29ae066b45917e9ab3c817986a5f0fc26ff20c03ca6989d499887",
+      "sha256": "f71816d3b826e4bf2e8579658e69452113e779ac81130869abf0183fbd773e0c",
       "exports": [
         "DEFAULT_LOCALE",
         "MissingCompiledMessageError",
@@ -62,11 +62,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "bfdde9e3520702295c3c9bb87511478193dbd155d1828cb484bc43c7f11d60f5"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -85,11 +85,11 @@
     {
       "id": "react",
       "bytes": {
-        "raw": 17206,
-        "gzip": 5818,
-        "brotli": 5158
+        "raw": 18947,
+        "gzip": 6296,
+        "brotli": 5585
       },
-      "sha256": "d96238d7a64c8c14077bb594e61b06c6997da5f0ce4919a7f801a64e74f0f1b3",
+      "sha256": "caf8a37e7c595653d85b5e7effce5806fec9f0fd5b477b96941788398ea45727",
       "exports": [
         "DEFAULT_LOCALE",
         "Fragment",
@@ -125,23 +125,23 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "bfdde9e3520702295c3c9bb87511478193dbd155d1828cb484bc43c7f11d60f5"
         },
         {
           "path": "packages/core/dist/locale.mjs",
-          "sha256": "bdd16963db1cedd196a699255973fbf6232b01e902e2caf223c362fa5e45ba14"
+          "sha256": "f09b9f21f46533e03711e62ff9b5942d6e80d0aa3bd777df7e024b4b7bbba922"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         },
         {
           "path": "packages/react/dist/compiled.mjs",
-          "sha256": "f35de695eab0957b70b9d9013ec634c908e45c87b072bcc321416ca83d460b11"
+          "sha256": "46ad72d2f9f75d4fdd539158d5a43d635944cf5e39ea52b3176f75c29fcd9ffe"
         },
         {
-          "path": "packages/react/dist/shared/react.DJ5zhTD4.mjs",
-          "sha256": "9acab32f911fe63a3fe7f7f61fd2f25ac2852db7a3da6f74b9c250edb0e52f0c"
+          "path": "packages/react/dist/shared/react.COvxXjt1.mjs",
+          "sha256": "efde52490a4dcc1899e67ebe11f2b8d462f92c824aeabd1a724bf4b01a7fee37"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -160,11 +160,11 @@
     {
       "id": "solid",
       "bytes": {
-        "raw": 16618,
-        "gzip": 5557,
-        "brotli": 4922
+        "raw": 18124,
+        "gzip": 5976,
+        "brotli": 5294
       },
-      "sha256": "93ed5f198f042f655b388e8146fecbe33feb2d7947030998098fe644498568bf",
+      "sha256": "439fa72c3734a61094db478eec261332c8af3a8200f657c8937102be3931ffad",
       "exports": [
         "DEFAULT_LOCALE",
         "MissingCompiledMessageError",
@@ -199,15 +199,15 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "bfdde9e3520702295c3c9bb87511478193dbd155d1828cb484bc43c7f11d60f5"
         },
         {
           "path": "packages/core/dist/locale.mjs",
-          "sha256": "bdd16963db1cedd196a699255973fbf6232b01e902e2caf223c362fa5e45ba14"
+          "sha256": "f09b9f21f46533e03711e62ff9b5942d6e80d0aa3bd777df7e024b4b7bbba922"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -234,11 +234,11 @@
     {
       "id": "remix",
       "bytes": {
-        "raw": 16983,
-        "gzip": 5666,
-        "brotli": 5035
+        "raw": 18489,
+        "gzip": 6090,
+        "brotli": 5418
       },
-      "sha256": "2a330b9acb670dbc5b993acd17fe2823f18c9989311f683e48fea89023719626",
+      "sha256": "243b7944c7268e48a21db21183f147e9fea7fb2f194f5fd497cee5583e840c56",
       "exports": [
         "DEFAULT_LOCALE",
         "Fragment",
@@ -273,11 +273,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "bfdde9e3520702295c3c9bb87511478193dbd155d1828cb484bc43c7f11d60f5"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         },
         {
           "path": "packages/remix/dist/compiled.mjs",
@@ -302,11 +302,11 @@
     {
       "id": "core",
       "bytes": {
-        "raw": 11232,
-        "gzip": 3953,
-        "brotli": 3507
+        "raw": 12738,
+        "gzip": 4395,
+        "brotli": 3897
       },
-      "sha256": "b193091a5128a5e1648e19030213c4fe03bc700c6a0e97a43eb50723bb99b096",
+      "sha256": "ae52de720f532d222761ce9b54179557112864e7bd930100525aef1cb3d6f6eb",
       "exports": ["createI18n", "defineCompiledCatalog", "getI18n", "initializeClientI18n"],
       "imports": [],
       "retainedIntl": ["NumberFormat", "DateTimeFormat", "PluralRules"],
@@ -317,11 +317,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "bfdde9e3520702295c3c9bb87511478193dbd155d1828cb484bc43c7f11d60f5"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -340,11 +340,11 @@
     {
       "id": "react",
       "bytes": {
-        "raw": 13163,
-        "gzip": 4603,
-        "brotli": 4083
+        "raw": 14904,
+        "gzip": 5100,
+        "brotli": 4519
       },
-      "sha256": "2bd77ac40717a5387739b88e4f14a9eedee9b21f1ae61ab6faf4923a537d2e93",
+      "sha256": "eb3036d51149ed0f90d41e509b6ee1b9378312bfb2fe1d28d0f8e06306032160",
       "exports": [
         "Trans",
         "createI18n",
@@ -361,19 +361,19 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "bfdde9e3520702295c3c9bb87511478193dbd155d1828cb484bc43c7f11d60f5"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         },
         {
           "path": "packages/react/dist/compiled.mjs",
-          "sha256": "f35de695eab0957b70b9d9013ec634c908e45c87b072bcc321416ca83d460b11"
+          "sha256": "46ad72d2f9f75d4fdd539158d5a43d635944cf5e39ea52b3176f75c29fcd9ffe"
         },
         {
-          "path": "packages/react/dist/shared/react.DJ5zhTD4.mjs",
-          "sha256": "9acab32f911fe63a3fe7f7f61fd2f25ac2852db7a3da6f74b9c250edb0e52f0c"
+          "path": "packages/react/dist/shared/react.COvxXjt1.mjs",
+          "sha256": "efde52490a4dcc1899e67ebe11f2b8d462f92c824aeabd1a724bf4b01a7fee37"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -392,11 +392,11 @@
     {
       "id": "solid",
       "bytes": {
-        "raw": 12607,
-        "gzip": 4353,
-        "brotli": 3854
+        "raw": 14113,
+        "gzip": 4784,
+        "brotli": 4227
       },
-      "sha256": "862b82de7b0cb6170961c48ce087217685d9bb83c2f09438348cba03bf72286c",
+      "sha256": "fe264c7548fc027716155ab006a61bbf3011a4726bef0d03a0f08612267e7281",
       "exports": [
         "Trans",
         "createI18n",
@@ -413,11 +413,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "bfdde9e3520702295c3c9bb87511478193dbd155d1828cb484bc43c7f11d60f5"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -444,11 +444,11 @@
     {
       "id": "remix",
       "bytes": {
-        "raw": 13205,
-        "gzip": 4580,
-        "brotli": 4057
+        "raw": 14711,
+        "gzip": 5010,
+        "brotli": 4446
       },
-      "sha256": "247b4b0ade91afedd5ce2e79d5c1a30cc87a10b1b001ce4211d5e361069c2ac4",
+      "sha256": "601647acee9ceb4e6babddda1c07ab3d2a72dde20cb142d6ded0b9897b33a3bd",
       "exports": [
         "Trans",
         "createI18n",
@@ -465,11 +465,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "bfdde9e3520702295c3c9bb87511478193dbd155d1828cb484bc43c7f11d60f5"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         },
         {
           "path": "packages/remix/dist/compiled.mjs",
@@ -494,11 +494,11 @@
     "catalogOnly": {
       "id": "catalog-only",
       "bytes": {
-        "raw": 790,
-        "gzip": 452,
-        "brotli": 396
+        "raw": 837,
+        "gzip": 482,
+        "brotli": 422
       },
-      "sha256": "7db032ad86bf7a3f5da4e83b7786ab60b1fb853062b5f3d7540eaa02526ce930",
+      "sha256": "15ef2611dcda9b366d183fc10a02c7101e56d0a6965a737a43f7fb3754e90a67",
       "exports": ["defineCompiledCatalog"],
       "imports": [],
       "retainedIntl": [],
@@ -508,8 +508,8 @@
           "sha256": "f223935884db73454d3bec0a52f0d4843f04b4d987fe65cd4ea29e8dd82d0e5c"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.5Fw5ISpS.mjs",
+          "sha256": "948ed1c3e313edf177b3be87c3516c4df792327848ddf4d7cecaf1131d76ed6d"
         }
       ]
     }

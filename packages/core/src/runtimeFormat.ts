@@ -11,6 +11,8 @@ const DATE_ONLY_ISO_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 // Bound retained Intl objects across all locales and effective options.
 const FORMATTER_CACHE_LIMIT = 64;
+// Counts below this bound keep their formatted text and plural category.
+const SMALL_INTEGER_LIMIT = 1000;
 const getNumberFormatter = /* @__PURE__ */ createIntlFormatterCache(
   (locale: string | undefined, options: Intl.NumberFormatOptions) =>
     new Intl.NumberFormat(locale, options),
@@ -21,11 +23,60 @@ const getDateTimeFormatter = /* @__PURE__ */ createIntlFormatterCache(
     new Intl.DateTimeFormat(locale, options),
   DATE_TIME_FORMAT_KEYS,
 );
-const getCachedPluralRules = createLocaleFormatterCache(
-  (locale: string | undefined, type: "cardinal" | "ordinal") =>
-    new Intl.PluralRules(locale, { type }),
+// Compiled messages name one of a few static styles, so the style itself is the
+// key. Snapshotting Intl options as above costs more than formatting a number.
+const getStyledNumberFormatter = /* @__PURE__ */ createLocaleFormatterCache(
+  (locale: string | undefined, style: string) =>
+    new Intl.NumberFormat(locale, parseNumberFormatOptions(style)),
   FORMATTER_CACHE_LIMIT,
 );
+const getStyledDateTimeFormatter = /* @__PURE__ */ createLocaleFormatterCache(
+  (locale: string | undefined, key: string) => {
+    const [format, style, ...timeZone] = key.split("|");
+    return new Intl.DateTimeFormat(locale, {
+      [format === "date" ? "dateStyle" : "timeStyle"]: style || undefined,
+      timeZone: timeZone.length > 0 ? timeZone.join("|") : undefined,
+    });
+  },
+  FORMATTER_CACHE_LIMIT,
+);
+const getDefaultNumberFormat = /* @__PURE__ */ createLocaleFormatterCache(
+  (locale: string | undefined, _key: undefined) => {
+    const formatter = new Intl.NumberFormat(locale);
+    return memoizeSmallIntegers((value) => formatter.format(value));
+  },
+  FORMATTER_CACHE_LIMIT,
+);
+const getPluralCategorySelector = /* @__PURE__ */ createLocaleFormatterCache(
+  (locale: string | undefined, type: "cardinal" | "ordinal") => {
+    const rules = new Intl.PluralRules(locale, { type });
+    return memoizeSmallIntegers((value) => rules.select(value));
+  },
+  FORMATTER_CACHE_LIMIT,
+);
+
+/**
+ * Most counts and quantities in an interface are small integers. Remembering
+ * their results skips Intl for them and stays bounded: at most
+ * SMALL_INTEGER_LIMIT entries, released together with the owning cache entry.
+ */
+function memoizeSmallIntegers<TResult>(
+  compute: (value: number) => TResult,
+): (value: number) => TResult {
+  const results: TResult[] = [];
+  return (value) => {
+    // Intl formats negative zero as "-0", but both zeros would share one index.
+    const remembered =
+      Number.isInteger(value) && value >= 0 && value < SMALL_INTEGER_LIMIT && !Object.is(value, -0);
+    if (!remembered) return compute(value);
+    let result = results[value];
+    if (result === undefined) {
+      result = compute(value);
+      results[value] = result;
+    }
+    return result;
+  };
+}
 
 export function formatMessageArgument(
   format: MessageFormat,
@@ -35,16 +86,23 @@ export function formatMessageArgument(
   timeZone?: string,
 ): string {
   if (format === "number") {
-    return formatNumberValue(value, parseNumberFormatOptions(style), locale);
+    if (style === undefined) return formatNumberValue(value, undefined, locale);
+    const numericValue = normalizeFormattedNumberValue(value);
+    // Report an unsupported style first, then the value, and only then the locale.
+    if (numericValue === undefined) {
+      return formatNumberValue(value, parseNumberFormatOptions(style), locale);
+    }
+    return getStyledNumberFormatter(locale, style).format(numericValue);
   }
 
-  const normalizedStyle = normalizeDateTimeStyle(style, format);
-  return formatDateValue(
-    value,
-    format === "date" ? { dateStyle: normalizedStyle } : { timeStyle: normalizedStyle },
+  const normalizedStyle = normalizeDateTimeStyle(style, format) ?? "";
+  const dateValue = requireDateValue(value);
+  const resolvedTimeZone = isDateOnlyIsoString(value) ? "UTC" : timeZone;
+  const key = `${format}|${normalizedStyle}`;
+  return getStyledDateTimeFormatter(
     locale,
-    timeZone,
-  );
+    resolvedTimeZone === undefined ? key : `${key}|${resolvedTimeZone}`,
+  ).format(dateValue);
 }
 
 export function formatNumberValue(
@@ -52,11 +110,10 @@ export function formatNumberValue(
   options?: Intl.NumberFormatOptions,
   locale?: string,
 ): string {
-  const numericValue = normalizeFormattedNumberValue(value);
-  if (numericValue === undefined) {
-    throw new TypeError("Expected a finite numeric value for a number formatter.");
-  }
-  return getNumberFormatter(locale, options).format(numericValue);
+  const numericValue = requireNumberValue(value);
+  return options === undefined
+    ? getDefaultNumberFormat(locale, undefined)(numericValue)
+    : getNumberFormatter(locale, options).format(numericValue);
 }
 
 export function formatDateValue(
@@ -65,17 +122,29 @@ export function formatDateValue(
   locale?: string,
   timeZone?: string,
 ): string {
-  const dateValue = normalizeDateValue(value);
-  if (!dateValue) {
-    throw new TypeError("Expected a valid date value for a date/time formatter.");
-  }
-
+  const dateValue = requireDateValue(value);
   const resolvedTimeZone = isDateOnlyIsoString(value) ? "UTC" : (options?.timeZone ?? timeZone);
   return getDateTimeFormatter(
     locale,
     options,
     resolvedTimeZone === undefined ? undefined : { timeZone: resolvedTimeZone },
   ).format(dateValue);
+}
+
+function requireNumberValue(value: unknown): number {
+  const numericValue = normalizeFormattedNumberValue(value);
+  if (numericValue === undefined) {
+    throw new TypeError("Expected a finite numeric value for a number formatter.");
+  }
+  return numericValue;
+}
+
+function requireDateValue(value: unknown): Date {
+  const dateValue = normalizeDateValue(value);
+  if (!dateValue) {
+    throw new TypeError("Expected a valid date value for a date/time formatter.");
+  }
+  return dateValue;
 }
 
 function isDateOnlyIsoString(value: unknown): value is string {
@@ -184,9 +253,10 @@ export function selectPluralCategory(
   locale: string | undefined,
   kind: "plural" | "selectordinal",
 ): Intl.LDMLPluralRule {
-  return getCachedPluralRules(locale, kind === "selectordinal" ? "ordinal" : "cardinal").select(
-    value,
-  );
+  return getPluralCategorySelector(
+    locale,
+    kind === "selectordinal" ? "ordinal" : "cardinal",
+  )(value);
 }
 
 export function replacePoundPlaceholders(
@@ -197,7 +267,7 @@ export function replacePoundPlaceholders(
   if (!value.includes("#")) {
     return value;
   }
-  return value.replaceAll("#", getNumberFormatter(locale, undefined).format(numericValue));
+  return value.replaceAll("#", getDefaultNumberFormat(locale, undefined)(numericValue));
 }
 
 export function stringifyValue(value: unknown): string {

@@ -76,20 +76,41 @@ export class MissingCompiledMessageError extends Error {
   }
 }
 
+// Servers create one instance per request, usually with one of a few zones, and
+// the Intl check costs far more than the rest of the instance. Each loaded copy
+// of this module keeps its own set.
+const TIME_ZONE_CACHE_LIMIT = 64;
+const validatedTimeZones = new Set<string>();
+
 /** The one public runtime used by package roots and compiled aliases. */
 export function createI18nRuntime(options: CreateI18nOptions = {}): PalamedesI18n {
   const catalogs = new Map<string, readonly CompiledCatalogMessages[]>();
+  // Hosts can load one catalog layer per module or chunk. Remember where an
+  // active-locale message was found instead of scanning the layers every time.
+  const resolvedMessages = new Map<string, CatalogMessage>();
   let stringRuntime: CompiledMessageRuntime<string> | undefined;
   let stringRuntimeLocale: string | undefined;
   let activeLocale = options.locale ?? DEFAULT_LOCALE;
   const timeZone = validateTimeZone(options.timeZone);
 
   function resolveMessage(id: string, metadata?: MessageMetadata): CatalogMessage {
+    // Compiled catalogs have no prototype, so an absent ID reads as undefined.
     const layers = catalogs.get(activeLocale);
-    if (layers) {
+    if (layers?.length === 1) {
+      const message = layers[0]?.[id];
+      if (message !== undefined) return message;
+    } else if (layers) {
+      // Untyped callers can pass other values. Objects as keys would pile up and
+      // go stale when they change, so only strings are remembered.
+      const remember = typeof id === "string";
+      const resolved = remember ? resolvedMessages.get(id) : undefined;
+      if (resolved !== undefined) return resolved;
       for (let index = layers.length - 1; index >= 0; index -= 1) {
-        const layer = layers[index];
-        if (layer && Object.hasOwn(layer, id)) return layer[id]!;
+        const message = layers[index]?.[id];
+        if (message !== undefined) {
+          if (remember) resolvedMessages.set(id, message);
+          return message;
+        }
       }
     }
     const info = { id, locale: activeLocale, metadata };
@@ -145,9 +166,11 @@ export function createI18nRuntime(options: CreateI18nOptions = {}): PalamedesI18
       // Modules that share a delivered catalog each load it; one layer is enough.
       if (current?.includes(messages)) return;
       catalogs.set(locale, current ? [...current, messages] : [messages]);
+      resolvedMessages.clear();
     },
     activate(locale) {
       activeLocale = locale;
+      resolvedMessages.clear();
     },
     renderMessage(id, values, runtime, metadata) {
       return renderResolvedMessage(resolveMessage(id, metadata), id, values, runtime, metadata);
@@ -173,11 +196,14 @@ function validateTimeZone(timeZone: string | undefined): string | undefined {
     throw new RangeError("timeZone must be a non-empty IANA time-zone identifier.");
   }
 
+  if (validatedTimeZones.has(timeZone)) return timeZone;
   try {
     Intl.DateTimeFormat("en", { timeZone }).resolvedOptions();
   } catch {
     throw new RangeError(`Invalid IANA time zone: ${JSON.stringify(timeZone)}.`);
   }
+  if (validatedTimeZones.size >= TIME_ZONE_CACHE_LIMIT) validatedTimeZones.clear();
+  validatedTimeZones.add(timeZone);
 
   return timeZone;
 }
