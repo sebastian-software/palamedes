@@ -31,7 +31,9 @@ and a slow group in both variants: 2.1 to 9.5 ms with the change and 3.3 to
 Solid renderer is unchanged and serves as a control: its two builds differ by
 less than 2%. Mount and update times improve only slightly.
 
-The tree-shaken React client profile grows from 4,603 to 4,662 bytes gzip.
+The tree-shaken React client profile grows by 65 bytes gzip, from 5,035 to 5,100
+after the [Core runtime changes](../core-runtime/2026-12-31-runtime-lookups.md)
+merged on the same day.
 
 HTML size is measured before compression, where the repeated comments shrink
 well. The saving over the network is smaller.
