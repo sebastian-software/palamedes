@@ -40,6 +40,42 @@ describe("@palamedes/solid client components", () => {
     dispose();
   });
 
+  it("keeps a message without tags in one text node and updates it in place", async () => {
+    const i18n = createI18n({ locale: "en" });
+    i18n.load(
+      "en",
+      defineCompiledCatalog(
+        compileTestMessages({
+          plain: "Hello {name}, {count, plural, one {# item} other {# items}}",
+          rich: "<0>Hi</0> {name}, {count, plural, one {# item} other {# items}}",
+        }),
+      ),
+    );
+    setClientI18n(i18n);
+    const host = document.createElement("div");
+    const [id, setId] = createSignal("plain");
+    const [count, setCount] = createSignal(1);
+    const components = { 0: (props: { children?: unknown }) => <b>{props.children as string}</b> };
+    const dispose = render(
+      () => <Trans id={id()} values={{ name: "Ada", count: count() }} components={components} />,
+      host,
+    );
+    const [text] = host.childNodes;
+    expect(host.childNodes).toHaveLength(1);
+    setCount(2);
+    await Promise.resolve();
+    expect([...host.childNodes]).toEqual([text]);
+    expect(host.innerHTML).toBe("Hello Ada, 2 items");
+    setId("rich");
+    await Promise.resolve();
+    expect(host.innerHTML).toBe("<b>Hi</b> Ada, 2 items");
+    expect(host.childNodes).toHaveLength(2);
+    setId("plain");
+    await Promise.resolve();
+    expect(host.innerHTML).toBe("Hello Ada, 2 items");
+    dispose();
+  });
+
   it("reacts to plural, select and ordinal values through compiled branches", async () => {
     const i18n = createI18n({ locale: "en" });
     i18n.load(

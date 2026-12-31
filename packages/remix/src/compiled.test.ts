@@ -63,6 +63,33 @@ describe("@palamedes/remix compiled rich-message runtime", () => {
     browser.cleanup();
   });
 
+  it("joins neighboring text in the message and passes tag children on in parts", () => {
+    const message: CompiledMessage = (values, runtime) =>
+      runtime.join(
+        "Hallo ",
+        runtime.value(values, "name"),
+        ", ",
+        runtime.tag("0", runtime.join(runtime.value(values, "name"), "!")),
+        " ",
+        runtime.value(values, "name"),
+      );
+    const i18n = createI18n({ locale: "de" });
+    i18n.load("de", defineCompiledCatalog({ greeting: message }));
+    setClientI18n(i18n);
+    const browser = render(
+      createElement(Trans, {
+        id: "greeting",
+        values: { name: "Ada" },
+        components: { 0: createElement("em", {}) },
+      }),
+    );
+    const texts = (node: Node) =>
+      [...node.childNodes].flatMap((child) => (child.nodeType === 3 ? [child.textContent] : []));
+    expect(texts(browser.container)).toEqual(["Hallo Ada, ", " Ada"]);
+    expect(texts(browser.container.querySelector("em")!)).toEqual(["Ada", "!"]);
+    browser.cleanup();
+  });
+
   it("keeps repeated tags ordered and renders nested choices", async () => {
     const female: CompiledMessageBranch = (_values, runtime, pluralValue) =>
       runtime.join("Sie hat ", runtime.pound(pluralValue!), " Nachrichten");

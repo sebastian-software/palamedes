@@ -1,6 +1,7 @@
 import {
   createCompiledMessageRuntime,
   formatMessageArgument,
+  joinNeighboringText,
   replacePoundPlaceholders,
   stringifyValue,
 } from "@palamedes/core/internal";
@@ -56,7 +57,9 @@ export function createTrans(useI18n: () => RendererI18n) {
       };
       const lease = runtimeCache.acquire(i18n, components ?? EMPTY_COMPONENTS);
       try {
-        return renderI18nMessage(i18n, id, values ?? EMPTY_VALUES, lease.runtime, metadata);
+        return joinNeighboringText(
+          renderI18nMessage(i18n, id, values ?? EMPTY_VALUES, lease.runtime, metadata),
+        );
       } finally {
         runtimeCache.release(lease);
       }
