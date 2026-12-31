@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "measuredAt": "2026-12-31T16:21:34.020Z",
-  "sourceCommit": "76144217e9efb99f3ccee399617e8f2cd2bdfb54",
+  "measuredAt": "2026-12-31T18:51:25.420Z",
+  "sourceCommit": "c85360db51a781dcf6846672c1d4463803f5c38f",
   "worktreeDirty": false,
-  "sourceSha256": "b6e456fd171393b75f2e900c934bba5b85ad5ac0698467b851262b9190a609e2",
+  "sourceSha256": "2ebfdb278a48c6412db091fa468f0b8dc91a5cb749174a6887d3d1a9c12380f9",
   "environment": {
     "node": "v24.24.0",
     "vite": "8.2.6",
@@ -25,11 +25,11 @@
     {
       "id": "core",
       "bytes": {
-        "raw": 14978,
-        "gzip": 5049,
-        "brotli": 4462
+        "raw": 16319,
+        "gzip": 5423,
+        "brotli": 4811
       },
-      "sha256": "6d4709c6b2c29ae066b45917e9ab3c817986a5f0fc26ff20c03ca6989d499887",
+      "sha256": "d68f8ed70846df55a0fc0681930afeee05ee7916e1d144374ace64d707f67a96",
       "exports": [
         "DEFAULT_LOCALE",
         "MissingCompiledMessageError",
@@ -62,11 +62,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "34a922be8f92de6b952fa53695c8e88e3ebf28bab038f0d23489bb6d621e4f83"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -85,11 +85,11 @@
     {
       "id": "react",
       "bytes": {
-        "raw": 17206,
-        "gzip": 5818,
-        "brotli": 5158
+        "raw": 18547,
+        "gzip": 6172,
+        "brotli": 5478
       },
-      "sha256": "d96238d7a64c8c14077bb594e61b06c6997da5f0ce4919a7f801a64e74f0f1b3",
+      "sha256": "eac5f0520a36a4c61e288c79c38c721c978b866d414a3d7d394197a912d654db",
       "exports": [
         "DEFAULT_LOCALE",
         "Fragment",
@@ -125,15 +125,15 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "34a922be8f92de6b952fa53695c8e88e3ebf28bab038f0d23489bb6d621e4f83"
         },
         {
           "path": "packages/core/dist/locale.mjs",
           "sha256": "f09b9f21f46533e03711e62ff9b5942d6e80d0aa3bd777df7e024b4b7bbba922"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         },
         {
           "path": "packages/react/dist/compiled.mjs",
@@ -160,11 +160,11 @@
     {
       "id": "solid",
       "bytes": {
-        "raw": 16618,
-        "gzip": 5557,
-        "brotli": 4922
+        "raw": 17959,
+        "gzip": 5914,
+        "brotli": 5252
       },
-      "sha256": "93ed5f198f042f655b388e8146fecbe33feb2d7947030998098fe644498568bf",
+      "sha256": "465e6d05fc9542aa8467ba93543279a34c84458f656b34edf8e062a14b818313",
       "exports": [
         "DEFAULT_LOCALE",
         "MissingCompiledMessageError",
@@ -199,15 +199,15 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "34a922be8f92de6b952fa53695c8e88e3ebf28bab038f0d23489bb6d621e4f83"
         },
         {
           "path": "packages/core/dist/locale.mjs",
           "sha256": "f09b9f21f46533e03711e62ff9b5942d6e80d0aa3bd777df7e024b4b7bbba922"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -234,11 +234,11 @@
     {
       "id": "remix",
       "bytes": {
-        "raw": 16983,
-        "gzip": 5666,
-        "brotli": 5035
+        "raw": 18324,
+        "gzip": 6036,
+        "brotli": 5367
       },
-      "sha256": "2a330b9acb670dbc5b993acd17fe2823f18c9989311f683e48fea89023719626",
+      "sha256": "70aaaebc3d60428c388e857a28535fc870c4ce466dcf4b49a2d5e1a017ddc3b8",
       "exports": [
         "DEFAULT_LOCALE",
         "Fragment",
@@ -273,11 +273,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "34a922be8f92de6b952fa53695c8e88e3ebf28bab038f0d23489bb6d621e4f83"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         },
         {
           "path": "packages/remix/dist/compiled.mjs",
@@ -302,11 +302,11 @@
     {
       "id": "core",
       "bytes": {
-        "raw": 11232,
-        "gzip": 3953,
-        "brotli": 3507
+        "raw": 12573,
+        "gzip": 4341,
+        "brotli": 3849
       },
-      "sha256": "b193091a5128a5e1648e19030213c4fe03bc700c6a0e97a43eb50723bb99b096",
+      "sha256": "a37bc255bda4dde1982af0c8ad8fc8d5ed901cca6a635dca4d2ba6e4af34a0a6",
       "exports": ["createI18n", "defineCompiledCatalog", "getI18n", "initializeClientI18n"],
       "imports": [],
       "retainedIntl": ["NumberFormat", "DateTimeFormat", "PluralRules"],
@@ -317,11 +317,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "34a922be8f92de6b952fa53695c8e88e3ebf28bab038f0d23489bb6d621e4f83"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -340,11 +340,11 @@
     {
       "id": "react",
       "bytes": {
-        "raw": 13163,
-        "gzip": 4603,
-        "brotli": 4083
+        "raw": 14504,
+        "gzip": 4982,
+        "brotli": 4416
       },
-      "sha256": "2bd77ac40717a5387739b88e4f14a9eedee9b21f1ae61ab6faf4923a537d2e93",
+      "sha256": "9f673187e382393b1ef1de362fe292e97e1a76493e0503d2c2587a4813f02698",
       "exports": [
         "Trans",
         "createI18n",
@@ -361,11 +361,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "34a922be8f92de6b952fa53695c8e88e3ebf28bab038f0d23489bb6d621e4f83"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         },
         {
           "path": "packages/react/dist/compiled.mjs",
@@ -392,11 +392,11 @@
     {
       "id": "solid",
       "bytes": {
-        "raw": 12607,
-        "gzip": 4353,
-        "brotli": 3854
+        "raw": 13948,
+        "gzip": 4730,
+        "brotli": 4182
       },
-      "sha256": "862b82de7b0cb6170961c48ce087217685d9bb83c2f09438348cba03bf72286c",
+      "sha256": "4fd6cfb3191005ac1b7aefef83951ecf8162f4f378220666961d98757a962195",
       "exports": [
         "Trans",
         "createI18n",
@@ -413,11 +413,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "34a922be8f92de6b952fa53695c8e88e3ebf28bab038f0d23489bb6d621e4f83"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -444,11 +444,11 @@
     {
       "id": "remix",
       "bytes": {
-        "raw": 13205,
-        "gzip": 4580,
-        "brotli": 4057
+        "raw": 14546,
+        "gzip": 4957,
+        "brotli": 4403
       },
-      "sha256": "247b4b0ade91afedd5ce2e79d5c1a30cc87a10b1b001ce4211d5e361069c2ac4",
+      "sha256": "cd2ab41e33469ac3cb0c55f45347bad59e83be0f95bc1311c55eddd7927372bd",
       "exports": [
         "Trans",
         "createI18n",
@@ -465,11 +465,11 @@
         },
         {
           "path": "packages/core/dist/compiled.mjs",
-          "sha256": "3151d4b9d7b40e3ed12e2200a123c99b283c4cffb92dcb00f8926680e40f048b"
+          "sha256": "34a922be8f92de6b952fa53695c8e88e3ebf28bab038f0d23489bb6d621e4f83"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         },
         {
           "path": "packages/remix/dist/compiled.mjs",
@@ -494,11 +494,11 @@
     "catalogOnly": {
       "id": "catalog-only",
       "bytes": {
-        "raw": 790,
-        "gzip": 452,
-        "brotli": 396
+        "raw": 837,
+        "gzip": 479,
+        "brotli": 420
       },
-      "sha256": "7db032ad86bf7a3f5da4e83b7786ab60b1fb853062b5f3d7540eaa02526ce930",
+      "sha256": "c75d2769f8bfc664d7d9635c476570feb6592cb2a17f637b81d4290e32071720",
       "exports": ["defineCompiledCatalog"],
       "imports": [],
       "retainedIntl": [],
@@ -508,8 +508,8 @@
           "sha256": "f223935884db73454d3bec0a52f0d4843f04b4d987fe65cd4ea29e8dd82d0e5c"
         },
         {
-          "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
-          "sha256": "dc7053aa90c5cc91863f4d7b72bada0bac4b348aa83b003f404173dc0311f41a"
+          "path": "packages/core/dist/shared/core.enpvoksC.mjs",
+          "sha256": "b09b2da6867d36072283d15d5e6393664c52bb3a0844dc08e2949c227f1c1d39"
         }
       ]
     }

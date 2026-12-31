@@ -59,6 +59,11 @@ The strings are released with their cache entry, and the limit of 64 entries per
 cache across all locales is unchanged. Time zones are limited to 64 per process.
 The layer lookup holds at most one entry per message in the loaded catalogs.
 
+## Bundle size
+
+The tree-shaken Core client profile grows from 3,953 to 4,341 bytes gzip. That
+is the price of the additional caches, paid once per application.
+
 ## Limits
 
 These are synthetic Core workloads. They are not page-load, hydration, or
