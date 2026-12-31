@@ -241,6 +241,35 @@ describe("Vite catalog delivery", () => {
     }
   });
 
+  it.each([
+    ["a CDATA section", "<![CDATA[<style>x</style>"],
+    ["a processing instruction", "<?php <style>x</style>"],
+    ["a malformed end tag", "</ <style>x</style>"],
+    ["an attribute", "<x-y a=<style>x</style>"],
+  ])("follows the HTML parser when %s only looks like a style element", async (_name, markup) => {
+    // The parser sees plain text here, which ends the head before the preload.
+    const delivery = createViteCatalogDelivery({ clientDirectory: await createFixture() });
+    const rest =
+      '<link rel="modulepreload" href="/#pmds/route"><script type="module" src="/app/assets/route.js"></script>';
+    const source = `<html><head>${markup}${rest}</head><body></body></html>`;
+    for (const size of [source.length, 1]) {
+      const transform = delivery.createDocumentTransform(delivery.getLocaleBinding("de"));
+      const output: string[] = [];
+      transform.setEncoding("utf8").on("data", (chunk: string) => output.push(chunk));
+      const done = new Promise((resolve, reject) => {
+        transform.once("end", resolve).once("error", reject);
+      });
+      for (let index = 0; index < source.length; index += size) {
+        transform.write(source.slice(index, index + size));
+      }
+      transform.end();
+      await done;
+
+      expect(output.join("")).toContain(markup + rest);
+      expect(output.join("")).toContain("=Promise.all([].map(");
+    }
+  });
+
   it("observes catalog dependencies of a module entry without modulepreload hints", async () => {
     const clientDirectory = await createFixture();
     const delivery = createViteCatalogDelivery({ clientDirectory });

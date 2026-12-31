@@ -222,8 +222,7 @@ export function createViteCatalogDelivery(options: ViteCatalogDeliveryOptions): 
               const errorHtml =
                 transformOptions.errorHtml ??
                 '<main role="alert" data-palamedes-catalog-error><h1>This page is temporarily unavailable.</h1><p>Reload the page to try again.</p><a href="" target="_self">Reload page</a> <a href="/" target="_self">Go home</a></main>';
-              const markup = omitRanges(head, headScanner.plainTextRanges());
-              const document = parse(markup.text, { sourceCodeLocationInfo: true }) as StaticNode;
+              const { document, sourceOffset } = parseHead(head, headScanner.plainTextRanges());
               const htmlElement = document.childNodes?.find((node) => node.tagName === "html");
               const headElement = htmlElement?.childNodes?.find((node) => node.tagName === "head");
               const headChildren = headElement?.childNodes ?? [];
@@ -253,7 +252,7 @@ export function createViteCatalogDelivery(options: ViteCatalogDeliveryOptions): 
                 headElement,
                 htmlAttributes,
                 importMap,
-                markup.sourceOffset,
+                sourceOffset,
               );
               output = `${rewritten}${probe}${links}${tail}`;
               passthrough = true;
@@ -615,15 +614,22 @@ function createHeadCloseScanner(): {
 
 type TextRange = { readonly start: number; readonly end: number };
 
+type ParsedHead = {
+  document: StaticNode;
+  /** Maps a location in the parsed text to the original source. */
+  sourceOffset(offset: number): number;
+};
+
 /**
- * Leaves out inline style and script text before HTML parsing. Text without `<`
- * cannot change the parsed structure, but the tokenizer visits every character,
- * so inlined CSS would dominate the cost of a document.
+ * Leaves out inline style and script text before HTML parsing. The tokenizer
+ * visits every character, so inlined CSS would dominate the cost of a document.
+ *
+ * Inside a raw-text element, text without `<` cannot change the parsed structure.
+ * Elsewhere it can, and the scanner may take markup such as `<![CDATA[<style>`
+ * for an element. The shortcut therefore only counts when the parser opened a
+ * raw-text element exactly where each text was left out.
  */
-function omitRanges(
-  source: string,
-  ranges: readonly TextRange[],
-): { text: string; sourceOffset(offset: number): number } {
+function parseHead(source: string, ranges: readonly TextRange[]): ParsedHead {
   let text = "";
   let cursor = 0;
   const cuts: { offset: number; length: number }[] = [];
@@ -633,14 +639,24 @@ function omitRanges(
     cursor = end;
   }
   text += source.slice(cursor);
+  const document = parse(text, { sourceCodeLocationInfo: true }) as StaticNode;
+  const rawTextStarts = new Set<number>();
+  if (cuts.length > 0) collectRawTextStarts(document, rawTextStarts);
+  if (!cuts.every(({ offset }) => rawTextStarts.has(offset))) return parseHead(source, []);
   return {
-    text,
+    document,
     sourceOffset(offset) {
       let result = offset;
       for (const cut of cuts) if (cut.offset < offset) result += cut.length;
       return result;
     },
   };
+}
+
+function collectRawTextStarts(node: StaticNode, starts: Set<number>): void {
+  const start = node.sourceCodeLocation?.startTag?.endOffset;
+  if (start !== undefined && HEAD_RAW_TAGS.some((tag) => tag === node.tagName)) starts.add(start);
+  for (const child of node.childNodes ?? []) collectRawTextStarts(child, starts);
 }
 
 function isAsciiAlpha(code: number): boolean {

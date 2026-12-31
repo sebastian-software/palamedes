@@ -1016,16 +1016,17 @@ export function defineLocaleControls<TLocale extends string>(
 
   const preferredLocale = (header: string | null | undefined): TLocale => {
     if (!header) return config.defaultLocale;
+    if (header.length > MAX_CACHED_ACCEPT_LANGUAGE_LENGTH) return negotiateLocale(header);
     const known = negotiatedLocales.get(header);
     if (known !== undefined) return known;
     const locale = negotiateLocale(header);
-    if (header.length <= MAX_CACHED_ACCEPT_LANGUAGE_LENGTH) {
-      if (negotiatedLocales.size >= NEGOTIATION_CACHE_LIMIT) {
-        const oldest = negotiatedLocales.keys().next().value;
-        if (oldest !== undefined) negotiatedLocales.delete(oldest);
-      }
-      negotiatedLocales.set(header, locale);
+    if (negotiatedLocales.size >= NEGOTIATION_CACHE_LIMIT) {
+      const oldest = negotiatedLocales.keys().next().value;
+      if (oldest !== undefined) negotiatedLocales.delete(oldest);
     }
+    // Copy the key: a header sliced from a larger request text would otherwise
+    // keep that whole text alive.
+    negotiatedLocales.set([...header].join(""), locale);
     return locale;
   };
 

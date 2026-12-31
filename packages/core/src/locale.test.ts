@@ -96,6 +96,10 @@ describe("locale controls", () => {
     try {
       expect([parses("de-AT"), parses("de-AT")]).toEqual([true, false]);
       expect([parses(long), parses(long)]).toEqual([true, true]);
+      const lookup = vi.spyOn(Map.prototype, "get");
+      german.preferredLocale(long);
+      expect(lookup.mock.calls.filter(([key]) => key === long)).toHaveLength(0);
+      lookup.mockRestore();
       for (let index = 0; index < 255; index += 1) parses(`de-AT, en;q=0.${index + 100}`);
       expect(parses("de-AT")).toBe(false);
       parses("de-AT, en;q=0.99");
