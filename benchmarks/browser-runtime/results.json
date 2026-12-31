@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "measuredAt": "2026-12-31T16:21:34.020Z",
-  "sourceCommit": "76144217e9efb99f3ccee399617e8f2cd2bdfb54",
+  "measuredAt": "2026-12-31T18:51:25.214Z",
+  "sourceCommit": "0240eb2aa4c6e2ebe11530f1b2c07b55b13fcdea",
   "worktreeDirty": false,
-  "sourceSha256": "b6e456fd171393b75f2e900c934bba5b85ad5ac0698467b851262b9190a609e2",
+  "sourceSha256": "b85127841945dc6971d9a51cdbd7f23021787f644a1a756c2a410d670cdeaeac",
   "environment": {
     "node": "v24.24.0",
     "vite": "8.2.6",
@@ -129,7 +129,7 @@
         },
         {
           "path": "packages/core/dist/locale.mjs",
-          "sha256": "f09b9f21f46533e03711e62ff9b5942d6e80d0aa3bd777df7e024b4b7bbba922"
+          "sha256": "bdd16963db1cedd196a699255973fbf6232b01e902e2caf223c362fa5e45ba14"
         },
         {
           "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
@@ -203,7 +203,7 @@
         },
         {
           "path": "packages/core/dist/locale.mjs",
-          "sha256": "f09b9f21f46533e03711e62ff9b5942d6e80d0aa3bd777df7e024b4b7bbba922"
+          "sha256": "bdd16963db1cedd196a699255973fbf6232b01e902e2caf223c362fa5e45ba14"
         },
         {
           "path": "packages/core/dist/shared/core.GitPwE3k.mjs",
