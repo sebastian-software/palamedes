@@ -63,7 +63,10 @@ export function createTrans(useI18n: () => RendererI18n) {
     };
     const lease = runtimeCache.acquire(i18n, components ?? EMPTY_COMPONENTS);
     try {
-      return <>{renderI18nMessage(i18n, id, values ?? EMPTY_VALUES, lease.runtime, metadata)}</>;
+      const nodes = renderI18nMessage(i18n, id, values ?? EMPTY_VALUES, lease.runtime, metadata);
+      // Plain text needs neither a fragment nor a child array to reconcile.
+      const [text] = nodes;
+      return nodes.length === 1 && typeof text === "string" ? text : <>{nodes}</>;
     } finally {
       runtimeCache.release(lease);
     }
@@ -141,10 +144,10 @@ function createResettableReactMessageRuntime(
         const result: ReactNode[] = [];
         for (const part of parts) {
           if (typeof part === "string") {
-            result.push(part);
+            appendNode(result, part);
           } else {
             for (let index = 0; index < part.length; index += 1) {
-              if (index in part) result.push(part[index]);
+              if (index in part) appendNode(result, part[index]);
             }
           }
         }
@@ -184,6 +187,20 @@ function createResettableReactMessageRuntime(
     },
     runtime,
   };
+}
+
+/**
+ * React gives every string its own DOM text node and separates neighbors with
+ * `<!-- -->` in server HTML, so text next to text becomes one string.
+ */
+function appendNode(nodes: ReactNode[], node: ReactNode): void {
+  const last = nodes.length - 1;
+  const previous = last < 0 ? undefined : nodes[last];
+  if (typeof node === "string" && typeof previous === "string") {
+    nodes[last] = previous + node;
+  } else {
+    nodes.push(node);
+  }
 }
 
 function renderVariable(value: unknown, key: number): ReactNode {

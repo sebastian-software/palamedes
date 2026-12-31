@@ -1,9 +1,14 @@
-# Framework runtime experiments, 2026-09-10
+# Framework runtime benchmark
+
+- [Adjacent text in React `Trans`, 2026-12-31](2026-12-31-react-text-nodes.md)
+- The renderer experiments from 2026-09-10 are documented below.
+
+## Experiments, 2026-09-10
 
 Base: `f5112b8fcdda2a5f9d8cb6589d76f3b5756d5f1d` (main, after #1167).
 Environment: Chromium 151.0.7922.34, macOS arm64, Apple M1 Pro, Node 24.15.0.
 
-## Workload and limits
+### Workload and limits
 
 The harness builds minified production React and Solid applications with a
 native-generated catalog. Each renders 500 `Trans` rows containing interpolation,
@@ -28,7 +33,7 @@ probe also checks whether the last original component element is still reachable
 the i18n instance deliberately stays alive. This probe measures one retention
 path, not total heap savings. The Solid zero in this metric means no probe exists.
 
-## Final comparison with main
+### Final comparison with main
 
 | Metric                          |  React main | React current |  Solid main | Solid current |
 | ------------------------------- | ----------: | ------------: | ----------: | ------------: |
@@ -43,7 +48,7 @@ about 17% for React and 10% for Solid. Mount changes are small; total live heap
 does not improve. Removing temporary join arrays is an allocation argument from
 the code, not a measured byte-count reduction.
 
-## Decisions and ablations
+### Decisions and ablations
 
 1. **Keep direct join loops in both renderers.** The previous `flatMap` callback
    allocated a temporary singleton array for every string part. The loop appends
@@ -74,7 +79,7 @@ the code, not a measured byte-count reduction.
    is preserved for a production workload that justifies this tradeoff. It is
    excluded from the runtime and final measurements.
 
-## Reproduction
+### Reproduction
 
 Build main in a separate checkout, then copy its complete `packages/react/dist`
 and `packages/solid/dist` directories to `baseline/react` and `baseline/solid`.

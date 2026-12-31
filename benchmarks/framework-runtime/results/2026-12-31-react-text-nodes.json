@@ -1,0 +1,364 @@
+{
+  "environment": {
+    "browser": "151.0.7922.34",
+    "node": "v24.24.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M1 Ultra"
+  },
+  "runs": 9,
+  "updates": 40,
+  "rows": 500,
+  "summary": {
+    "react-baseline": {
+      "mountMs": 16.899999976158142,
+      "updatesMs": 45.80000001192093,
+      "mountedBytes": 1804884,
+      "afterUnmountBytes": 623560,
+      "retainedComponent": 0,
+      "hydrateMs": 9.599999964237213,
+      "htmlBytes": 37382,
+      "textAndCommentNodes": 4999
+    },
+    "react-current": {
+      "mountMs": 15,
+      "updatesMs": 43.89999997615814,
+      "mountedBytes": 1463432,
+      "afterUnmountBytes": 628956,
+      "retainedComponent": 0,
+      "hydrateMs": 6.100000023841858,
+      "htmlBytes": 25382,
+      "textAndCommentNodes": 1999
+    },
+    "solid-baseline": {
+      "mountMs": 14.600000023841858,
+      "updatesMs": 68.09999996423721,
+      "mountedBytes": 1287940,
+      "afterUnmountBytes": 465416,
+      "retainedComponent": 0
+    },
+    "solid-current": {
+      "mountMs": 14.399999976158142,
+      "updatesMs": 67.30000001192093,
+      "mountedBytes": 1287328,
+      "afterUnmountBytes": 465404,
+      "retainedComponent": 0
+    }
+  },
+  "samples": {
+    "react-baseline": [
+      {
+        "mountMs": 16.19999998807907,
+        "updatesMs": 44.30000001192093,
+        "mountedBytes": 1805048,
+        "afterUnmountBytes": 623560,
+        "retainedComponent": 0,
+        "hydrateMs": 9.099999964237213,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      },
+      {
+        "mountMs": 17,
+        "updatesMs": 45.5,
+        "mountedBytes": 1805068,
+        "afterUnmountBytes": 623560,
+        "retainedComponent": 0,
+        "hydrateMs": 16.69999998807907,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      },
+      {
+        "mountMs": 16.899999976158142,
+        "updatesMs": 45.80000001192093,
+        "mountedBytes": 1804480,
+        "afterUnmountBytes": 623728,
+        "retainedComponent": 0,
+        "hydrateMs": 9.5,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      },
+      {
+        "mountMs": 16,
+        "updatesMs": 45.90000003576279,
+        "mountedBytes": 1804312,
+        "afterUnmountBytes": 623560,
+        "retainedComponent": 0,
+        "hydrateMs": 9.599999964237213,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      },
+      {
+        "mountMs": 17.100000023841858,
+        "updatesMs": 47.59999996423721,
+        "mountedBytes": 1804884,
+        "afterUnmountBytes": 623500,
+        "retainedComponent": 0,
+        "hydrateMs": 15.300000011920929,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      },
+      {
+        "mountMs": 16.19999998807907,
+        "updatesMs": 46.299999952316284,
+        "mountedBytes": 1804312,
+        "afterUnmountBytes": 623560,
+        "retainedComponent": 0,
+        "hydrateMs": 9.199999988079071,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      },
+      {
+        "mountMs": 17.100000023841858,
+        "updatesMs": 45.59999996423721,
+        "mountedBytes": 1804932,
+        "afterUnmountBytes": 623408,
+        "retainedComponent": 0,
+        "hydrateMs": 17.30000001192093,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      },
+      {
+        "mountMs": 17.19999998807907,
+        "updatesMs": 46.89999997615814,
+        "mountedBytes": 1804416,
+        "afterUnmountBytes": 623560,
+        "retainedComponent": 0,
+        "hydrateMs": 9.800000011920929,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      },
+      {
+        "mountMs": 16.799999952316284,
+        "updatesMs": 45.80000001192093,
+        "mountedBytes": 1804944,
+        "afterUnmountBytes": 623560,
+        "retainedComponent": 0,
+        "hydrateMs": 5.199999988079071,
+        "htmlBytes": 37382,
+        "textAndCommentNodes": 4999
+      }
+    ],
+    "react-current": [
+      {
+        "mountMs": 14.600000023841858,
+        "updatesMs": 43.69999998807907,
+        "mountedBytes": 1463936,
+        "afterUnmountBytes": 628944,
+        "retainedComponent": 0,
+        "hydrateMs": 6.400000035762787,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      },
+      {
+        "mountMs": 15.299999952316284,
+        "updatesMs": 43.89999997615814,
+        "mountedBytes": 1463304,
+        "afterUnmountBytes": 915476,
+        "retainedComponent": 0,
+        "hydrateMs": 5.5,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      },
+      {
+        "mountMs": 14.699999988079071,
+        "updatesMs": 43.19999998807907,
+        "mountedBytes": 1463544,
+        "afterUnmountBytes": 628956,
+        "retainedComponent": 0,
+        "hydrateMs": 6,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      },
+      {
+        "mountMs": 15,
+        "updatesMs": 44,
+        "mountedBytes": 1463188,
+        "afterUnmountBytes": 628956,
+        "retainedComponent": 0,
+        "hydrateMs": 6.100000023841858,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      },
+      {
+        "mountMs": 15.300000011920929,
+        "updatesMs": 43.60000002384186,
+        "mountedBytes": 1463472,
+        "afterUnmountBytes": 629124,
+        "retainedComponent": 0,
+        "hydrateMs": 6.199999988079071,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      },
+      {
+        "mountMs": 15.800000011920929,
+        "updatesMs": 44.10000002384186,
+        "mountedBytes": 1463304,
+        "afterUnmountBytes": 628956,
+        "retainedComponent": 0,
+        "hydrateMs": 2.900000035762787,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      },
+      {
+        "mountMs": 15.599999964237213,
+        "updatesMs": 44.60000002384186,
+        "mountedBytes": 1463432,
+        "afterUnmountBytes": 629836,
+        "retainedComponent": 0,
+        "hydrateMs": 6.399999976158142,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      },
+      {
+        "mountMs": 14.899999976158142,
+        "updatesMs": 43.80000001192093,
+        "mountedBytes": 1463220,
+        "afterUnmountBytes": 628956,
+        "retainedComponent": 0,
+        "hydrateMs": 2.699999988079071,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      },
+      {
+        "mountMs": 15,
+        "updatesMs": 44.299999952316284,
+        "mountedBytes": 1463472,
+        "afterUnmountBytes": 629124,
+        "retainedComponent": 0,
+        "hydrateMs": 6.300000011920929,
+        "htmlBytes": 25382,
+        "textAndCommentNodes": 1999
+      }
+    ],
+    "solid-baseline": [
+      {
+        "mountMs": 14.800000011920929,
+        "updatesMs": 69.10000002384186,
+        "mountedBytes": 1288004,
+        "afterUnmountBytes": 465500,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 15,
+        "updatesMs": 68.69999998807907,
+        "mountedBytes": 1287928,
+        "afterUnmountBytes": 465392,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.600000023841858,
+        "updatesMs": 68.09999996423721,
+        "mountedBytes": 1287940,
+        "afterUnmountBytes": 465404,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.699999988079071,
+        "updatesMs": 67.69999998807907,
+        "mountedBytes": 1288004,
+        "afterUnmountBytes": 521516,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.600000023841858,
+        "updatesMs": 68.39999997615814,
+        "mountedBytes": 1287908,
+        "afterUnmountBytes": 465404,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.100000023841858,
+        "updatesMs": 67.5,
+        "mountedBytes": 1287836,
+        "afterUnmountBytes": 465296,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.700000047683716,
+        "updatesMs": 69.09999996423721,
+        "mountedBytes": 1290524,
+        "afterUnmountBytes": 465448,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14,
+        "updatesMs": 67.10000002384186,
+        "mountedBytes": 1287920,
+        "afterUnmountBytes": 465416,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.400000035762787,
+        "updatesMs": 67.59999996423721,
+        "mountedBytes": 1288004,
+        "afterUnmountBytes": 465500,
+        "retainedComponent": 0
+      }
+    ],
+    "solid-current": [
+      {
+        "mountMs": 13.899999976158142,
+        "updatesMs": 66.59999996423721,
+        "mountedBytes": 1287908,
+        "afterUnmountBytes": 465404,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.399999976158142,
+        "updatesMs": 68.10000002384186,
+        "mountedBytes": 1287328,
+        "afterUnmountBytes": 465524,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14,
+        "updatesMs": 68.59999996423721,
+        "mountedBytes": 1286468,
+        "afterUnmountBytes": 465404,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.300000011920929,
+        "updatesMs": 66.90000003576279,
+        "mountedBytes": 1287940,
+        "afterUnmountBytes": 465404,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.699999988079071,
+        "updatesMs": 66.89999997615814,
+        "mountedBytes": 1287976,
+        "afterUnmountBytes": 465404,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.700000047683716,
+        "updatesMs": 67.5,
+        "mountedBytes": 1288124,
+        "afterUnmountBytes": 465596,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.600000023841858,
+        "updatesMs": 67.5,
+        "mountedBytes": 1285388,
+        "afterUnmountBytes": 464256,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.400000035762787,
+        "updatesMs": 66.90000003576279,
+        "mountedBytes": 1286448,
+        "afterUnmountBytes": 465416,
+        "retainedComponent": 0
+      },
+      {
+        "mountMs": 14.100000023841858,
+        "updatesMs": 67.30000001192093,
+        "mountedBytes": 1286468,
+        "afterUnmountBytes": 465404,
+        "retainedComponent": 0
+      }
+    ]
+  }
+}

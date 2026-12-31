@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { isValidElement, type ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { act, isValidElement, type ReactNode } from "react";
+
+import { hydrateRoot } from "react-dom/client";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -171,9 +173,65 @@ describe("@palamedes/react", () => {
     const sparse: string[] = [];
     sparse.length = 2;
     sparse[1] = "tail";
-    expect(lease.runtime.join("", parts, sparse)).toEqual(["", "text", nested, "tail"]);
+    expect(lease.runtime.join("", parts, sparse)).toEqual(["text", nested, "tail"]);
+    expect(lease.runtime.join("", [""])).toEqual([""]);
+    expect(lease.runtime.join()).toEqual([]);
     expect(parts).toEqual(["text", nested]);
     cache.release(lease);
+  });
+
+  it("renders neighboring text as one text node on the server and after hydration", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const i18n = createI18n({ locale: "en" });
+    i18n.load(
+      "en",
+      defineCompiledCatalog(
+        compileTestMessages({
+          plain: "Save",
+          greeting: "Hello {name}!",
+          rich: "Hi <0>{name} ({count})</0>, {count, plural, one {# file} other {# files}} left.<1/>",
+        }),
+      ),
+    );
+    setClientI18n(i18n);
+
+    expect(renderToString(<Trans id="plain" />)).toBe("Save");
+    expect(renderToString(<Trans id="greeting" values={{ name: "Ada" }} />)).toBe("Hello Ada!");
+
+    const App = ({ count }: { count: number }) => (
+      <p>
+        <Trans
+          id="rich"
+          values={{ name: "Ada", count }}
+          components={{ 0: <strong />, 1: <br /> }}
+        />
+      </p>
+    );
+    const html = renderToString(<App count={1} />);
+    expect(html).toBe("<p>Hi <strong>Ada (1)</strong>, 1 file left.<br/></p>");
+
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    const strong = container.querySelector("strong");
+    const onRecoverableError = vi.fn();
+    const root = await act(async () =>
+      hydrateRoot(container, <App count={1} />, { onRecoverableError }),
+    );
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    await act(async () => root.render(<App count={2} />));
+    expect(container.innerHTML).toBe("<p>Hi <strong>Ada (2)</strong>, 2 files left.<br></p>");
+    expect(container.querySelector("strong")).toBe(strong);
+    expect(container.querySelector("p")!.childNodes).toHaveLength(4);
+    await act(async () => root.unmount());
+  });
+
+  it("keeps element values separate from the text around them", () => {
+    const i18n = createI18n({ locale: "en" });
+    i18n.load("en", defineCompiledCatalog(compileTestMessages({ by: "by {author}, {role}" })));
+    setClientI18n(i18n);
+    expect(renderToString(<Trans id="by" values={{ author: <em>Ada</em>, role: null }} />)).toBe(
+      "by <em>Ada</em>, ",
+    );
   });
 
   it("executes generated message functions directly through the React renderer", () => {
