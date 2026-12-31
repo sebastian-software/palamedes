@@ -223,8 +223,8 @@ export function createViteCatalogDelivery(options: ViteCatalogDeliveryOptions): 
                 transformOptions.errorHtml ??
                 '<main role="alert" data-palamedes-catalog-error><h1>This page is temporarily unavailable.</h1><p>Reload the page to try again.</p><a href="" target="_self">Reload page</a> <a href="/" target="_self">Go home</a></main>';
               const { document, sourceOffset } = parseHead(head, headScanner.plainTextRanges());
-              const htmlElement = document.childNodes?.find((node) => node.tagName === "html");
-              const headElement = htmlElement?.childNodes?.find((node) => node.tagName === "head");
+              const htmlElement = findChild(document, "html");
+              const headElement = findHead(document);
               const headChildren = headElement?.childNodes ?? [];
               const preloads = binding ? modulePreloads(headChildren, binding) : [];
               // React Router imports initial routes before executing entry.client.
@@ -626,7 +626,7 @@ type ParsedHead = {
  *
  * Inside a raw-text element, text without `<` cannot change the parsed structure.
  * Elsewhere it can, and the scanner may take markup such as `<![CDATA[<style>`
- * for an element. The shortcut therefore only counts when the parser opened a
+ * for an element. The shortcut therefore only counts when the parsed head has a
  * raw-text element exactly where each text was left out.
  */
 function parseHead(source: string, ranges: readonly TextRange[]): ParsedHead {
@@ -640,8 +640,12 @@ function parseHead(source: string, ranges: readonly TextRange[]): ParsedHead {
   }
   text += source.slice(cursor);
   const document = parse(text, { sourceCodeLocationInfo: true }) as StaticNode;
-  const rawTextStarts = new Set<number>();
-  if (cuts.length > 0) collectRawTextStarts(document, rawTextStarts);
+  const rawTextStarts = new Set<number | undefined>();
+  for (const node of findHead(document)?.childNodes ?? []) {
+    if (HEAD_RAW_TAGS.some((tag) => tag === node.tagName)) {
+      rawTextStarts.add(node.sourceCodeLocation?.startTag?.endOffset);
+    }
+  }
   if (!cuts.every(({ offset }) => rawTextStarts.has(offset))) return parseHead(source, []);
   return {
     document,
@@ -653,10 +657,12 @@ function parseHead(source: string, ranges: readonly TextRange[]): ParsedHead {
   };
 }
 
-function collectRawTextStarts(node: StaticNode, starts: Set<number>): void {
-  const start = node.sourceCodeLocation?.startTag?.endOffset;
-  if (start !== undefined && HEAD_RAW_TAGS.some((tag) => tag === node.tagName)) starts.add(start);
-  for (const child of node.childNodes ?? []) collectRawTextStarts(child, starts);
+function findChild(node: StaticNode | undefined, tagName: string): StaticNode | undefined {
+  return node?.childNodes?.find((child) => child.tagName === tagName);
+}
+
+function findHead(document: StaticNode): StaticNode | undefined {
+  return findChild(findChild(document, "html"), "head");
 }
 
 function isAsciiAlpha(code: number): boolean {

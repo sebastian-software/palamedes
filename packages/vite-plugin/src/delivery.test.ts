@@ -270,6 +270,20 @@ describe("Vite catalog delivery", () => {
     }
   });
 
+  it("handles deeply nested markup in an unclosed head", async () => {
+    const delivery = createViteCatalogDelivery({ clientDirectory: await createFixture() });
+    const markup = `<style>x</style>${"<div>".repeat(12_000)}`;
+    const transform = delivery.createDocumentTransform(delivery.getLocaleBinding("de"));
+    const output: string[] = [];
+    transform.setEncoding("utf8").on("data", (chunk: string) => output.push(chunk));
+    const done = new Promise((resolve, reject) => {
+      transform.once("end", resolve).once("error", reject);
+    });
+    transform.end(`<html><head>${markup}</head>`);
+    await done;
+    expect(output.join("")).toContain(markup);
+  });
+
   it("observes catalog dependencies of a module entry without modulepreload hints", async () => {
     const clientDirectory = await createFixture();
     const delivery = createViteCatalogDelivery({ clientDirectory });
