@@ -29,6 +29,8 @@ and 6.4 ms with the change and between 5.2 and 17.3 ms without it. The Solid
 renderer is unchanged and serves as a control: its two builds differ by about 1%,
 so treat the update time as a small improvement.
 
+The tree-shaken React client profile grows from 4,603 to 4,662 bytes gzip.
+
 HTML size is measured before compression, where the repeated comments shrink
 well. The saving over the network is smaller.
 

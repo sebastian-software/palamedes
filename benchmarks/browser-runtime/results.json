@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "measuredAt": "2026-12-31T16:21:34.020Z",
-  "sourceCommit": "76144217e9efb99f3ccee399617e8f2cd2bdfb54",
+  "measuredAt": "2026-12-31T18:51:25.211Z",
+  "sourceCommit": "e5f07dfcfc40df4dc9de165193d69e3cf453d1dd",
   "worktreeDirty": false,
-  "sourceSha256": "b6e456fd171393b75f2e900c934bba5b85ad5ac0698467b851262b9190a609e2",
+  "sourceSha256": "7bfba3df6055ed76d82c2b1f598366b9eee2d69de6b4fdd5dd9583b2a4fe9647",
   "environment": {
     "node": "v24.24.0",
     "vite": "8.2.6",
@@ -85,11 +85,11 @@
     {
       "id": "react",
       "bytes": {
-        "raw": 17206,
-        "gzip": 5818,
-        "brotli": 5158
+        "raw": 17417,
+        "gzip": 5872,
+        "brotli": 5206
       },
-      "sha256": "d96238d7a64c8c14077bb594e61b06c6997da5f0ce4919a7f801a64e74f0f1b3",
+      "sha256": "9170454248149ddb98b06ed175a1d5d4f116662a640269033b34ea3e871dfd02",
       "exports": [
         "DEFAULT_LOCALE",
         "Fragment",
@@ -137,11 +137,11 @@
         },
         {
           "path": "packages/react/dist/compiled.mjs",
-          "sha256": "f35de695eab0957b70b9d9013ec634c908e45c87b072bcc321416ca83d460b11"
+          "sha256": "e6a624e72d907bd539a48dd6bf6137a33a46f8d8a2c3eb85c25f545c87e77941"
         },
         {
-          "path": "packages/react/dist/shared/react.DJ5zhTD4.mjs",
-          "sha256": "9acab32f911fe63a3fe7f7f61fd2f25ac2852db7a3da6f74b9c250edb0e52f0c"
+          "path": "packages/react/dist/shared/react.CT5KmYtP.mjs",
+          "sha256": "733c2389463b1d68bcfbfff405932308e4663f494669c7f3c419f89a49d924f6"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -340,11 +340,11 @@
     {
       "id": "react",
       "bytes": {
-        "raw": 13163,
-        "gzip": 4603,
-        "brotli": 4083
+        "raw": 13374,
+        "gzip": 4662,
+        "brotli": 4135
       },
-      "sha256": "2bd77ac40717a5387739b88e4f14a9eedee9b21f1ae61ab6faf4923a537d2e93",
+      "sha256": "7329c9b15e1f7fd851d4dd5b5ce2b88dc0766ff1ece5653fce50d83fe84bb42a",
       "exports": [
         "Trans",
         "createI18n",
@@ -369,11 +369,11 @@
         },
         {
           "path": "packages/react/dist/compiled.mjs",
-          "sha256": "f35de695eab0957b70b9d9013ec634c908e45c87b072bcc321416ca83d460b11"
+          "sha256": "e6a624e72d907bd539a48dd6bf6137a33a46f8d8a2c3eb85c25f545c87e77941"
         },
         {
-          "path": "packages/react/dist/shared/react.DJ5zhTD4.mjs",
-          "sha256": "9acab32f911fe63a3fe7f7f61fd2f25ac2852db7a3da6f74b9c250edb0e52f0c"
+          "path": "packages/react/dist/shared/react.CT5KmYtP.mjs",
+          "sha256": "733c2389463b1d68bcfbfff405932308e4663f494669c7f3c419f89a49d924f6"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
