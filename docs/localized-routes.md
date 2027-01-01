@@ -200,6 +200,7 @@ routeManifest.delocalizePath("/produkte/pricing", "de"); // "/products/pricing"
   allowed at the end. `createRouteManifest()` rejects anything else, such as
   `/blog/:year?/archive`. List both variants instead: `/blog/archive` and
   `/blog/:year/archive`.
+- SvelteKit matchers aren't evaluated: `[id=integer]` counts as `[id]`.
 - Matching ignores case, as TanStack Router and React Router do by default. Only a
   segment in its exact spelling is translated, so `delocalizePath()` returns
   `null` for `/Produkte/pricing`.
@@ -279,7 +280,7 @@ const rewrite = createTanStackRewrite(routeManifest, locales, {
   from `resolveLocale`. The first segment can therefore be a parameter that looks
   like a locale, as in `/$country/pricing`.
 - Return `null` from `resolveLocale` only if the URL of the current page has no
-  locale. URLs then stay unchanged, so a page that does have one would lose it.
+  locale. `output` then adds none, so a page that does have one would lose it.
 - If your app runs under a `basepath`, the request URL still contains it. Remove it
   before you call `extractLocaleFromPath()`.
 - A URL with canonical segments, such as `/de/products/widget`, opens the product
@@ -365,6 +366,9 @@ const suggestion = locales.suggest({
   omits `x-default` if `xDefaultLocale` is unavailable on that page.
 - `suggest()` uses `pathnames[recommendedLocale]` for `recommendedUrl` and
   returns `null` if the recommended locale is absent from `pathnames`.
+- With locale-prefixed URLs, both replace a first segment that looks like a locale.
+  If a path can start with such a parameter, as in `/$country/pricing`, add the
+  prefix yourself: pass `/de/en/preise` instead of `/en/preise`.
 
 ### What Ends Up In The Client Bundle
 

@@ -113,8 +113,12 @@ pub struct RouteManifestResult {
 ///
 /// The canonical segment becomes a key of an object literal in the generated
 /// module, where `__proto__` would set the prototype and vanish without a trace.
+pub(crate) fn is_reserved_route_segment(canonical: &str) -> bool {
+    canonical == "__proto__"
+}
+
 pub(crate) fn validate_route_slug(canonical: &str, localized: &str) -> Result<(), &'static str> {
-    if canonical == "__proto__" {
+    if is_reserved_route_segment(canonical) {
         return Err("a route segment must not be called '__proto__'");
     }
     validate_route_slug_segment(localized)

@@ -485,6 +485,19 @@ describe("route patterns (`routes`)", () => {
     expect(manifest.delocalizePath("/Products/widget", "de")).toBeNull();
   });
 
+  it("returns null if the router would open another route", () => {
+    // German `gift` is `/poison`. In this spelling it isn't translated, but `/gift` would match.
+    const friends = createRouteManifest({
+      segmentsByLocale: {
+        en: { gift: "gift", poison: "poison" },
+        de: { gift: "geschenk", poison: "gift" },
+      },
+      routes: ["/gift", "/poison"],
+    });
+    expect(friends.delocalizePath("/gift", "de")).toBe("/poison");
+    expect(friends.delocalizePath("/Gift", "de")).toBeNull();
+  });
+
   it("keeps repeated slashes inside a path but not in front of it", () => {
     expect(manifest.delocalizePath("/anleitungen/a//pricing/", "de")).toBe("/guides/a//pricing/");
     expect(manifest.localizePath("/guides/a//pricing/", "de")).toBe("/anleitungen/a//pricing/");
@@ -727,6 +740,17 @@ describe("createTanStackRewrite", () => {
       expect(path(strict.input(at("/de/products/widget")))).toBe("/404");
     });
 
+    it("ignores repeated slashes in front of the locale", () => {
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+      });
+
+      expect(path(rewrite.input({ url: new URL("https://example.com//de/preise") }))).toBe(
+        "/pricing",
+      );
+    });
+
     it("asks the resolver for URLs without a locale and accepts null", () => {
       const seen: string[] = [];
       const rewrite = createTanStackRewrite(manifest, controls, {
@@ -774,6 +798,55 @@ describe("createTanStackRewrite", () => {
       onMismatch: ({ url, locale }) => new URL(`/${locale}/404`, url.origin),
     });
     expect((strictRewrite.input({ url: mismatched }) as URL).pathname).toBe("/de/404");
+  });
+});
+
+describe("createTanStackRewrite redirects", () => {
+  const controls = defineLocaleControls({
+    locales: ["en", "de", "fr"] as const,
+    defaultLocale: "en",
+  });
+  // The German names of `a` and `b` are swapped.
+  const segmentsByLocale = { en: { a: "a", b: "b" }, de: { a: "b", b: "a" }, fr: { a: "only-fr" } };
+
+  it.each([
+    ["with routes", ["/a/a", "/a/b"], "/de/A/a"],
+    ["without routes", undefined, "/de/only-fr/a"],
+  ])("never lead in a circle %s", (_, routes, entry) => {
+    const swapped = createRouteManifest({ segmentsByLocale, routes });
+    for (const options of [
+      {},
+      { preserveLocalePrefix: false, resolveLocale: () => "de" as const },
+    ]) {
+      const rewrite = createTanStackRewrite(swapped, controls, options);
+      const next = (url: URL): URL => rewrite.output({ url: rewrite.input({ url }) as URL }) as URL;
+      const once = next(new URL(entry, "https://example.com"));
+      expect(next(once).href).toBe(once.href);
+    }
+  });
+});
+
+describe("custom locale resolvers with a host-based strategy", () => {
+  it("leave a first parameter that equals the locale in place", () => {
+    const controls = defineLocaleControls({
+      locales: ["en", "de"] as const,
+      defaultLocale: "en",
+      hosts: { mode: "subdomain" },
+    });
+    const manifest = createRouteManifest({
+      segmentsByLocale: { en: { pricing: "pricing" }, de: { pricing: "preise" } },
+      routes: ["/$country/pricing"],
+    });
+    const resolveLocale = () => "de" as const;
+    const rewrite = createTanStackRewrite(manifest, controls, { resolveLocale });
+    const url = new URL("https://de.example.com/de/preise");
+
+    const internal = rewrite.input({ url }) as URL;
+    expect(internal.pathname).toBe("/de/pricing");
+    expect((rewrite.output({ url: internal }) as URL).href).toBe(url.href);
+    expect(createSvelteKitReroute(manifest, controls, { resolveLocale })({ url })).toBe(
+      "/de/pricing",
+    );
   });
 });
 

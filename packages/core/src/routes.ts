@@ -315,31 +315,35 @@ function addRoutePattern(root: RouteNode, { head, tail }: RoutePattern): void {
 }
 
 /**
- * Find the most specific pattern for a path and return, per segment, whether it
- * is static there. Static segments beat parameters, and parameters beat the end
- * of a shorter pattern, from left to right. TanStack Router and SvelteKit rank
- * these patterns the same way. Like TanStack Router and React Router by default,
- * it ignores case.
+ * Find the most specific pattern for a path. Returns its static segment for each
+ * path segment, and `null` where a parameter or splat takes the value.
+ *
+ * Static segments beat parameters, and parameters beat the end of a shorter
+ * pattern, from left to right. TanStack Router and SvelteKit rank these patterns
+ * the same way. Like TanStack Router and React Router by default, it ignores case.
  *
  * `names` holds the canonical segment each path segment stands for, if any.
  */
 function matchRoutePattern(
   node: RouteNode,
   names: ReadonlyArray<string | undefined>,
-  isStatic: readonly boolean[] = [],
-): boolean[] | null {
-  const index = isStatic.length;
+  index = 0,
+): Array<string | null> | null {
   if (index < names.length) {
-    const fixed = node.fixed.get(names[index]?.toLowerCase() ?? "");
-    const match =
-      (fixed && matchRoutePattern(fixed, names, [...isStatic, true])) ??
-      (node.param && matchRoutePattern(node.param, names, [...isStatic, false]));
+    const name = names[index]?.toLowerCase();
+    const fixed = name === undefined ? undefined : node.fixed.get(name);
+    const match = fixed ? matchRoutePattern(fixed, names, index + 1) : null;
     if (match) {
+      match[index] = name!;
       return match;
+    }
+    const paramMatch = node.param ? matchRoutePattern(node.param, names, index + 1) : null;
+    if (paramMatch) {
+      return paramMatch;
     }
   }
   return node.tail !== undefined && names.length - index <= node.tail
-    ? names.map((_, position) => isStatic[position] ?? false)
+    ? names.map(() => null)
     : null;
 }
 
@@ -571,8 +575,8 @@ function formatManifestIssues<TLocale extends string>(
 }
 
 /**
- * Create a validated, parser-free localized route manifest with O(1) per-segment
- * forward/reverse path mapping and server-side content slug lookup.
+ * Create a validated, parser-free localized route manifest with forward/reverse
+ * path mapping and server-side content slug lookup.
  */
 export function createRouteManifest<TLocale extends string>(
   data: RouteManifestData<TLocale>,
@@ -637,7 +641,7 @@ export function createRouteManifest<TLocale extends string>(
     caselessReverse.set(locale, withLowercaseKeys(reverseSegments.get(locale)!));
   }
 
-  const matchCanonicalSegments = (segments: readonly string[]): boolean[] | null =>
+  const matchCanonicalSegments = (segments: readonly string[]): Array<string | null> | null =>
     matchRoutePattern(
       routeTree!,
       segments.map((segment) => tryDecodeSegment(segment) ?? segment),
@@ -651,10 +655,10 @@ export function createRouteManifest<TLocale extends string>(
 
     return mapPathSegments(canonicalPath, (segments, isAbsolute) => {
       const forward = forwardSegments.get(locale)!;
-      const isStatic = routeTree && isAbsolute ? matchCanonicalSegments(segments) : null;
+      const route = routeTree && isAbsolute ? matchCanonicalSegments(segments) : null;
 
       return segments.map((segment, index) => {
-        const translate = isStatic ? isStatic[index] : !isDynamicRouteSegment(segment);
+        const translate = route ? route[index] !== null : !isDynamicRouteSegment(segment);
         return translate ? (lookupSegment(forward, segment) ?? segment) : segment;
       });
     })!;
@@ -665,7 +669,7 @@ export function createRouteManifest<TLocale extends string>(
     segments: readonly string[],
     locale: TLocale,
   ): string[] | null | undefined => {
-    const isStatic = matchRoutePattern(
+    const route = matchRoutePattern(
       routeTree!,
       segments.map((segment) => {
         const name = lookupSegment(caselessReverse.get(locale)!, segment, true);
@@ -674,18 +678,18 @@ export function createRouteManifest<TLocale extends string>(
         return name ?? (isKnown ? undefined : (tryDecodeSegment(segment) ?? segment));
       }),
     );
-    if (!isStatic) {
+    if (!route) {
       return undefined;
     }
 
     const reverse = reverseSegments.get(locale)!;
     const canonical = segments.map((segment, index) =>
-      isStatic[index] ? (lookupSegment(reverse, segment) ?? segment) : segment,
+      route[index] === null ? segment : (lookupSegment(reverse, segment) ?? segment),
     );
     // A parameter value can equal a static canonical segment next to it. The
     // router would then open that other route, so the path has no canonical form.
     const reached = matchCanonicalSegments(canonical);
-    return reached?.every((value, index) => value === isStatic[index]) ? canonical : null;
+    return reached?.every((value, index) => value === route[index]) ? canonical : null;
   };
 
   const delocalizePath = (localizedPath: string, locale: TLocale): string | null => {
@@ -848,8 +852,10 @@ function resolveUrlLocale<TLocale extends string>(
     if (!resolved) {
       return null;
     }
-    const pathLocale = controls.extractLocaleFromPath(url.pathname);
-    return { locale: resolved, strippedPrefix: pathLocale === resolved };
+    // With a host-based strategy, a first segment like `de` is a parameter value.
+    const strippedPrefix =
+      strategy === "route" && controls.extractLocaleFromPath(url.pathname) === resolved;
+    return { locale: resolved, strippedPrefix };
   }
 
   switch (strategy) {
@@ -875,14 +881,16 @@ function resolveUrlLocale<TLocale extends string>(
 }
 
 function stripLeadingLocaleSegment(pathname: string, locale: string): string {
+  // `extractLocaleFromPath()` finds the locale behind repeated slashes as well.
+  const path = pathname.replace(/^\/+/, "/");
   const prefix = `/${locale}`;
-  if (pathname === prefix) {
+  if (path === prefix) {
     return "";
   }
-  if (pathname.startsWith(`${prefix}/`)) {
-    return pathname.slice(prefix.length);
+  if (path.startsWith(`${prefix}/`)) {
+    return path.slice(prefix.length);
   }
-  return pathname;
+  return path;
 }
 
 function restoreLeadingLocaleSegment(innerPath: string, locale: string): string {
@@ -904,7 +912,7 @@ export type TanStackRewriteOptions<TLocale extends string = string> = {
    * Required in route mode with `preserveLocalePrefix: false`: internal URLs
    * have no locale there, so `output` asks this function which one to add.
    * Return the locale of the current page, or `null` if its URL has none. Then
-   * URLs stay unchanged.
+   * `output` adds no locale, while `input` still removes one.
    */
   resolveLocale?: (url: URL) => TLocale | null;
   /**
@@ -997,7 +1005,11 @@ export function createTanStackRewrite<TLocale extends string>(
       const innerPath = strippedPrefix
         ? stripLeadingLocaleSegment(url.pathname, locale)
         : url.pathname;
-      const localizedInner = manifest.localizePath(innerPath, locale);
+      const translated = manifest.localizePath(innerPath, locale);
+      // `input` must be able to read the result. Otherwise the router could redirect
+      // from one translation to the next, so such a path stays as it is.
+      const localizedInner =
+        manifest.delocalizePath(translated, locale) === null ? innerPath : translated;
 
       let nextPathname = localizedInner || "/";
       if (strippedPrefix) {
