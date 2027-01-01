@@ -38,9 +38,22 @@ describe("unified public compiled runtime", () => {
     expect(Object.keys(internal).sort()).toEqual([
       "createCompiledMessageRuntime",
       "formatMessageArgument",
+      "joinNeighboringText",
       "replacePoundPlaceholders",
       "stringifyValue",
     ]);
+  });
+
+  it("joins neighboring strings and leaves every other node in place", () => {
+    const element = { type: "strong" };
+    const nested = ["a", "b"];
+    const nodes = Object.freeze(["Hello ", "Ada", "", element, element, ", ", "2", nested, "!"]);
+    const joined = internal.joinNeighboringText<unknown>(nodes);
+    expect(joined).toEqual(["Hello Ada", element, element, ", 2", nested, "!"]);
+    expect(joined[1]).toBe(element);
+    expect(joined[4]).toBe(nested);
+    expect(internal.joinNeighboringText([])).toEqual([]);
+    expect(internal.joinNeighboringText([1, "2", null, "3"])).toEqual([1, "2", null, "3"]);
   });
 
   it("executes constants and functions, including compiled source-language fallbacks", () => {

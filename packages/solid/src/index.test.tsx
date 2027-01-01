@@ -131,6 +131,39 @@ describe("@palamedes/solid", () => {
     expect(withoutHydrationMarkers(html)).toBe("Hallo Ada");
   });
 
+  it("renders neighboring text without separators and passes tag children on in parts", () => {
+    const i18n = createI18n({ locale: "en" });
+    i18n.load(
+      "en",
+      defineCompiledCatalog(
+        compileTestMessages({
+          plain: "Hello {name}, {count, plural, one {# item} other {# items}}",
+          rich: "In <0>{name}+{count}</0>, {count}{extra}!",
+        }),
+      ),
+    );
+    setServerI18nGetter(() => i18n);
+
+    expect(renderToString(() => <Trans id="plain" values={{ name: "Ada", count: 2 }} />)).toBe(
+      "Hello Ada, 2 items",
+    );
+    let children: unknown;
+    const html = renderToString(() => (
+      <Trans
+        id="rich"
+        values={{ name: "Paris", count: 2, extra: "?" }}
+        components={{
+          0(props) {
+            children = props.children;
+            return <em>{props.children}</em>;
+          },
+        }}
+      />
+    ));
+    expect(html).toBe("In <em>Paris<!--!$-->+<!--!$-->2</em>, 2?!");
+    expect(children).toEqual(["Paris", "+", "2"]);
+  });
+
   it("builds locale switch items headlessly", () => {
     expect(
       buildLocaleSwitchItems({
