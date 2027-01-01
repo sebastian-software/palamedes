@@ -90,6 +90,29 @@ describe("@palamedes/remix compiled rich-message runtime", () => {
     browser.cleanup();
   });
 
+  it("keeps an element value on its DOM node when text next to it becomes an element", () => {
+    const message: CompiledMessage = (values, runtime) =>
+      runtime.join("Label ", runtime.value(values, "hint"), runtime.value(values, "field"));
+    const i18n = createI18n({ locale: "en" });
+    i18n.load("en", defineCompiledCatalog({ form: message }));
+    setClientI18n(i18n);
+    const form = (hint: unknown) =>
+      createElement(Trans, {
+        id: "form",
+        values: { hint, field: createElement("input", { id: "field" }) },
+      });
+    const browser = render(form("(optional)"));
+    const field = browser.container.querySelector<HTMLInputElement>("#field")!;
+    field.value = "draft";
+    for (const hint of [createElement("input", { id: "other" }), createElement("em", {}), "text"]) {
+      browser.root.render(form(hint));
+      browser.root.flush();
+      expect(browser.container.querySelector("#field")).toBe(field);
+      expect(field.value).toBe("draft");
+    }
+    browser.cleanup();
+  });
+
   it("keeps repeated tags ordered and renders nested choices", async () => {
     const female: CompiledMessageBranch = (_values, runtime, pluralValue) =>
       runtime.join("Sie hat ", runtime.pound(pluralValue!), " Nachrichten");

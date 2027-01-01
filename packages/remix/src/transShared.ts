@@ -30,6 +30,13 @@ export type TransProps = {
 
 type RendererI18n = Pick<PalamedesI18n, "locale" | "timeZone" | "renderMessage">;
 type ResettableRemixMessageRuntime = {
+  /**
+   * Whether a value rendered since the last reset was an element. Remix matches
+   * siblings without keys by position, so the text around such an element keeps
+   * its parts: with fewer text nodes, its state could move to another element.
+   * Tags don't need this because they have keys.
+   */
+  hasElementValue: () => boolean;
   reset: (components: Record<string, RemixElement>) => void;
   runtime: CompiledMessageRuntime<RemixNode[]>;
 };
@@ -57,9 +64,8 @@ export function createTrans(useI18n: () => RendererI18n) {
       };
       const lease = runtimeCache.acquire(i18n, components ?? EMPTY_COMPONENTS);
       try {
-        return joinNeighboringText(
-          renderI18nMessage(i18n, id, values ?? EMPTY_VALUES, lease.runtime, metadata),
-        );
+        const nodes = renderI18nMessage(i18n, id, values ?? EMPTY_VALUES, lease.runtime, metadata);
+        return lease.hasElementValue() ? nodes : joinNeighboringText(nodes);
       } finally {
         runtimeCache.release(lease);
       }
@@ -131,6 +137,7 @@ function createResettableRemixMessageRuntime(
   const timeZone = i18n.timeZone;
   let currentComponents = components;
   let nextKey = 0;
+  let hasElementValue = false;
   const runtime: CompiledMessageRuntime<RemixNode[]> = createCompiledMessageRuntime<RemixNode[]>(
     locale,
     {
@@ -138,7 +145,9 @@ function createResettableRemixMessageRuntime(
         return parts.flatMap((part) => (typeof part === "string" ? [part] : part));
       },
       value(value) {
-        return renderVariable(value);
+        const nodes = renderVariable(value);
+        hasElementValue ||= nodes.some(isRemixElement);
+        return nodes;
       },
       number(value, style) {
         return [formatMessageArgument("number", value, style, locale)];
@@ -168,9 +177,11 @@ function createResettableRemixMessageRuntime(
   );
 
   return {
+    hasElementValue: () => hasElementValue,
     reset(nextComponents) {
       currentComponents = nextComponents;
       nextKey = 0;
+      hasElementValue = false;
     },
     runtime,
   };

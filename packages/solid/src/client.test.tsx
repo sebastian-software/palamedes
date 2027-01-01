@@ -64,7 +64,8 @@ describe("@palamedes/solid client components", () => {
     expect(host.childNodes).toHaveLength(1);
     setCount(2);
     await Promise.resolve();
-    expect([...host.childNodes]).toEqual([text]);
+    expect(host.childNodes).toHaveLength(1);
+    expect(host.firstChild).toBe(text);
     expect(host.innerHTML).toBe("Hello Ada, 2 items");
     setId("rich");
     await Promise.resolve();
