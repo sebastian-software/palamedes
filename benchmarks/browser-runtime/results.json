@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "measuredAt": "2026-12-31T22:20:00.738Z",
-  "sourceCommit": "c45255a6833f2dbe11b1608118a3438dabe205b7",
+  "measuredAt": "2027-01-01T01:15:22.978Z",
+  "sourceCommit": "f9d15dfc3cd06791e986f24aeb73890cbb01f5cb",
   "worktreeDirty": false,
-  "sourceSha256": "ca056d6d04d2a3355c3fe4e0c930c4f7acf913890293f5cc2cdafb347f24aa76",
+  "sourceSha256": "364427e7b458471d6fb8dc645770fc6725ed1176827b15eab8d6d927b3480883",
   "environment": {
     "node": "v24.24.0",
     "vite": "8.2.6",
@@ -237,11 +237,11 @@
     {
       "id": "remix",
       "bytes": {
-        "raw": 18682,
-        "gzip": 6153,
-        "brotli": 5474
+        "raw": 18799,
+        "gzip": 6201,
+        "brotli": 5516
       },
-      "sha256": "7fab236030518abc5c49e459022aace5894236dbc33585d3648adf575860db8c",
+      "sha256": "f1907e9285d717841088d39b4ddb58842d791886e3da69c77d977f9b2cae7bab",
       "exports": [
         "DEFAULT_LOCALE",
         "Fragment",
@@ -285,7 +285,7 @@
         },
         {
           "path": "packages/remix/dist/compiled.mjs",
-          "sha256": "f5326b73efebd63cc11b97c0044e27f980e10bcadbd624cdc6e4143594a8362f"
+          "sha256": "aad59f974ff327d3229e360d803d967a4367ef67d75ae5decd6b120764c78660"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
@@ -448,11 +448,11 @@
     {
       "id": "remix",
       "bytes": {
-        "raw": 14878,
-        "gzip": 5062,
-        "brotli": 4498
+        "raw": 14995,
+        "gzip": 5111,
+        "brotli": 4538
       },
-      "sha256": "e436334b5d3d249773c885bd406d4db952c4e9c4178a29ee8a226f3e7fe9b623",
+      "sha256": "363afadeff00622bfc9f0ba666a29d3a1dcef59088ce03d78633a3ce1946d86a",
       "exports": [
         "Trans",
         "createI18n",
@@ -477,7 +477,7 @@
         },
         {
           "path": "packages/remix/dist/compiled.mjs",
-          "sha256": "f5326b73efebd63cc11b97c0044e27f980e10bcadbd624cdc6e4143594a8362f"
+          "sha256": "aad59f974ff327d3229e360d803d967a4367ef67d75ae5decd6b120764c78660"
         },
         {
           "path": "packages/runtime/dist/index.mjs",
