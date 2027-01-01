@@ -16,7 +16,7 @@ use crate::icu_text::RUNTIME_ICU_SYNTAX_POLICY;
 use crate::message_metadata::MessageMetadataInput;
 use crate::route_manifest::{
     ROUTE_SLUG_COLLISION_CODE, ROUTE_SLUG_INVALID_CODE, URL_SLUG_CONTEXT, normalize_route_slug_key,
-    validate_route_slug_segment,
+    validate_route_slug,
 };
 
 use super::catalog_artifact::{CatalogArtifactConfig, CatalogConfig, resolve_catalog_path};
@@ -302,7 +302,7 @@ fn add_route_slug_diagnostics(
                 continue;
             };
 
-            if let Err(reason) = validate_route_slug_segment(value) {
+            if let Err(reason) = validate_route_slug(&message.msgid, value) {
                 result.summary.diagnostics += 1;
                 result.summary.errors += 1;
                 result.diagnostics.push(CatalogAuditDiagnostic {

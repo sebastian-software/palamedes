@@ -109,8 +109,19 @@ pub struct RouteManifestResult {
     pub code: Option<String>,
 }
 
+/// Validates a localized URL slug and the canonical segment it belongs to.
+///
+/// The canonical segment becomes a key of an object literal in the generated
+/// module, where `__proto__` would set the prototype and vanish without a trace.
+pub(crate) fn validate_route_slug(canonical: &str, localized: &str) -> Result<(), &'static str> {
+    if canonical == "__proto__" {
+        return Err("a route segment must not be called '__proto__'");
+    }
+    validate_route_slug_segment(localized)
+}
+
 /// Validates that a single localized URL slug segment is safe for URL paths.
-pub(crate) fn validate_route_slug_segment(slug: &str) -> Result<(), &'static str> {
+fn validate_route_slug_segment(slug: &str) -> Result<(), &'static str> {
     if slug.is_empty() {
         return Err("route slug segment must not be empty");
     }
@@ -322,7 +333,7 @@ pub fn compile_route_manifest(
                 let (localized_segment, resolved_path) =
                     resolved.unwrap_or_else(|| (canonical_segment.clone(), source_path.clone()));
 
-                if let Err(reason) = validate_route_slug_segment(&localized_segment) {
+                if let Err(reason) = validate_route_slug(canonical_segment, &localized_segment) {
                     diagnostics.push(RouteManifestDiagnostic {
                         severity: CatalogDiagnosticSeverity::Error,
                         code: ROUTE_SLUG_INVALID_CODE.to_owned(),
@@ -652,6 +663,10 @@ msgstr ""
 msgctxt "URL Slug"
 msgid "broken"
 msgstr ""
+
+msgctxt "URL Slug"
+msgid "__proto__"
+msgstr ""
 "#,
         )
         .expect("write en");
@@ -672,6 +687,10 @@ msgstr "Produkte"
 msgctxt "URL Slug"
 msgid "broken"
 msgstr "bad/slug"
+
+msgctxt "URL Slug"
+msgid "__proto__"
+msgstr "beispiel"
 "#,
         )
         .expect("write de");
@@ -703,6 +722,12 @@ msgstr "bad/slug"
                     .as_ref()
                     .and_then(|key| key.context.as_deref())
                     == Some(URL_SLUG_CONTEXT)
+        }));
+        // As a key of the generated object literal it would silently set the prototype.
+        assert!(result.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == ROUTE_SLUG_INVALID_CODE
+                && diagnostic.slug.as_deref() == Some("beispiel")
+                && diagnostic.message.contains("__proto__")
         }));
         assert!(result.diagnostics.iter().any(|diagnostic| {
             diagnostic.code == ROUTE_SLUG_COLLISION_CODE

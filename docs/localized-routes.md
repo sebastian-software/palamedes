@@ -38,7 +38,8 @@ module top level and in unbundled Node files such as React Router
 
 When `pmds extract` runs, it extracts each static segment under the
 `"URL Slug"` gettext context and automatically skips dynamic parameter tokens
-(`:param`, `$param`, `[param]`, `[...rest]`, `*`, `*splat`, `$`):
+(`:param`, `$param`, `[param]`, `[...rest]`, `*`, `*splat`, `$`). An optional
+segment such as `edit?` in React Router is extracted as `edit`:
 
 ```po
 # src/locales/en.po
@@ -104,8 +105,8 @@ configured locales:
 
 - **`route-slug-invalid`:** rejects empty segments, leading/trailing or inner
   whitespace, control characters, path separators (`/` or `\`), query or hash
-  delimiters (`?` or `#`), dot segments (`.` or `..`), and dynamic parameter
-  syntax (`:`, `*`, `$`, `[`, `]`).
+  delimiters (`?` or `#`), dot segments (`.` or `..`), dynamic parameter
+  syntax (`:`, `*`, `$`, `[`, `]`), and the reserved canonical name `__proto__`.
 - **`route-slug-collision`:** rejects two distinct canonical `"URL Slug"`
   entries that translate to the same case-insensitive segment within a locale.
 - **`route-slug-conflict`:** rejects multiple configured catalogs that assign
@@ -189,17 +190,28 @@ routeManifest.delocalizePath("/produkte/pricing", "de"); // "/products/pricing"
 
 - `localizePath()` and `delocalizePath()` look for the most specific pattern and
   translate only its static segments. From left to right, static segments win
-  over parameters, and parameters win over splats.
+  over parameters, and parameters win over splats. TanStack Router and SvelteKit
+  choose the same way. React Router scores the whole pattern instead, so it can
+  choose another one if several fit: for `/p/x/y` it prefers `/:a/x/y` to
+  `/p/:b/:c`.
 - Write the patterns without a locale prefix: `/products/:slug`, not
-  `/$locale/products/$slug`. The parameter syntax of your router works.
+  `/$locale/products/$slug`. The parameter syntax of your router works, but a
+  parameter has to fill a whole segment. Optional parameters and splats are only
+  allowed at the end. `createRouteManifest()` rejects anything else, such as
+  `/blog/:year?/archive`. List both variants instead: `/blog/archive` and
+  `/blog/:year/archive`.
+- Matching ignores case, as TanStack Router and React Router do by default. Only a
+  segment in its exact spelling is translated, so `delocalizePath()` returns
+  `null` for `/Produkte/pricing`.
 - A path that matches no pattern is translated segment by segment, as without
   `routes`. The same goes for a path without a leading slash.
 - A parameter can't share its value with a static segment next to it. With
   `/products/compare` and `/products/:slug`, no product can be called `compare`
   or its German translation.
-- Translated MDX slugs are segments of the same table. Leave their dynamic route,
-  such as `/docs/:slug`, out of `routes`. Otherwise the slug counts as a
-  parameter value and isn't translated.
+- Translated MDX slugs are segments of the same table. If a pattern matches the
+  path of an MDX page, its slug counts as a parameter value and isn't translated.
+  Leave out the dynamic route of these pages, such as `/docs/:slug`, and every
+  catch-all that covers them, such as `/*`.
 
 Without `routes`, a parameter value must not equal any canonical or translated
 segment.
@@ -263,9 +275,17 @@ const rewrite = createTanStackRewrite(routeManifest, locales, {
 });
 ```
 
-A URL that already starts with a locale keeps it, and `null` from
-`resolveLocale` leaves a URL unchanged. Link to other languages with a plain
-`<a href>`: client-side navigation would add the current page's locale again.
+- `input` always removes the locale from the URL, and `output` always adds the one
+  from `resolveLocale`. The first segment can therefore be a parameter that looks
+  like a locale, as in `/$country/pricing`.
+- Return `null` from `resolveLocale` only if the URL of the current page has no
+  locale. URLs then stay unchanged, so a page that does have one would lose it.
+- If your app runs under a `basepath`, the request URL still contains it. Remove it
+  before you call `extractLocaleFromPath()`.
+- A URL with canonical segments, such as `/de/products/widget`, opens the product
+  route, and TanStack Start redirects it to `/de/produkte/widget`.
+- Link to other languages with a plain `<a href>`: client-side navigation would
+  add the current page's locale again.
 
 ### SvelteKit (`createSvelteKitReroute`)
 
