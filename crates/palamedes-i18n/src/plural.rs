@@ -66,7 +66,12 @@ impl Number {
         if self.scale == 0 {
             write!(output, "{}", self.coefficient)
         } else {
-            write!(output, "{}", self.decimal())
+            let sign = if self.coefficient < 0 { "-" } else { "" };
+            let digits = self.coefficient.unsigned_abs();
+            let unit = 10_u128.pow(u32::from(self.scale));
+            let (integer, fraction) = (digits / unit, digits % unit);
+            let width = usize::from(self.scale);
+            write!(output, "{sign}{integer}.{fraction:0width$}")
         }
         .expect("writing to a string cannot fail");
     }
