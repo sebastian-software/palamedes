@@ -146,7 +146,7 @@ function createResettableRemixMessageRuntime(
       },
       value(value) {
         const nodes = renderVariable(value);
-        hasElementValue ||= nodes.some(isRemixElement);
+        hasElementValue ||= nodes.some((node) => typeof node !== "string");
         return nodes;
       },
       number(value, style) {
