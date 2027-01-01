@@ -15,4 +15,8 @@ export {
   stringifyValue,
   type MessageFormat,
 } from "./runtimeFormat";
-export { createCompiledMessageRuntime, type ExecutableMessageRenderer } from "./compiledMessage";
+export {
+  createCompiledMessageRuntime,
+  joinNeighboringText,
+  type ExecutableMessageRenderer,
+} from "./compiledMessage";

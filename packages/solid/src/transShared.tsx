@@ -3,6 +3,7 @@ import { createComponent, createMemo, type Element, type FlowComponent } from "s
 import {
   createCompiledMessageRuntime,
   formatMessageArgument,
+  joinNeighboringText,
   replacePoundPlaceholders,
   stringifyValue,
 } from "@palamedes/core/internal";
@@ -43,7 +44,12 @@ export function createTrans(getI18n: () => RendererI18n) {
         comment: props.comment,
       };
       const runtime = createSolidMessageRuntime(i18n, props.components ?? {});
-      return renderI18nMessage(i18n, props.id, props.values ?? {}, runtime, metadata);
+      const nodes = joinNeighboringText(
+        renderI18nMessage(i18n, props.id, props.values ?? {}, runtime, metadata),
+      );
+      // Solid updates a lone string in place instead of reconciling an array.
+      const [text] = nodes;
+      return nodes.length === 1 && typeof text === "string" ? text : nodes;
     });
 
     // Solid resolves accessor children reactively. Its Element type does not

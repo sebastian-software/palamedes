@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from "react";
 import {
   createCompiledMessageRuntime,
   formatMessageArgument,
+  joinNeighboringText,
   replacePoundPlaceholders,
   stringifyValue,
 } from "@palamedes/core/internal";
@@ -189,27 +190,6 @@ function createResettableReactMessageRuntime(
     },
     runtime,
   };
-}
-
-/**
- * React gives every string its own DOM text node and separates neighbors with
- * `<!-- -->` in server HTML, so text next to text becomes one string. This only
- * covers the message itself: elements get their children part by part, because a
- * component can inspect them and React treats some, such as `<title>`, specially.
- */
-function joinNeighboringText(nodes: readonly ReactNode[]): ReactNode[] {
-  const result: ReactNode[] = [];
-  let previous: ReactNode;
-  for (const node of nodes) {
-    if (typeof node === "string" && typeof previous === "string") {
-      previous += node;
-      result[result.length - 1] = previous;
-    } else {
-      previous = node;
-      result.push(node);
-    }
-  }
-  return result;
 }
 
 function renderVariable(value: unknown, key: number): ReactNode {

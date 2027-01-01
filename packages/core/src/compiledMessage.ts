@@ -302,3 +302,27 @@ function requireValue(values: MessageValues, name: string): unknown {
     throw new Error(`Missing compiled message value ${JSON.stringify(name)}.`);
   return values[name];
 }
+
+/**
+ * Joins strings that follow each other in a rendered message.
+ *
+ * UI frameworks give every string its own DOM text node, and some separate
+ * neighbors with a comment in server HTML. Renderers use this only for the
+ * message itself. Elements keep getting their children part by part, because a
+ * component can inspect them and frameworks treat some, such as `<title>`,
+ * specially.
+ */
+export function joinNeighboringText<T>(nodes: readonly T[]): Array<T | string> {
+  const result: Array<T | string> = [];
+  let previous: T | string | undefined;
+  for (const node of nodes) {
+    if (typeof node === "string" && typeof previous === "string") {
+      previous += node;
+      result[result.length - 1] = previous;
+    } else {
+      previous = node;
+      result.push(node);
+    }
+  }
+  return result;
+}
