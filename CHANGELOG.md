@@ -117,6 +117,35 @@ history and use the migration guide for 2.0 behavior.
   bounded lazy parser and existing fallback behavior. Native and TypeScript
   entry points share one Ferrocat-backed code generator.
 
+## [2.8.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.7.0...palamedes-v2.8.0) (2027-01-01)
+
+
+### Features
+
+* add opt-in route segment extraction, slug audit guardrails, and route manifest compiler ([#1632](https://github.com/sebastian-software/palamedes/issues/1632)) ([49e9a2a](https://github.com/sebastian-software/palamedes/commit/49e9a2a93c45298e16485bbe33c7f4155ed565dd))
+* **core:** add opt-in @palamedes/core/routes subpath and locale pathnames ([#1631](https://github.com/sebastian-software/palamedes/issues/1631)) ([b6e178f](https://github.com/sebastian-software/palamedes/commit/b6e178fe10bb8bd53b4e25085dc5e85ea2256d39))
+* **site:** show verified monthly CLI observations on /proof when available ([#1634](https://github.com/sebastian-software/palamedes/issues/1634)) ([af7b179](https://github.com/sebastian-software/palamedes/commit/af7b179ddf5483245b708c3151f2e2810770e0d0))
+* **vite-plugin:** add lazy palamedes:routes virtual module, MDX slug forwarding, and docs ([#1636](https://github.com/sebastian-software/palamedes/issues/1636)) ([da6a98a](https://github.com/sebastian-software/palamedes/commit/da6a98ae98a1ffad535c9ce18fe8a6597071ca61))
+
+
+### Bug Fixes
+
+* **core:** keep the locale and parameter values in localized route rewrites ([#1649](https://github.com/sebastian-software/palamedes/issues/1649)) ([2c391c4](https://github.com/sebastian-software/palamedes/commit/2c391c41d80a8af82513573f25a1969f1f16404a))
+* **release:** upload CLI release assets to draft release before publishing ([#1637](https://github.com/sebastian-software/palamedes/issues/1637)) ([ea14b8c](https://github.com/sebastian-software/palamedes/commit/ea14b8c30b7b19e61815d6ce89576fa8a74b2f70))
+* **site:** dissolve the page above the floating header ([#1638](https://github.com/sebastian-software/palamedes/issues/1638)) ([963eb32](https://github.com/sebastian-software/palamedes/commit/963eb32cdbec2467149aff5d19fe91d3680ea431))
+* **site:** dock the header at the top edge on iOS ([#1650](https://github.com/sebastian-software/palamedes/issues/1650)) ([52e27c8](https://github.com/sebastian-software/palamedes/commit/52e27c8d0f5e621ef717d631e4410756d45c22a9))
+* **site:** fill the strip behind the clock on iOS ([#1639](https://github.com/sebastian-software/palamedes/issues/1639)) ([31f44fc](https://github.com/sebastian-software/palamedes/commit/31f44fc7312fb908bd6ce9e62189f21574ed5149))
+
+
+### Performance Improvements
+
+* **core,vite-plugin:** stop re-parsing language headers and inline CSS on every request ([#1642](https://github.com/sebastian-software/palamedes/issues/1642)) ([7d03ccc](https://github.com/sebastian-software/palamedes/commit/7d03cccb78ba5f51d16aa51aa85cf088cfa49c9d))
+* **core:** format plurals 4x and numbers 2x faster ([#1640](https://github.com/sebastian-software/palamedes/issues/1640)) ([8324f9f](https://github.com/sebastian-software/palamedes/commit/8324f9f08be8d155aa8f7082e882766348e60335))
+* **core:** load compiled catalogs a fifth faster with static keys ([#1643](https://github.com/sebastian-software/palamedes/issues/1643)) ([52471ef](https://github.com/sebastian-software/palamedes/commit/52471ef46fbb1161157e39e5062b4e34b562125b))
+* **i18n:** render Rust plurals 4x and look up texts 3x faster ([#1644](https://github.com/sebastian-software/palamedes/issues/1644)) ([644f02a](https://github.com/sebastian-software/palamedes/commit/644f02a8717bba59e1792eb60b529472cb6aacdc))
+* **react:** cut Trans server HTML by a third and hydrate fewer nodes ([#1641](https://github.com/sebastian-software/palamedes/issues/1641)) ([edc4b36](https://github.com/sebastian-software/palamedes/commit/edc4b361e11219845156a50e20646140c8d50761))
+* **solid,remix:** cut Solid server HTML by a third and halve text nodes ([#1645](https://github.com/sebastian-software/palamedes/issues/1645)) ([b5173da](https://github.com/sebastian-software/palamedes/commit/b5173dafd87cdbe7c8c8bf6bbe8a790fc1504ead))
+
 ## [2.7.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.6.0...palamedes-v2.7.0) (2026-12-29)
 
 
