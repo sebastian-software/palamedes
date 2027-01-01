@@ -42,6 +42,17 @@ export type RouteManifestData<TLocale extends string = string> = {
    */
   segmentsByLocale: Record<TLocale, Record<string, string>>;
   /**
+   * Optional canonical route patterns without a locale prefix, such as the
+   * strings passed to `defineRoute()`. They tell `localizePath()` and
+   * `delocalizePath()` which segments of a real URL are parameter values, so a
+   * product called `pricing` keeps its slug in `/products/pricing`.
+   *
+   * Understands `:param`, `$param`, `{$param}`, `[param]`, their optional forms,
+   * and the splats `*`, `*splat`, `$`, `[...rest]`. A path that matches no
+   * pattern is mapped segment by segment, as without this list.
+   */
+  routes?: readonly string[];
+  /**
    * Optional per-locale content/MDX slug tables (`idOrCanonicalSlug -> localizedSlug`).
    * Intended for server/build-time lookups; send only per-page `alternates()`
    * to client bundles.
@@ -89,6 +100,10 @@ export type RouteManifest<TLocale extends string = string> = {
    * Translate static segments in `canonicalPath` using `segmentsByLocale[locale]`.
    * Preserves dynamic parameter tokens (`:param`, `$param`, `[param]`, `[...rest]`,
    * `*`, `*splat`, `$`), leading/trailing slash policy, and query/hash suffixes.
+   *
+   * With `routes` in the manifest data, parameter values stay untouched as well.
+   * Only paths with a leading slash are matched against `routes`; a relative path
+   * is a fragment of a route and has all its known segments translated.
    */
   localizePath(canonicalPath: string, locale: TLocale): string;
 
@@ -97,6 +112,10 @@ export type RouteManifest<TLocale extends string = string> = {
    * segment map. Returns `null` when a segment belongs to another locale (or is
    * an untranslated canonical segment that has a different translation in `locale`),
    * while passing through unknown dynamic parameter values cleanly.
+   *
+   * With `routes` in the manifest data, parameter values stay untouched even if
+   * they equal a known segment. Returns `null` when the canonical path would
+   * belong to another route than the localized one.
    */
   delocalizePath(localizedPath: string, locale: TLocale): string | null;
 
@@ -179,6 +198,24 @@ function splitPathSuffix(input: string): { pathname: string; suffix: string } {
   return { pathname: input.slice(0, cutIndex), suffix: input.slice(cutIndex) };
 }
 
+/** Map the segments of a path and keep its slashes, query, and hash. */
+function mapPathSegments(
+  path: string,
+  map: (segments: string[], isAbsolute: boolean) => string[] | null,
+): string | null {
+  const { pathname, suffix } = splitPathSuffix(path);
+  if (pathname === "" || pathname === "/") {
+    return `${pathname}${suffix}`;
+  }
+
+  const isAbsolute = pathname.startsWith("/");
+  const mapped = map(pathname.split("/").filter(Boolean), isAbsolute);
+  if (mapped === null) {
+    return null;
+  }
+  return `${isAbsolute ? "/" : ""}${mapped.join("/")}${pathname.endsWith("/") ? "/" : ""}${suffix}`;
+}
+
 function tryDecodeSegment(segment: string): string | null {
   if (!segment.includes("%")) {
     return null;
@@ -188,6 +225,109 @@ function tryDecodeSegment(segment: string): string | null {
   } catch {
     return null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Route pattern matching
+// ---------------------------------------------------------------------------
+
+/** One position in the tree of canonical route patterns. */
+type RouteNode = {
+  fixed: Map<string, RouteNode>;
+  param?: RouteNode;
+  splat?: RouteNode;
+  isSplat?: boolean;
+  isEnd?: boolean;
+};
+
+const SPLAT_SEGMENT = /^(?:\*.*|\$|\{\$\}|\[\[?\.\.\..+\])$/;
+const PARAM_SEGMENT = /^(?::.+|\$.+|\{-?\$.+\}|\[.+\])$/;
+const OPTIONAL_SEGMENT = /^(?:.+\?|\{-\$.+\}|\[\[.+\]\])$/;
+
+function addRoutePattern(node: RouteNode, segments: readonly string[]): void {
+  const [segment, ...rest] = segments;
+  if (segment === undefined) {
+    node.isEnd = true;
+    return;
+  }
+  if (SPLAT_SEGMENT.test(segment)) {
+    node.splat ??= { fixed: new Map(), isSplat: true };
+    addRoutePattern(node.splat, rest);
+    return;
+  }
+  if (OPTIONAL_SEGMENT.test(segment)) {
+    addRoutePattern(node, rest);
+  }
+  if (PARAM_SEGMENT.test(segment)) {
+    node.param ??= { fixed: new Map() };
+    addRoutePattern(node.param, rest);
+    return;
+  }
+  const name = segment.replace(/\?$/, "");
+  let next = node.fixed.get(name);
+  if (!next) {
+    next = { fixed: new Map() };
+    node.fixed.set(name, next);
+  }
+  addRoutePattern(next, rest);
+}
+
+const STATIC = "0";
+const PARAM = "1";
+const SPLAT = "2";
+
+/**
+ * Find the most specific pattern for a path and return the kind of each segment
+ * (`STATIC`, `PARAM`, or `SPLAT`) as one string, or `null` if no pattern fits.
+ *
+ * Static segments beat parameters and parameters beat splats, from left to
+ * right, which is how TanStack Router and SvelteKit rank routes. The kinds sort
+ * the same way, so the smallest string is the best match.
+ *
+ * `names` holds the canonical segment each path segment stands for, if any.
+ */
+function matchRoutePattern(
+  root: RouteNode,
+  names: ReadonlyArray<string | undefined>,
+): string | null {
+  const reach = (nodes: Map<RouteNode, string>, node: RouteNode, kinds: string): void => {
+    const known = nodes.get(node);
+    if (known !== undefined && known <= kinds) {
+      return;
+    }
+    nodes.set(node, kinds);
+    if (node.splat) {
+      // A splat also matches zero segments.
+      reach(nodes, node.splat, kinds);
+    }
+  };
+
+  let nodes = new Map<RouteNode, string>();
+  reach(nodes, root, "");
+  for (const name of names) {
+    const next = new Map<RouteNode, string>();
+    for (const [node, kinds] of nodes) {
+      const fixed = name === undefined ? undefined : node.fixed.get(name);
+      if (fixed) {
+        reach(next, fixed, kinds + STATIC);
+      }
+      if (node.param) {
+        reach(next, node.param, kinds + PARAM);
+      }
+      if (node.isSplat) {
+        reach(next, node, kinds + SPLAT);
+      }
+    }
+    nodes = next;
+  }
+
+  let best: string | null = null;
+  for (const [node, kinds] of nodes) {
+    if (node.isEnd && (best === null || kinds < best)) {
+      best = kinds;
+    }
+  }
+  return best;
 }
 
 function resolveManifestLocales<TLocale extends string>(
@@ -239,6 +379,14 @@ export function validateRouteManifest<TLocale extends string>(
   const locales = resolveManifestLocales(data);
   const localeSet = new Set<string>(locales);
   const issues: Array<RouteManifestIssue<TLocale>> = [];
+
+  const routes: unknown = data.routes;
+  if (
+    routes !== undefined &&
+    !(Array.isArray(routes) && routes.every((route) => typeof route === "string"))
+  ) {
+    throw new TypeError("Route manifest routes must be an array of strings when provided.");
+  }
 
   if (data.sourceLocale !== undefined) {
     if (
@@ -456,32 +604,65 @@ export function createRouteManifest<TLocale extends string>(
     }
   };
 
+  let routeTree: RouteNode | undefined;
+  for (const route of data.routes ?? []) {
+    routeTree ??= { fixed: new Map() };
+    addRoutePattern(routeTree, route.split("/").filter(Boolean));
+  }
+
+  /** Canonical names of canonical segments, which a `URL` object percent-encodes. */
+  const canonicalNames = (segments: readonly string[], locale: TLocale): string[] => {
+    const forward = forwardSegments.get(locale)!;
+    return segments.map((segment) =>
+      forward.has(segment) ? segment : (tryDecodeSegment(segment) ?? segment),
+    );
+  };
+
   const localizePath = (canonicalPath: string, locale: TLocale): string => {
     if (typeof canonicalPath !== "string") {
       throw new TypeError("localizePath: canonicalPath must be a string.");
     }
     assertKnownLocale(locale);
 
-    const { pathname, suffix } = splitPathSuffix(canonicalPath);
-    if (pathname === "" || pathname === "/") {
-      return `${pathname}${suffix}`;
+    return mapPathSegments(canonicalPath, (segments, isAbsolute) => {
+      const forward = forwardSegments.get(locale)!;
+      const names = canonicalNames(segments, locale);
+      const kinds = routeTree && isAbsolute ? matchRoutePattern(routeTree, names) : null;
+
+      return segments.map((segment, index) => {
+        const translate = kinds ? kinds[index] === STATIC : !isDynamicRouteSegment(segment);
+        return translate ? (forward.get(names[index]!) ?? segment) : segment;
+      });
+    })!;
+  };
+
+  /** Match a localized path against the route patterns, `undefined` if none fits. */
+  const delocalizeByRoute = (
+    segments: readonly string[],
+    locale: TLocale,
+  ): string[] | null | undefined => {
+    const forward = forwardSegments.get(locale)!;
+    const reverse = reverseSegments.get(locale)!;
+    const translated = segments.map((segment) => {
+      const decoded = tryDecodeSegment(segment);
+      return reverse.get(segment) ?? (decoded === null ? undefined : reverse.get(decoded));
+    });
+    // A segment without a table entry has the same form in every locale.
+    const names = canonicalNames(segments, locale).map(
+      (name, index) => translated[index] ?? (forward.has(name) ? undefined : name),
+    );
+    const kinds = matchRoutePattern(routeTree!, names);
+    if (kinds === null) {
+      return undefined;
     }
 
-    const hasLeadingSlash = pathname.startsWith("/");
-    const hasTrailingSlash = pathname.endsWith("/");
-    const segments = pathname.split("/").filter(Boolean);
-    const table = forwardSegments.get(locale)!;
-
-    const localizedSegments = segments.map((segment) => {
-      if (isDynamicRouteSegment(segment)) {
-        return segment;
-      }
-      return table.get(segment) ?? segment;
-    });
-
-    const joined = localizedSegments.join("/");
-    const rebuilt = `${hasLeadingSlash ? "/" : ""}${joined}${hasTrailingSlash ? "/" : ""}`;
-    return `${rebuilt}${suffix}`;
+    const canonical = segments.map((segment, index) =>
+      kinds[index] === STATIC ? (translated[index] ?? segment) : segment,
+    );
+    // A parameter value can equal a static canonical segment next to it. The
+    // router would then open that other route, so the path has no canonical form.
+    const reached = matchRoutePattern(routeTree!, canonicalNames(canonical, locale));
+    return reached === kinds ? canonical : null;
   };
 
   const delocalizePath = (localizedPath: string, locale: TLocale): string | null => {
@@ -490,51 +671,48 @@ export function createRouteManifest<TLocale extends string>(
     }
     assertKnownLocale(locale);
 
-    const { pathname, suffix } = splitPathSuffix(localizedPath);
-    if (pathname === "" || pathname === "/") {
-      return `${pathname}${suffix}`;
-    }
-
-    const hasLeadingSlash = pathname.startsWith("/");
-    const hasTrailingSlash = pathname.endsWith("/");
-    const segments = pathname.split("/").filter(Boolean);
-    const reverse = reverseSegments.get(locale)!;
-
-    const canonicalSegments: string[] = [];
-    for (const segment of segments) {
-      if (isDynamicRouteSegment(segment)) {
-        canonicalSegments.push(segment);
-        continue;
+    return mapPathSegments(localizedPath, (segments, isAbsolute) => {
+      if (routeTree && isAbsolute) {
+        const byRoute = delocalizeByRoute(segments, locale);
+        if (byRoute !== undefined) {
+          return byRoute;
+        }
       }
 
-      const direct = reverse.get(segment);
-      if (direct !== undefined) {
-        canonicalSegments.push(direct);
-        continue;
-      }
-
-      if (allKnownSegments.has(segment)) {
-        return null;
-      }
-
-      const decoded = tryDecodeSegment(segment);
-      if (decoded !== null) {
-        const decodedMatch = reverse.get(decoded);
-        if (decodedMatch !== undefined) {
-          canonicalSegments.push(decodedMatch);
+      const reverse = reverseSegments.get(locale)!;
+      const canonicalSegments: string[] = [];
+      for (const segment of segments) {
+        if (isDynamicRouteSegment(segment)) {
+          canonicalSegments.push(segment);
           continue;
         }
-        if (allKnownSegments.has(decoded)) {
+
+        const direct = reverse.get(segment);
+        if (direct !== undefined) {
+          canonicalSegments.push(direct);
+          continue;
+        }
+
+        if (allKnownSegments.has(segment)) {
           return null;
         }
+
+        const decoded = tryDecodeSegment(segment);
+        if (decoded !== null) {
+          const decodedMatch = reverse.get(decoded);
+          if (decodedMatch !== undefined) {
+            canonicalSegments.push(decodedMatch);
+            continue;
+          }
+          if (allKnownSegments.has(decoded)) {
+            return null;
+          }
+        }
+
+        canonicalSegments.push(segment);
       }
-
-      canonicalSegments.push(segment);
-    }
-
-    const joined = canonicalSegments.join("/");
-    const rebuilt = `${hasLeadingSlash ? "/" : ""}${joined}${hasTrailingSlash ? "/" : ""}`;
-    return `${rebuilt}${suffix}`;
+      return canonicalSegments;
+    });
   };
 
   const localizeSlug = (idOrSlug: string, locale: TLocale): string | null => {
@@ -958,7 +1136,9 @@ export function expandLocalizedRoutes<
 
     if (path !== undefined) {
       expanded.canonicalPath = path;
-      const localized = manifest.localizePath(path, locale);
+      // Every static segment of a pattern is a route segment, and a child path
+      // is only a part of one. Relative paths aren't matched against `routes`.
+      const localized = manifest.localizePath(path.replace(/^\/+/, ""), locale);
       expanded.path = formatExpandedPath(
         localized,
         locale,

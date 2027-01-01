@@ -334,6 +334,9 @@ import it pay zero runtime or bundle overhead in `@palamedes/core`,
   content/MDX slug tables against invalid segments and per-locale collisions,
   then expose `localizePath()`, `delocalizePath()`, `localizeSlug()`,
   `delocalizeSlug()`, and `alternates()` for O(locales) per-page client payloads.
+  Pass the canonical patterns as `routes` to keep
+  [parameter values that equal a route segment](../localized-routes.md#parameter-values-that-equal-a-route-segment)
+  untouched.
 - `createTanStackRewrite(manifest, controls, options?)`: builds a `{ input, output }`
   URL rewrite pair for TanStack Router / Start `rewrite`.
 - `createSvelteKitReroute(manifest, controls, options?)`: builds a `reroute`

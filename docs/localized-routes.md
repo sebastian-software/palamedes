@@ -167,6 +167,43 @@ import { routeManifestData } from "./.palamedes/routes.mjs";
 export const routeManifest = createRouteManifest(routeManifestData);
 ```
 
+### Parameter Values That Equal A Route Segment
+
+A compiled manifest knows the translated segments, but not which part of a URL
+is a parameter. If `/pricing` is a route and a product is called `pricing` too,
+`/de/produkte/pricing` looks like a mix of two languages. Pass your canonical
+patterns as `routes`, and parameter values stay as they are:
+
+```ts
+import { createRouteManifest } from "@palamedes/core/routes";
+import { routeManifestData } from "palamedes:routes";
+import { ABOUT_ROUTE, COMPARE_ROUTE, PRODUCT_ROUTE } from "./routes";
+
+export const routeManifest = createRouteManifest({
+  ...routeManifestData,
+  routes: [PRODUCT_ROUTE, COMPARE_ROUTE, ABOUT_ROUTE],
+});
+
+routeManifest.delocalizePath("/produkte/pricing", "de"); // "/products/pricing"
+```
+
+- `localizePath()` and `delocalizePath()` look for the most specific pattern and
+  translate only its static segments. From left to right, static segments win
+  over parameters, and parameters win over splats.
+- Write the patterns without a locale prefix: `/products/:slug`, not
+  `/$locale/products/$slug`. The parameter syntax of your router works.
+- A path that matches no pattern is translated segment by segment, as without
+  `routes`. The same goes for a path without a leading slash.
+- A parameter can't share its value with a static segment next to it. With
+  `/products/compare` and `/products/:slug`, no product can be called `compare`
+  or its German translation.
+- Translated MDX slugs are segments of the same table. Leave their dynamic route,
+  such as `/docs/:slug`, out of `routes`. Otherwise the slug counts as a
+  parameter value and isn't translated.
+
+Without `routes`, a parameter value must not equal any canonical or translated
+segment.
+
 ## 5. Connect Native Framework Router Hooks
 
 Palamedes does not wrap `<Link>`, replace router middleware, or take over
