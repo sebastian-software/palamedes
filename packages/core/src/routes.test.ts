@@ -128,6 +128,16 @@ describe("validateRouteManifest & createRouteManifest", () => {
     expect(manifest.delocalizePath("/health", "de")).toBe("/health");
   });
 
+  it("translates canonical segments that a URL object percent-encodes", () => {
+    const manifest = createRouteManifest({
+      segmentsByLocale: { de: { "über-uns": "über-uns" }, en: { "über-uns": "about" } },
+    });
+    const { pathname } = new URL("https://example.com/über-uns");
+
+    expect(pathname).toBe("/%C3%BCber-uns");
+    expect(manifest.localizePath(pathname, "en")).toBe("/about");
+  });
+
   it("rejects cross-locale segment mismatches in delocalizePath", () => {
     const manifest = createRouteManifest(baseManifestData);
 
@@ -259,6 +269,8 @@ describe("validateRouteManifest & createRouteManifest", () => {
       "a\\b",
       "products?ref=1",
       "products#top",
+      // The encoded form of `ä` would be a second name for the same URL.
+      "%C3%A4",
       "my products",
       "line\nbreak",
       ":slug",
@@ -334,6 +346,234 @@ describe("validateRouteManifest & createRouteManifest", () => {
     expect(() => manifest.delocalizeSlug("erste-schritte", "es")).toThrow(
       "Unknown route manifest locale",
     );
+  });
+});
+
+describe("route patterns (`routes`)", () => {
+  const routes = [
+    "/products/:slug",
+    "/products/compare",
+    "/blog/:slug",
+    "/tags/:tag",
+    "/pricing",
+    "/guides/[...path]",
+  ];
+  const data = {
+    locales: ["en", "de"] as const,
+    sourceLocale: "en" as const,
+    segmentsByLocale: {
+      en: {
+        products: "products",
+        compare: "compare",
+        pricing: "pricing",
+        blog: "blog",
+        guides: "guides",
+      },
+      de: {
+        products: "produkte",
+        compare: "vergleich",
+        pricing: "preise",
+        blog: "blog",
+        guides: "anleitungen",
+      },
+    },
+  } satisfies RouteManifestData<"en" | "de">;
+  const manifest = createRouteManifest({ ...data, routes });
+  const withRoutes = (...patterns: string[]) => createRouteManifest({ ...data, routes: patterns });
+
+  it("keeps parameter values that equal a known segment", () => {
+    for (const [canonical, localized, locale] of [
+      ["/blog/preise", "/blog/preise", "de"],
+      ["/blog/pricing", "/blog/pricing", "de"],
+      ["/products/pricing", "/produkte/pricing", "de"],
+      ["/products/produkte/", "/produkte/produkte/", "de"],
+      ["/tags/produkte", "/tags/produkte", "en"],
+      ["/guides/products/pricing?q=blog", "/anleitungen/products/pricing?q=blog", "de"],
+      ["/products/compare", "/produkte/vergleich", "de"],
+      ["/pricing", "/preise", "de"],
+    ] as const) {
+      expect(manifest.localizePath(canonical, locale)).toBe(localized);
+      expect(manifest.delocalizePath(localized, locale)).toBe(canonical);
+    }
+    expect(manifest.alternates("/products/pricing")).toStrictEqual({
+      en: "/products/pricing",
+      de: "/produkte/pricing",
+    });
+  });
+
+  it("still rejects segments of another locale in static positions", () => {
+    expect(manifest.delocalizePath("/products/pricing", "de")).toBeNull();
+    expect(manifest.delocalizePath("/preise", "en")).toBeNull();
+    // `compare` can't be a German product slug: `/products/compare` is the comparison page.
+    expect(manifest.delocalizePath("/produkte/compare", "de")).toBeNull();
+  });
+
+  it("maps paths without a matching pattern segment by segment", () => {
+    expect(manifest.localizePath("/health/pricing", "de")).toBe("/health/preise");
+    expect(manifest.delocalizePath("/health/preise", "de")).toBe("/health/pricing");
+    // A relative path is a part of a route, so no position in it is a known parameter.
+    expect(manifest.localizePath("blog/pricing", "de")).toBe("blog/preise");
+  });
+
+  it("prefers static segments over parameters over splats from left to right", () => {
+    const ranked = withRoutes("/*", "/:page/pricing", "/products/:slug", "/:page");
+
+    expect(ranked.localizePath("/products/pricing", "de")).toBe("/produkte/pricing");
+    expect(ranked.localizePath("/blog/pricing", "de")).toBe("/blog/preise");
+    expect(ranked.localizePath("/pricing", "de")).toBe("/pricing");
+    expect(ranked.localizePath("/products/pricing/blog", "de")).toBe("/products/pricing/blog");
+    // Falls back from `/products/:slug` when a longer static match leads nowhere.
+    expect(withRoutes("/products/compare/blog", "/:a/:b").localizePath("/products/x", "de")).toBe(
+      "/products/x",
+    );
+  });
+
+  it("understands the parameter syntax of the supported routers", () => {
+    const expectations = [
+      [[":slug", "$slug", "{$slug}", "[slug]", "[slug=word]"], ["/products/pricing"]],
+      [
+        [":slug?", "{-$slug}", "[[slug]]"],
+        ["/products/pricing", "/products"],
+      ],
+      [
+        ["*", "*path", "$", "{$}", "[...path]", "[[...path]]"],
+        ["/products", "/products/pricing", "/products/pricing/blog/products"],
+      ],
+    ] as const;
+    for (const [segments, paths] of expectations) {
+      for (const segment of segments) {
+        const router = withRoutes(`/products/${segment}`);
+        for (const path of paths) {
+          const localized = path.replace("/products", "/produkte");
+          expect({ segment, path: router.localizePath(path, "de") }).toStrictEqual({
+            segment,
+            path: localized,
+          });
+          expect({ segment, path: router.delocalizePath(localized, "de") }).toStrictEqual({
+            segment,
+            path,
+          });
+        }
+      }
+    }
+  });
+
+  it("rejects patterns whose ranking differs between routers", () => {
+    const issues = (route: string) => validateRouteManifest({ ...data, routes: [route] });
+
+    for (const route of ["/guides/[...path]/compare", "/:lang?/products", "/*/*", "/a/$/:b?"]) {
+      expect(issues(route)).toStrictEqual([
+        {
+          code: "invalid-route",
+          route,
+          reason: expect.stringMatching(/only supported at the end/u),
+        },
+      ]);
+    }
+    for (const route of ["/blog/pricing?", "/post-{$id}", "/v[version]", "/files/:path*", "/a?b"]) {
+      expect(issues(route)).toStrictEqual([
+        { code: "invalid-route", route, reason: expect.stringMatching(/plain text or a single/u) },
+      ]);
+    }
+    expect(() => withRoutes("/*/products")).toThrow(/invalid-route.*\/\*\/products/u);
+  });
+
+  it("finds parameters regardless of case, like TanStack Router and React Router", () => {
+    // Only the static segment decides where the slug is. Its own spelling stays for the router.
+    expect(manifest.delocalizePath("/Blog/preise", "de")).toBe("/Blog/preise");
+    expect(manifest.localizePath("/Blog/pricing", "de")).toBe("/Blog/pricing");
+    expect(manifest.delocalizePath("/produkte/Compare", "de")).toBeNull();
+    // The canonical URL isn't a German one, in any spelling.
+    expect(manifest.delocalizePath("/Products/widget", "de")).toBeNull();
+  });
+
+  it("returns null if the router would open another route", () => {
+    // German `gift` is `/poison`. In this spelling it isn't translated, but `/gift` would match.
+    const friends = createRouteManifest({
+      segmentsByLocale: {
+        en: { gift: "gift", poison: "poison" },
+        de: { gift: "geschenk", poison: "gift" },
+      },
+      routes: ["/gift", "/poison"],
+    });
+    expect(friends.delocalizePath("/gift", "de")).toBe("/poison");
+    expect(friends.delocalizePath("/Gift", "de")).toBeNull();
+  });
+
+  it("keeps repeated slashes inside a path but not in front of it", () => {
+    expect(manifest.delocalizePath("/anleitungen/a//pricing/", "de")).toBe("/guides/a//pricing/");
+    expect(manifest.localizePath("/guides/a//pricing/", "de")).toBe("/anleitungen/a//pricing/");
+    expect(manifest.localizePath("//products", "de")).toBe("/produkte");
+    expect(manifest.delocalizePath("//", "de")).toBe("/");
+  });
+
+  it("matches percent-encoded segments", () => {
+    const encoded = createRouteManifest({
+      segmentsByLocale: {
+        de: { "über-uns": "über-uns", größe: "größe" },
+        en: { "über-uns": "about", größe: "size" },
+      },
+      routes: ["/über-uns/:topic"],
+    });
+    const { pathname } = new URL("https://example.com/über-uns/größe");
+
+    expect(encoded.localizePath(pathname, "en")).toBe("/about/gr%C3%B6%C3%9Fe");
+    expect(encoded.delocalizePath("/about/gr%C3%B6%C3%9Fe", "en")).toBe(
+      "/über-uns/gr%C3%B6%C3%9Fe",
+    );
+  });
+
+  it("expands nested route configs without treating child paths as full routes", () => {
+    const pages = withRoutes("/:page", "/:page/:section");
+    const [expanded] = expandLocalizedRoutes(
+      pages,
+      [{ path: "/products", file: "a.tsx", children: [{ path: "pricing", file: "b.tsx" }] }],
+      { locales: ["de"] },
+    );
+    expect(expanded).toMatchObject({ path: "/de/produkte", children: [{ path: "preise" }] });
+  });
+
+  it("expands optional segments in the middle of a pattern", () => {
+    const expanded = expandLocalizedRoutes(
+      manifest,
+      [
+        { path: "/products/:id?/pricing", file: "a.tsx" },
+        { path: "products?/compare?", file: "b.tsx" },
+      ],
+      { locales: ["de"] },
+    );
+    expect(expanded.map((route) => route.path)).toStrictEqual([
+      "/de/produkte/:id?/preise",
+      "de/produkte?/vergleich?",
+    ]);
+  });
+
+  it("gives router hooks the parameter value from the URL", () => {
+    const controls = defineLocaleControls({
+      locales: ["en", "de"] as const,
+      defaultLocale: "en",
+    });
+    const rewrite = createTanStackRewrite(manifest, controls);
+    const reroute = createSvelteKitReroute(manifest, controls);
+
+    for (const [external, internal] of [
+      ["/de/blog/preise", "/de/blog/preise"],
+      ["/de/produkte/pricing", "/de/products/pricing"],
+      ["/en/tags/produkte", "/en/tags/produkte"],
+    ] as const) {
+      const url = new URL(external, "https://example.com");
+      const input = rewrite.input({ url }) as URL;
+      expect(input.pathname).toBe(internal);
+      expect((rewrite.output({ url: input }) as URL).pathname).toBe(external);
+      expect(reroute({ url })).toBe(internal.slice(3));
+    }
+  });
+
+  it("rejects malformed pattern lists", () => {
+    for (const bad of ["/products/:slug", [1], {}]) {
+      // @ts-expect-error Exercise untyped runtime callers.
+      expect(() => createRouteManifest({ ...data, routes: bad })).toThrow(/routes must be/u);
+    }
   });
 });
 
@@ -427,6 +667,125 @@ describe("createTanStackRewrite", () => {
     );
   });
 
+  describe("with preserveLocalePrefix: false in route mode", () => {
+    const controls = defineLocaleControls({
+      locales: ["en", "de", "fr"] as const,
+      defaultLocale: "en",
+    });
+    const path = (result: URL | string): string => (result as URL).href.slice(19);
+    const at = (pathname: string): { url: URL } => ({
+      url: new URL(pathname, "https://example.com"),
+    });
+
+    it("restores the locale prefix that input removed", () => {
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+      });
+
+      for (const [external, internal] of [
+        ["/de/produkte/widget?tab=specs#reviews", "/products/widget?tab=specs#reviews"],
+        ["/de/preise/", "/pricing/"],
+        ["/de/health", "/health"],
+        ["/de", "/"],
+      ] as const) {
+        expect(path(rewrite.input(at(external)))).toBe(internal);
+        expect(path(rewrite.output(at(internal)))).toBe(external);
+      }
+      // `/de/` and `/de` are the same page, so its links use one form.
+      expect(path(rewrite.input(at("/de/")))).toBe("/");
+    });
+
+    it("takes the locale of a public URL from its prefix", () => {
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+      });
+
+      expect(path(rewrite.input(at("/fr/produits/widget")))).toBe("/products/widget");
+    });
+
+    it("keeps a first parameter that equals a locale", () => {
+      // `/:country/pricing`, where `de` and `en` are countries as well.
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+      });
+
+      for (const [external, internal] of [
+        ["/de/en/preise", "/en/pricing"],
+        ["/de/de/preise", "/de/pricing"],
+        ["/de/de", "/de"],
+      ] as const) {
+        expect(path(rewrite.input(at(external)))).toBe(internal);
+        expect(path(rewrite.output(at(internal)))).toBe(external);
+      }
+    });
+
+    it("removes the prefix from mismatched URLs too, so output can correct them", () => {
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+      });
+
+      expect(path(rewrite.input(at("/de/products/widget")))).toBe("/products/widget");
+      expect(path(rewrite.output(at("/products/widget")))).toBe("/de/produkte/widget");
+      // A French segment has no German form. The URL stays as it is, and the router finds no route.
+      expect(path(rewrite.input(at("/de/produits/widget")))).toBe("/produits/widget");
+      expect(path(rewrite.output(at("/produits/widget")))).toBe("/de/produits/widget");
+
+      const strict = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+        onMismatch: ({ url }) => new URL("/404", url),
+      });
+      expect(path(strict.input(at("/de/products/widget")))).toBe("/404");
+    });
+
+    it("ignores repeated slashes in front of the locale", () => {
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+      });
+
+      expect(path(rewrite.input({ url: new URL("https://example.com//de/preise") }))).toBe(
+        "/pricing",
+      );
+    });
+
+    it("asks the resolver for URLs without a locale and accepts null", () => {
+      const seen: string[] = [];
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale(url) {
+          seen.push(url.pathname);
+          return url.pathname.startsWith("/api/") ? null : "de";
+        },
+      });
+
+      const api = at("/api/health");
+      expect(rewrite.input(api)).toBe(api.url);
+      expect(rewrite.output(api)).toBe(api.url);
+      expect(path(rewrite.input(at("/produkte/widget")))).toBe("/products/widget");
+      expect(seen).toStrictEqual(["/api/health", "/api/health", "/produkte/widget"]);
+    });
+
+    it("requires a resolver, because internal URLs have no locale", () => {
+      expect(() =>
+        createTanStackRewrite(manifest, controls, { preserveLocalePrefix: false }),
+      ).toThrow(/requires resolveLocale/u);
+      // With the locale in the host there is no prefix to restore.
+      const subdomains = defineLocaleControls({
+        locales: ["en", "de", "fr"] as const,
+        defaultLocale: "en",
+        hosts: { mode: "subdomain" },
+      });
+      expect(() =>
+        createTanStackRewrite(manifest, subdomains, { preserveLocalePrefix: false }),
+      ).not.toThrow();
+    });
+  });
+
   it("handles cross-locale mismatches cleanly with optional onMismatch hook", () => {
     const controls = defineLocaleControls({
       locales: ["en", "de", "fr"] as const,
@@ -441,6 +800,55 @@ describe("createTanStackRewrite", () => {
       onMismatch: ({ url, locale }) => new URL(`/${locale}/404`, url.origin),
     });
     expect((strictRewrite.input({ url: mismatched }) as URL).pathname).toBe("/de/404");
+  });
+});
+
+describe("createTanStackRewrite redirects", () => {
+  const controls = defineLocaleControls({
+    locales: ["en", "de", "fr"] as const,
+    defaultLocale: "en",
+  });
+  // The German names of `a` and `b` are swapped.
+  const segmentsByLocale = { en: { a: "a", b: "b" }, de: { a: "b", b: "a" }, fr: { a: "only-fr" } };
+
+  it.each([
+    ["with routes", ["/a/a", "/a/b"], "/de/A/a"],
+    ["without routes", undefined, "/de/only-fr/a"],
+  ])("never lead in a circle %s", (_, routes, entry) => {
+    const swapped = createRouteManifest({ segmentsByLocale, routes });
+    for (const options of [
+      {},
+      { preserveLocalePrefix: false, resolveLocale: () => "de" as const },
+    ]) {
+      const rewrite = createTanStackRewrite(swapped, controls, options);
+      const next = (url: URL): URL => rewrite.output({ url: rewrite.input({ url }) as URL }) as URL;
+      const once = next(new URL(entry, "https://example.com"));
+      expect(next(once).href).toBe(once.href);
+    }
+  });
+});
+
+describe("custom locale resolvers with a host-based strategy", () => {
+  it("leave a first parameter that equals the locale in place", () => {
+    const controls = defineLocaleControls({
+      locales: ["en", "de"] as const,
+      defaultLocale: "en",
+      hosts: { mode: "subdomain" },
+    });
+    const manifest = createRouteManifest({
+      segmentsByLocale: { en: { pricing: "pricing" }, de: { pricing: "preise" } },
+      routes: ["/$country/pricing"],
+    });
+    const resolveLocale = () => "de" as const;
+    const rewrite = createTanStackRewrite(manifest, controls, { resolveLocale });
+    const url = new URL("https://de.example.com/de/preise");
+
+    const internal = rewrite.input({ url }) as URL;
+    expect(internal.pathname).toBe("/de/pricing");
+    expect((rewrite.output({ url: internal }) as URL).href).toBe(url.href);
+    expect(createSvelteKitReroute(manifest, controls, { resolveLocale })({ url })).toBe(
+      "/de/pricing",
+    );
   });
 });
 

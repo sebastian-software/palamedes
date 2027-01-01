@@ -1501,7 +1501,12 @@ fn extract_from_define_route_call(
     let comment = format!("Static route segment from {route_path}");
     let mut records = Vec::new();
     for segment in route_path.split('/') {
-        if segment.is_empty() || is_dynamic_route_segment(segment) {
+        if is_dynamic_route_segment(segment) {
+            continue;
+        }
+        // React Router marks optional static segments as in `/users/:id/edit?`.
+        let segment = segment.strip_suffix('?').unwrap_or(segment);
+        if segment.is_empty() {
             continue;
         }
         records.push(ExtractedMessageRecord {
@@ -5163,6 +5168,7 @@ export const productCompare = defineRoute("/products/compare");
 export const tanstackDoc = defineRoute("/docs/$section/{$slug}");
 export const sveltekitBlog = defineRoute("/blog/[year]/[...rest]/[[...optional]]");
 export const catchAll = defineRoute("/files/*splat/*");
+export const optionalStatic = defineRoute("/users/:id?/edit?");
 export const templateRoute = defineRoute(`/pricing/enterprise`);
 export const rootOnly = defineRoute("/");
 "#;
@@ -5211,6 +5217,16 @@ export const rootOnly = defineRoute("/");
                     "files",
                     Some("URL Slug"),
                     Some("Static route segment from /files/*splat/*"),
+                ),
+                (
+                    "users",
+                    Some("URL Slug"),
+                    Some("Static route segment from /users/:id?/edit?"),
+                ),
+                (
+                    "edit",
+                    Some("URL Slug"),
+                    Some("Static route segment from /users/:id?/edit?"),
                 ),
                 (
                     "pricing",

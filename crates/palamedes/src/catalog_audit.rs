@@ -15,8 +15,8 @@ use crate::icu_compatibility::ParsedSourceIcu;
 use crate::icu_text::RUNTIME_ICU_SYNTAX_POLICY;
 use crate::message_metadata::MessageMetadataInput;
 use crate::route_manifest::{
-    ROUTE_SLUG_COLLISION_CODE, ROUTE_SLUG_INVALID_CODE, URL_SLUG_CONTEXT, normalize_route_slug_key,
-    validate_route_slug_segment,
+    ROUTE_SLUG_COLLISION_CODE, ROUTE_SLUG_INVALID_CODE, URL_SLUG_CONTEXT,
+    is_reserved_route_segment, normalize_route_slug_key, validate_route_slug,
 };
 
 use super::catalog_artifact::{CatalogArtifactConfig, CatalogConfig, resolve_catalog_path};
@@ -297,12 +297,15 @@ fn add_route_slug_diagnostics(
 
         let seen = tracker.seen_by_locale.entry(locale.clone()).or_default();
         for message in slug_messages {
-            let Some(value) = singular_translation(message).filter(|value| !value.is_empty())
-            else {
+            let translation = singular_translation(message).filter(|value| !value.is_empty());
+            // A reserved segment breaks the manifest even while it's untranslated.
+            let Some(value) = translation.or_else(|| {
+                is_reserved_route_segment(&message.msgid).then_some(message.msgid.as_str())
+            }) else {
                 continue;
             };
 
-            if let Err(reason) = validate_route_slug_segment(value) {
+            if let Err(reason) = validate_route_slug(&message.msgid, value) {
                 result.summary.diagnostics += 1;
                 result.summary.errors += 1;
                 result.diagnostics.push(CatalogAuditDiagnostic {
@@ -1291,6 +1294,30 @@ msgstr "Hallo {{name}}"
         assert_eq!(result.summary.errors, 0);
         assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
         let _ = fs::remove_dir_all(&fixture);
+    }
+
+    #[test]
+    fn route_slug_audit_reports_a_reserved_segment_before_it_is_translated() {
+        let fixture = create_fixture_dir("catalog-audit-reserved-route-slug");
+        let locale_dir = fixture.join("src/locales");
+        fs::create_dir_all(&locale_dir).expect("locale dir");
+        fs::write(
+            locale_dir.join("en.po"),
+            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\nmsgctxt \"URL Slug\"\nmsgid \"__proto__\"\nmsgstr \"\"\n",
+        )
+        .expect("write en");
+
+        let result = audit_catalogs(CatalogAuditRequest {
+            config: config(&fixture),
+            locales: vec!["en".to_owned()],
+            checks: CatalogAuditCheckOptions::default(),
+            metadata: Vec::new(),
+        })
+        .expect("audit");
+
+        assert!(result.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "route-slug-invalid" && diagnostic.message.contains("__proto__")
+        }));
     }
 
     #[test]

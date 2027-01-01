@@ -1359,8 +1359,25 @@ catalogs:
         assert!(manifest_code.contains("export const routeManifestData = "));
         assert!(manifest_code.contains("\"en\":{\"products\":\"products\"}"));
         assert!(manifest_code.contains("\"de\":{\"products\":\"produkte\"}"));
+        // `createRouteManifest()` reads `sourceLocale`, like the one in `palamedes:routes`.
+        assert!(manifest_code.contains("\"sourceLocale\":\"en\""));
+        assert!(!manifest_code.contains("defaultLocale"));
         assert!(!manifest_code.contains("Welcome"));
         assert!(!manifest_code.contains("Willkommen"));
+
+        // Without the source locale among the compiled ones, it has no segment map to point to.
+        compile_js(
+            &config,
+            &["de".to_owned()],
+            &[],
+            false,
+            &output,
+            Some(&routes_out),
+        )
+        .expect("compile one locale with routes-out");
+        let manifest_code = fs::read_to_string(&routes_out).expect("read routes.mjs");
+        assert!(manifest_code.contains("\"locales\":[\"de\"]"));
+        assert!(!manifest_code.contains("sourceLocale"));
     }
 
     #[test]

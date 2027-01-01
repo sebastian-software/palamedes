@@ -38,7 +38,8 @@ module top level and in unbundled Node files such as React Router
 
 When `pmds extract` runs, it extracts each static segment under the
 `"URL Slug"` gettext context and automatically skips dynamic parameter tokens
-(`:param`, `$param`, `[param]`, `[...rest]`, `*`, `*splat`, `$`):
+(`:param`, `$param`, `[param]`, `[...rest]`, `*`, `*splat`, `$`). An optional
+segment such as `edit?` in React Router is extracted as `edit`:
 
 ```po
 # src/locales/en.po
@@ -104,8 +105,9 @@ configured locales:
 
 - **`route-slug-invalid`:** rejects empty segments, leading/trailing or inner
   whitespace, control characters, path separators (`/` or `\`), query or hash
-  delimiters (`?` or `#`), dot segments (`.` or `..`), and dynamic parameter
-  syntax (`:`, `*`, `$`, `[`, `]`).
+  delimiters (`?` or `#`), percent signs (write `über`, not `%C3%BCber`), dot
+  segments (`.` or `..`), dynamic parameter syntax (`:`, `*`, `$`, `[`, `]`), and
+  the reserved canonical name `__proto__`.
 - **`route-slug-collision`:** rejects two distinct canonical `"URL Slug"`
   entries that translate to the same case-insensitive segment within a locale.
 - **`route-slug-conflict`:** rejects multiple configured catalogs that assign
@@ -134,7 +136,8 @@ import routeManifest, { routeManifestData } from "palamedes:routes";
   only when a module imports `palamedes:routes`.
 - **Compact and parser-free:** the generated module imports only
   `createRouteManifest` from `@palamedes/core/routes` and contains only static
-  `segmentsByLocale` maps—zero UI strings and zero ICU formatters.
+  `segmentsByLocale` maps—zero UI strings and zero ICU formatters. Extracted MDX
+  slugs are part of these maps.
 - **TypeScript support:** `@palamedes/vite-plugin` ships ambient declarations
   for `palamedes:routes` with its package types (if your application source
   files do not reference `@palamedes/vite-plugin`, add
@@ -156,7 +159,8 @@ pnpm exec pmds catalog compile \
   --routes-out .palamedes/routes.mjs
 ```
 
-Then instantiate `createRouteManifest()` from `@palamedes/core/routes`:
+The module exports the same `routeManifestData` as `palamedes:routes`. Pass it to
+`createRouteManifest()` from `@palamedes/core/routes`:
 
 ```ts
 import { createRouteManifest } from "@palamedes/core/routes";
@@ -164,6 +168,55 @@ import { routeManifestData } from "./.palamedes/routes.mjs";
 
 export const routeManifest = createRouteManifest(routeManifestData);
 ```
+
+### Parameter Values That Equal A Route Segment
+
+A compiled manifest knows the translated segments, but not which part of a URL
+is a parameter. If `/pricing` is a route and a product is called `pricing` too,
+`/de/produkte/pricing` looks like a mix of two languages. Pass your canonical
+patterns as `routes`, and parameter values stay as they are:
+
+```ts
+import { createRouteManifest } from "@palamedes/core/routes";
+import { routeManifestData } from "palamedes:routes";
+import { ABOUT_ROUTE, COMPARE_ROUTE, PRODUCT_ROUTE } from "./routes";
+
+export const routeManifest = createRouteManifest({
+  ...routeManifestData,
+  routes: [PRODUCT_ROUTE, COMPARE_ROUTE, ABOUT_ROUTE],
+});
+
+routeManifest.delocalizePath("/produkte/pricing", "de"); // "/products/pricing"
+```
+
+- `localizePath()` and `delocalizePath()` look for the most specific pattern and
+  translate only its static segments. From left to right, static segments win
+  over parameters, and parameters win over splats. TanStack Router and SvelteKit
+  choose the same way. React Router scores the whole pattern instead, so it can
+  choose another one if several fit: for `/p/x/y` it prefers `/:a/x/y` to
+  `/p/:b/:c`.
+- Write the patterns without a locale prefix: `/products/:slug`, not
+  `/$locale/products/$slug`. The parameter syntax of your router works, but a
+  parameter has to fill a whole segment. Optional parameters and splats are only
+  allowed at the end. `createRouteManifest()` rejects anything else, such as
+  `/blog/:year?/archive`. List both variants instead: `/blog/archive` and
+  `/blog/:year/archive`.
+- SvelteKit matchers aren't evaluated: `[id=integer]` counts as `[id]`.
+- Matching ignores case, as TanStack Router and React Router do by default. Only a
+  segment in its exact spelling is translated, so `delocalizePath()` returns
+  `null` for `/Produkte/pricing`.
+- A path that matches no pattern is translated segment by segment, as without
+  `routes`. The same goes for a path without a leading slash.
+- A parameter can't share its value with a static segment next to it. With
+  `/products/compare` and `/products/:slug`, no product can be called `compare`
+  or its German translation.
+- Translated MDX slugs are segments of the same table. If a pattern matches the
+  path of an MDX page, its slug counts as a parameter value and isn't translated.
+  Leave out the dynamic route of these pages, such as `/docs/:slug`, and every
+  catch-all that covers them, such as `/*`.
+
+Without `routes`, a parameter value must not equal any canonical or translated
+segment.
 
 ## 5. Connect Native Framework Router Hooks
 
@@ -198,11 +251,43 @@ export function getRouter() {
 
 - `input` rewrites `/de/produkte/widget` to the canonical route
   `/de/products/widget` (or `/products/widget` in host-based `domain`,
-  `subdomain`, and `tld` modes, or when `preserveLocalePrefix: false`).
+  `subdomain`, and `tld` modes).
 - `output` rewrites internal canonical paths back to `/de/produkte/widget`.
 - Cross-locale mismatches (such as `/de/products/widget` when `"products"`
   translates to `"produkte"` in `de`) return the unchanged URL by default so
   your router can 404 or redirect via `onMismatch`.
+
+If your route tree has no `$locale` segment but your URLs do, set
+`preserveLocalePrefix: false`. The router then only sees `/products/widget`, so
+`output` needs `resolveLocale` to know which locale to put back. In TanStack
+Start, take it from the request on the server and from `<html lang>` in the
+browser:
+
+```ts
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+
+const currentLocale = createIsomorphicFn()
+  .server(() => locales.extractLocaleFromPath(new URL(getRequest().url).pathname))
+  .client(() => locales.normalizeLocale(document.documentElement.lang));
+
+const rewrite = createTanStackRewrite(routeManifest, locales, {
+  preserveLocalePrefix: false,
+  resolveLocale: currentLocale,
+});
+```
+
+- `input` always removes the locale from the URL, and `output` always adds the one
+  from `resolveLocale`. The first segment can therefore be a parameter that looks
+  like a locale, as in `/$country/pricing`.
+- Return `null` from `resolveLocale` only if the URL of the current page has no
+  locale. `output` then adds none, so a page that does have one would lose it.
+- If your app runs under a `basepath`, the request URL still contains it. Remove it
+  before you call `extractLocaleFromPath()`.
+- A URL with canonical segments, such as `/de/products/widget`, opens the product
+  route, and TanStack Start redirects it to `/de/produkte/widget`.
+- Link to other languages with a plain `<a href>`: client-side navigation would
+  add the current page's locale again.
 
 ### SvelteKit (`createSvelteKitReroute`)
 
@@ -282,13 +367,26 @@ const suggestion = locales.suggest({
   omits `x-default` if `xDefaultLocale` is unavailable on that page.
 - `suggest()` uses `pathnames[recommendedLocale]` for `recommendedUrl` and
   returns `null` if the recommended locale is absent from `pathnames`.
+- With locale-prefixed URLs, both replace a first segment that looks like a locale.
+  If a path can start with such a parameter, as in `/$country/pricing`, add the
+  prefix yourself: pass `/de/en/preise` instead of `/en/preise`.
 
-**Keep large content slug tables off the browser:** static application route
-segments (`segmentsByLocale`) are tiny and parser-free. If your site also has
-hundreds or thousands of MDX/CMS article slugs (`contentSlugsByLocale`), keep
-that table on the server or build side (`localizeSlug()` / `delocalizeSlug()`)
-and serialize only the current page's `routeManifest.alternates(...)` payload
-to browser components such as locale switchers.
+### What Ends Up In The Client Bundle
+
+A compiled manifest has a single table, `segmentsByLocale`. It holds the segments
+from `defineRoute()` and, with `mdx.extract-slugs: true`, the slug of every MDX
+page in every locale. TanStack Router and SvelteKit run their rewrite hooks in
+the browser as well, so importing `palamedes:routes` there puts the whole table
+into the client bundle, and every new page makes it larger.
+
+- Components that only link to the current page in other locales, such as a
+  locale switcher, don't need the manifest. Call `routeManifest.alternates(...)`
+  on the server and send them the result.
+- Keep hundreds of article slugs out of the compiled table: leave
+  `mdx.extract-slugs` off and pass the slugs as `contentSlugsByLocale` to your own
+  `createRouteManifest()` call, in a module that only server code imports.
+  `localizeSlug()` and `delocalizeSlug()` read that table. A compiled manifest
+  never contains it, so both return `null` there.
 
 ## 7. Guard Published URLs With `diffPublishedRoutes`
 

@@ -77,12 +77,16 @@ pub struct RouteManifestDiagnostic {
 pub struct RouteManifestData {
     /// Compiled locales in deterministic order.
     pub locales: Vec<String>,
-    /// Default locale for route resolution.
-    pub default_locale: String,
+    /// Source locale, if it is one of the compiled `locales`.
+    ///
+    /// `createRouteManifest()` rejects a source locale without its own map in
+    /// `segments_by_locale`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_locale: Option<String>,
     /// Explicit `locale -> (canonicalSegment -> localizedSegment)` maps.
     ///
-    /// Every locale in `locales`, including `default_locale` and every
-    /// catalog's source locale, has an explicit map entry.
+    /// Every locale in `locales`, including `source_locale`, has an explicit
+    /// map entry.
     pub segments_by_locale: BTreeMap<String, BTreeMap<String, String>>,
 }
 
@@ -105,8 +109,22 @@ pub struct RouteManifestResult {
     pub code: Option<String>,
 }
 
+/// A canonical segment becomes a key of an object literal in the generated
+/// module, where `__proto__` would set the prototype and vanish without a trace.
+pub(crate) fn is_reserved_route_segment(canonical: &str) -> bool {
+    canonical == "__proto__"
+}
+
+/// Validates a localized URL slug and the canonical segment it belongs to.
+pub(crate) fn validate_route_slug(canonical: &str, localized: &str) -> Result<(), &'static str> {
+    if is_reserved_route_segment(canonical) {
+        return Err("a route segment must not be called '__proto__'");
+    }
+    validate_route_slug_segment(localized)
+}
+
 /// Validates that a single localized URL slug segment is safe for URL paths.
-pub(crate) fn validate_route_slug_segment(slug: &str) -> Result<(), &'static str> {
+fn validate_route_slug_segment(slug: &str) -> Result<(), &'static str> {
     if slug.is_empty() {
         return Err("route slug segment must not be empty");
     }
@@ -124,6 +142,11 @@ pub(crate) fn validate_route_slug_segment(slug: &str) -> Result<(), &'static str
     }
     if slug.contains('?') || slug.contains('#') {
         return Err("route slug segment must not contain '?' or '#'");
+    }
+    if slug.contains('%') {
+        return Err(
+            "route slug segment must not contain '%'; write encoded characters as plain text",
+        );
     }
     if slug.contains(':')
         || slug.contains('*')
@@ -318,7 +341,7 @@ pub fn compile_route_manifest(
                 let (localized_segment, resolved_path) =
                     resolved.unwrap_or_else(|| (canonical_segment.clone(), source_path.clone()));
 
-                if let Err(reason) = validate_route_slug_segment(&localized_segment) {
+                if let Err(reason) = validate_route_slug(canonical_segment, &localized_segment) {
                     diagnostics.push(RouteManifestDiagnostic {
                         severity: CatalogDiagnosticSeverity::Error,
                         code: ROUTE_SLUG_INVALID_CODE.to_owned(),
@@ -413,7 +436,9 @@ pub fn compile_route_manifest(
     } else {
         Some(render_route_manifest_module(&RouteManifestData {
             locales: locales.clone(),
-            default_locale: default_locale.clone(),
+            source_locale: locales
+                .contains(&default_locale)
+                .then(|| default_locale.clone()),
             segments_by_locale: segments_by_locale.clone(),
         })?)
     };
@@ -625,6 +650,12 @@ msgstr "ueber-uns"
     }
 
     #[test]
+    fn rejects_percent_encoded_slugs() {
+        assert!(super::validate_route_slug("about", "über").is_ok());
+        assert!(super::validate_route_slug("about", "%C3%BCber").is_err());
+    }
+
+    #[test]
     fn rejects_invalid_slugs_and_per_locale_collisions() {
         let fixture = create_fixture_dir("route-manifest-errors");
         let locale_dir = fixture.join("src/locales");
@@ -646,6 +677,10 @@ msgstr ""
 msgctxt "URL Slug"
 msgid "broken"
 msgstr ""
+
+msgctxt "URL Slug"
+msgid "__proto__"
+msgstr ""
 "#,
         )
         .expect("write en");
@@ -666,6 +701,10 @@ msgstr "Produkte"
 msgctxt "URL Slug"
 msgid "broken"
 msgstr "bad/slug"
+
+msgctxt "URL Slug"
+msgid "__proto__"
+msgstr "beispiel"
 "#,
         )
         .expect("write de");
@@ -697,6 +736,12 @@ msgstr "bad/slug"
                     .as_ref()
                     .and_then(|key| key.context.as_deref())
                     == Some(URL_SLUG_CONTEXT)
+        }));
+        // As a key of the generated object literal it would silently set the prototype.
+        assert!(result.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == ROUTE_SLUG_INVALID_CODE
+                && diagnostic.slug.as_deref() == Some("beispiel")
+                && diagnostic.message.contains("__proto__")
         }));
         assert!(result.diagnostics.iter().any(|diagnostic| {
             diagnostic.code == ROUTE_SLUG_COLLISION_CODE
