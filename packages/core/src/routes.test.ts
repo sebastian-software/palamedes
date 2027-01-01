@@ -269,6 +269,8 @@ describe("validateRouteManifest & createRouteManifest", () => {
       "a\\b",
       "products?ref=1",
       "products#top",
+      // The encoded form of `ä` would be a second name for the same URL.
+      "%C3%A4",
       "my products",
       "line\nbreak",
       ":slug",

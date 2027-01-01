@@ -143,6 +143,11 @@ fn validate_route_slug_segment(slug: &str) -> Result<(), &'static str> {
     if slug.contains('?') || slug.contains('#') {
         return Err("route slug segment must not contain '?' or '#'");
     }
+    if slug.contains('%') {
+        return Err(
+            "route slug segment must not contain '%'; write encoded characters as plain text",
+        );
+    }
     if slug.contains(':')
         || slug.contains('*')
         || slug.contains('$')
@@ -642,6 +647,12 @@ msgstr "ueber-uns"
         assert_eq!(result.segments_by_locale["en"]["impressum"], "imprint");
         assert_eq!(result.segments_by_locale["de"]["products"], "produkte");
         assert_eq!(result.segments_by_locale["de"]["impressum"], "impressum");
+    }
+
+    #[test]
+    fn rejects_percent_encoded_slugs() {
+        assert!(super::validate_route_slug("about", "über").is_ok());
+        assert!(super::validate_route_slug("about", "%C3%BCber").is_err());
     }
 
     #[test]

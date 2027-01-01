@@ -176,6 +176,9 @@ function validateStaticSegmentValue(segment: unknown): string | null {
   if (/[?#]/.test(segment)) {
     return "query (?) and hash (#) delimiters are not allowed in URL segments";
   }
+  if (segment.includes("%")) {
+    return "percent signs are not allowed in URL segments; write encoded characters as plain text";
+  }
   if (/\s/.test(segment)) {
     return "whitespace is not allowed in URL segments";
   }
@@ -385,7 +388,7 @@ function resolveManifestLocales<TLocale extends string>(
 /**
  * Validate a `RouteManifestData` object without throwing on content errors.
  *
- * Detects missing locale tables, invalid URL segments (`/`, `?`, `#`,
+ * Detects missing locale tables, invalid URL segments (`/`, `?`, `#`, `%`,
  * whitespace, control characters, dot segments, or parameter syntax), and
  * per-locale forward/reverse collisions in both `segmentsByLocale` and
  * `contentSlugsByLocale`.

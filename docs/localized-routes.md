@@ -105,8 +105,9 @@ configured locales:
 
 - **`route-slug-invalid`:** rejects empty segments, leading/trailing or inner
   whitespace, control characters, path separators (`/` or `\`), query or hash
-  delimiters (`?` or `#`), dot segments (`.` or `..`), dynamic parameter
-  syntax (`:`, `*`, `$`, `[`, `]`), and the reserved canonical name `__proto__`.
+  delimiters (`?` or `#`), percent signs (write `über`, not `%C3%BCber`), dot
+  segments (`.` or `..`), dynamic parameter syntax (`:`, `*`, `$`, `[`, `]`), and
+  the reserved canonical name `__proto__`.
 - **`route-slug-collision`:** rejects two distinct canonical `"URL Slug"`
   entries that translate to the same case-insensitive segment within a locale.
 - **`route-slug-conflict`:** rejects multiple configured catalogs that assign
