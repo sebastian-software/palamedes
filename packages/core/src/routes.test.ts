@@ -443,8 +443,14 @@ describe("route patterns (`routes`)", () => {
         const router = withRoutes(`/products/${segment}`);
         for (const path of paths) {
           const localized = path.replace("/products", "/produkte");
-          expect(router.localizePath(path, "de"), segment).toBe(localized);
-          expect(router.delocalizePath(localized, "de"), segment).toBe(path);
+          expect({ segment, path: router.localizePath(path, "de") }).toStrictEqual({
+            segment,
+            path: localized,
+          });
+          expect({ segment, path: router.delocalizePath(localized, "de") }).toStrictEqual({
+            segment,
+            path,
+          });
         }
       }
     }
@@ -648,7 +654,7 @@ describe("createTanStackRewrite", () => {
       const seen: string[] = [];
       const rewrite = createTanStackRewrite(manifest, controls, {
         preserveLocalePrefix: false,
-        resolveLocale: (url) => {
+        resolveLocale(url) {
           seen.push(url.pathname);
           return url.pathname.startsWith("/api/") ? null : "de";
         },

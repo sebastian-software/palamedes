@@ -39,10 +39,9 @@ manifests via `palamedes:routes` and `pmds catalog compile --routes-out`). Those
 helpers plug into native framework router hooks without framework-specific
 router wrappers or owning application routing. Hooks that also run in the
 browser bring the manifest into the client bundle; applications that do not opt
-in pay zero build or bundle overhead.
-Applications still own presentation, persistence timing, redirects, and
-navigation. Palamedes integrates with application decisions instead of becoming
-a route-centric framework.
+in pay zero build or bundle overhead. Applications still own presentation,
+persistence timing, redirects, and navigation. Palamedes integrates with
+application decisions instead of becoming a route-centric framework.
 
 Palamedes is explicitly not:
 

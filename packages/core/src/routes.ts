@@ -290,15 +290,15 @@ function matchRoutePattern(
   root: RouteNode,
   names: ReadonlyArray<string | undefined>,
 ): string | null {
-  const reach = (nodes: Map<RouteNode, string>, node: RouteNode, kinds: string): void => {
-    const known = nodes.get(node);
+  const reach = (reached: Map<RouteNode, string>, node: RouteNode, kinds: string): void => {
+    const known = reached.get(node);
     if (known !== undefined && known <= kinds) {
       return;
     }
-    nodes.set(node, kinds);
+    reached.set(node, kinds);
     if (node.splat) {
       // A splat also matches zero segments.
-      reach(nodes, node.splat, kinds);
+      reach(reached, node.splat, kinds);
     }
   };
 
