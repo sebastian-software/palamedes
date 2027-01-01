@@ -77,5 +77,5 @@ impl<T: Display + sealed::Argument<NUMERIC> + ?Sized, const NUMERIC: bool> Macro
 pub fn format_argument<const NUMERIC: bool, T: MacroArgument<NUMERIC> + ?Sized>(
     value: &T,
 ) -> String {
-    format!("{value}")
+    value.to_string()
 }

@@ -1,6 +1,7 @@
 //! Locale rules and exact decimal operands for compiled plural instructions.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 
 use fixed_decimal::Decimal;
 use icu_locale_core::Locale;
@@ -18,26 +19,30 @@ pub(crate) struct Number {
 
 impl Number {
     pub fn parse(value: &str) -> Option<Self> {
-        let (sign, unsigned) = match value.strip_prefix('-') {
-            Some(unsigned) => ("-", unsigned),
-            None => ("", value.strip_prefix('+').unwrap_or(value)),
+        let (negative, unsigned) = match value.strip_prefix('-') {
+            Some(unsigned) => (true, unsigned),
+            None => (false, value.strip_prefix('+').unwrap_or(value)),
         };
         let (integer, fraction) = match unsigned.split_once('.') {
             Some((integer, fraction)) if !fraction.is_empty() => (integer, fraction),
             Some(_) => return None,
             None => (unsigned, ""),
         };
-        if integer.is_empty()
-            || !integer
-                .bytes()
-                .chain(fraction.bytes())
-                .all(|byte| byte.is_ascii_digit())
-            || fraction.len() > 18
-        {
+        if integer.is_empty() || fraction.len() > 18 {
             return None;
         }
+        let mut coefficient = 0_i128;
+        for byte in integer.bytes().chain(fraction.bytes()) {
+            if !byte.is_ascii_digit() {
+                return None;
+            }
+            let digit = i128::from(byte - b'0');
+            // Counting down for negative values keeps i128::MIN representable.
+            let digit = if negative { -digit } else { digit };
+            coefficient = coefficient.checked_mul(10)?.checked_add(digit)?;
+        }
         Some(Self {
-            coefficient: format!("{sign}{integer}{fraction}").parse().ok()?,
+            coefficient,
             scale: u8::try_from(fraction.len()).ok()?,
         })
     }
@@ -50,10 +55,25 @@ impl Number {
         })
     }
 
-    pub fn decimal(self) -> Decimal {
+    fn decimal(self) -> Decimal {
         let mut decimal = Decimal::from(self.coefficient);
         decimal.multiply_pow10(-i16::from(self.scale));
         decimal
+    }
+
+    /// Appends the plain decimal text, including visible fractional zeros.
+    pub fn write_to(self, output: &mut String) {
+        if self.scale == 0 {
+            write!(output, "{}", self.coefficient)
+        } else {
+            let sign = if self.coefficient < 0 { "-" } else { "" };
+            let digits = self.coefficient.unsigned_abs();
+            let unit = 10_u128.pow(u32::from(self.scale));
+            let (integer, fraction) = (digits / unit, digits % unit);
+            let width = usize::from(self.scale);
+            write!(output, "{sign}{integer}.{fraction:0width$}")
+        }
+        .expect("writing to a string cannot fail");
     }
 
     pub fn identity(mut self) -> (i128, u8) {
@@ -97,20 +117,17 @@ impl Rules {
         Ok(rules)
     }
 
-    pub fn category(&self, kind: PluralKind, number: Number) -> &'static str {
+    pub fn category(&self, kind: PluralKind, number: Number) -> PluralCategory {
         let rules = match kind {
             PluralKind::Cardinal => &self.cardinal,
             PluralKind::Ordinal => &self.ordinal,
         }
         .as_ref()
         .expect("rules initialized for every validated plural instruction");
-        match rules.category_for(&number.decimal()) {
-            PluralCategory::Zero => "zero",
-            PluralCategory::One => "one",
-            PluralCategory::Two => "two",
-            PluralCategory::Few => "few",
-            PluralCategory::Many => "many",
-            PluralCategory::Other => "other",
+        if number.scale == 0 {
+            rules.category_for(number.coefficient)
+        } else {
+            rules.category_for(&number.decimal())
         }
     }
 }

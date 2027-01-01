@@ -12,10 +12,11 @@
 
 mod arguments;
 mod plural;
+mod program;
 
 pub use arguments::{MacroArgument, ParsePluralNumberError, PluralNumber, format_argument};
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -275,9 +276,22 @@ pub enum Error {
 /// Loading never probes another locale or substitutes source text.
 #[derive(Debug)]
 pub struct Catalog {
-    artifact: CatalogArtifact,
-    specifications: BTreeMap<&'static str, &'static MessageSpec>,
+    locale: String,
+    messages: HashMap<&'static str, PreparedMessage>,
     plural_rules: plural::Rules,
+}
+
+/// A validated message together with the arguments its schema requires.
+#[derive(Debug)]
+struct PreparedMessage {
+    arguments: &'static [&'static str],
+    body: PreparedBody,
+}
+
+#[derive(Debug)]
+enum PreparedBody {
+    Literal(String),
+    Program(Vec<program::Step>),
 }
 
 impl Catalog {
@@ -362,9 +376,24 @@ impl Catalog {
             ));
         }
         let plural_rules = plural::Rules::new(locale, &plural_kinds)?;
+        // Both maps now hold the same IDs, so they iterate in the same order.
+        let messages = specifications
+            .into_values()
+            .zip(artifact.messages.into_values())
+            .map(|(spec, message)| {
+                let arguments = spec.arguments;
+                let body = match message {
+                    Message::Literal(value) => PreparedBody::Literal(value),
+                    Message::Program(program) => {
+                        PreparedBody::Program(program::prepare(program, arguments))
+                    }
+                };
+                (spec.id, PreparedMessage { arguments, body })
+            })
+            .collect();
         Ok(Self {
-            artifact,
-            specifications,
+            locale: artifact.locale,
+            messages,
             plural_rules,
         })
     }
@@ -384,13 +413,13 @@ impl Catalog {
 
     /// The locale actually loaded. No ambient process-global state is used.
     pub fn locale(&self) -> &str {
-        &self.artifact.locale
+        &self.locale
     }
 
     /// Borrow an already-compiled constant string.
     pub fn literal(&self, id: &str) -> Result<&str, Error> {
-        match self.artifact.messages.get(id) {
-            Some(Message::Literal(value)) => Ok(value),
+        match self.messages.get(id).map(|message| &message.body) {
+            Some(PreparedBody::Literal(value)) => Ok(value),
             Some(_) => Err(Error::Arguments(id.into())),
             None => Err(Error::MissingMessage(id.into())),
         }
@@ -398,24 +427,17 @@ impl Catalog {
 
     /// Render with named display values. Argument text is never parsed as ICU.
     pub fn render(&self, id: &str, values: &[(&str, String)]) -> Result<String, Error> {
-        let spec = self
-            .specifications
+        let message = self
+            .messages
             .get(id)
             .ok_or_else(|| Error::MissingMessage(id.into()))?;
-        let arguments: BTreeMap<_, _> = values
-            .iter()
-            .map(|(name, value)| (*name, value.as_str()))
-            .collect();
-        if arguments.len() != values.len()
-            || arguments.keys().copied().ne(spec.arguments.iter().copied())
-        {
-            return Err(Error::Arguments(id.into()));
-        }
-        match &self.artifact.messages[id] {
-            Message::Literal(value) => Ok(value.clone()),
-            Message::Program(program) => {
+        let values = program::Values::new(values, message.arguments)
+            .ok_or_else(|| Error::Arguments(id.into()))?;
+        match &message.body {
+            PreparedBody::Literal(value) => Ok(value.clone()),
+            PreparedBody::Program(program) => {
                 let mut output = String::new();
-                execute(program, &arguments, &self.plural_rules, &mut output, None)?;
+                program::execute(program, &values, &self.plural_rules, &mut output, None)?;
                 Ok(output)
             }
         }
@@ -490,57 +512,6 @@ fn validate<'a>(
                 ));
             }
             Instruction::Pound => {}
-        }
-    }
-    Ok(())
-}
-
-fn execute(
-    program: &[Instruction],
-    values: &BTreeMap<&str, &str>,
-    rules: &plural::Rules,
-    output: &mut String,
-    pound: Option<&str>,
-) -> Result<(), Error> {
-    for instruction in program {
-        match instruction {
-            Instruction::Text { value } => output.push_str(value),
-            Instruction::Argument { name } => output.push_str(values[name.as_str()]),
-            Instruction::Select { name, options } => {
-                let branch = options
-                    .get(values[name.as_str()])
-                    .unwrap_or(&options["other"]);
-                execute(branch, values, rules, output, pound)?;
-            }
-            Instruction::Plural {
-                name,
-                kind,
-                offset,
-                options,
-            } => {
-                let value = values[name.as_str()];
-                let invalid = || Error::PluralArgument {
-                    name: name.clone(),
-                    value: value.into(),
-                };
-                let number = plural::Number::parse(value).ok_or_else(invalid)?;
-                let adjusted = number.subtract(*offset).ok_or_else(invalid)?;
-                let exact = options.iter().find_map(|(selector, branch)| {
-                    let selector = selector.strip_prefix('=')?;
-                    (plural::Number::parse(selector)?.identity() == number.identity())
-                        .then_some(branch)
-                });
-                let branch = exact.unwrap_or_else(|| {
-                    options
-                        .get(rules.category(*kind, adjusted))
-                        .unwrap_or(&options["other"])
-                });
-                let adjusted = adjusted.decimal().to_string();
-                execute(branch, values, rules, output, Some(&adjusted))?;
-            }
-            Instruction::Pound => {
-                output.push_str(pound.expect("plural context validated before rendering"))
-            }
         }
     }
     Ok(())

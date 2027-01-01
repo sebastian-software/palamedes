@@ -124,6 +124,30 @@ fn external_data_is_validated_and_rendered_without_icu_interpretation() {
 }
 
 #[test]
+fn arguments_match_by_name_in_any_order() {
+    let bytes = serde_json::to_vec(&artifact("de")).unwrap();
+    let catalog = Catalog::from_bytes(&bytes, "de", SCHEMA).unwrap();
+    let render = |names: [&str; 2]| {
+        let values = names.map(|name| (name, format!("<{name}>")));
+        catalog.render("selection", &values)
+    };
+    for names in [["mode", "name"], ["name", "mode"]] {
+        assert_eq!(render(names).unwrap(), "Bereit: <name>");
+    }
+    for names in [
+        ["mode", "mode"],
+        ["name", "name"],
+        ["mode", "other"],
+        ["other", "name"],
+    ] {
+        assert!(
+            matches!(render(names), Err(Error::Arguments(id)) if id == "selection"),
+            "{names:?}"
+        );
+    }
+}
+
+#[test]
 fn incompatible_or_incomplete_data_never_becomes_source_fallback() {
     for mutate in [
         |value: &mut CatalogArtifact| value.version += 1,

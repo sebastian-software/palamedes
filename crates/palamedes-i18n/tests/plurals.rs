@@ -312,3 +312,50 @@ fn external_data_cannot_turn_a_display_argument_into_a_plural_operand() {
     let catalog = load("en", json!([{"op":"argument", "name":"count"}]), SCHEMA).unwrap();
     assert_eq!(render(&catalog, "2").unwrap(), "2");
 }
+
+#[test]
+fn exact_selectors_match_by_value_for_every_spelling_of_the_count() {
+    let catalog = load(
+        "en",
+        json!([{"op":"plural","name":"count","kind":"cardinal","offset":0,"options":{
+            "=-1":[{"op":"text","value":"minus one"}],
+            "=1.50":[{"op":"text","value":"one and a half"}],
+            "=2":[{"op":"text","value":"two"}],
+            "other":[{"op":"text","value":"other:"},{"op":"pound"},{"op":"text","value":"/"},{"op":"pound"}]
+        }}]),
+        SCHEMA,
+    )
+    .unwrap();
+    for (count, expected) in [
+        ("-1", "minus one"),
+        ("-1.00", "minus one"),
+        ("1.5", "one and a half"),
+        ("+2", "two"),
+        ("002.0", "two"),
+        ("-0", "other:0/0"),
+        ("-0.0", "other:0.0/0.0"),
+        ("0010.50", "other:10.50/10.50"),
+        (
+            "-170141183460469231731687303715884105728",
+            "other:-170141183460469231731687303715884105728/-170141183460469231731687303715884105728",
+        ),
+    ] {
+        assert_eq!(render(&catalog, count).unwrap(), expected, "{count}");
+    }
+}
+
+#[test]
+fn integer_counts_beyond_u64_follow_their_last_digits() {
+    let catalog = load("ru", category_program("cardinal"), SCHEMA).unwrap();
+    for (count, expected) in [
+        ("999999999999999999", "many"),
+        ("1000000000000000001", "one"),
+        ("18446744073709551617", "many"),
+        ("-100000000000000000000000000000022", "few"),
+    ] {
+        assert_eq!(render(&catalog, count).unwrap(), expected, "{count}");
+    }
+    // The magnitude still counts: these are not exactly one.
+    let catalog = load("en", category_program("cardinal"), SCHEMA).unwrap();
+    assert_eq!(render(&catalog, "1000000000000000001").unwrap(), "other");
+}
