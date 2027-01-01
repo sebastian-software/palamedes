@@ -872,12 +872,22 @@ function restoreLeadingLocaleSegment(innerPath: string, locale: string): string 
 export type TanStackRewriteOptions<TLocale extends string = string> = {
   /** Override auto-detected locale strategy (`route`, `domain`, `subdomain`, `tld`). */
   strategy?: RouterLocaleStrategy;
-  /** Custom locale resolver for a URL when not using the standard strategy rules. */
+  /**
+   * Custom locale resolver for a URL when not using the standard strategy rules.
+   *
+   * Required in route mode with `preserveLocalePrefix: false`: internal URLs
+   * have no locale there, so `output` asks this function which one to add.
+   * It isn't asked about URLs that already start with a locale, and `null`
+   * leaves a URL unchanged.
+   */
   resolveLocale?: (url: URL) => TLocale | null;
   /**
    * Whether the internal TanStack Router route tree keeps the leading `/{locale}`
    * segment (e.g. `routes/$locale.tsx`). Defaults to `true` in route mode and
    * `false` in host-based (`domain`/`subdomain`/`tld`) modes.
+   *
+   * With `false` in route mode, `input` removes the prefix and `output` adds
+   * it back with the locale from `resolveLocale`.
    */
   preserveLocalePrefix?: boolean;
   /** Optional handler invoked when `input` encounters a cross-locale segment mismatch. */
@@ -900,10 +910,23 @@ export function createTanStackRewrite<TLocale extends string>(
 ): TanStackRewrite {
   const strategy = options?.strategy ?? detectControlsStrategy(controls);
   const preserveLocalePrefix = options?.preserveLocalePrefix ?? strategy === "route";
+  const resolveLocale = options?.resolveLocale;
+  const addsLocalePrefix = strategy === "route" && !preserveLocalePrefix;
+
+  if (addsLocalePrefix && !resolveLocale) {
+    throw new TypeError(
+      "createTanStackRewrite: preserveLocalePrefix: false requires resolveLocale when the locale is part of the path, because internal URLs don't contain it.",
+    );
+  }
+
+  const detectLocale = (url: URL) =>
+    // A locale in the path beats the resolver, which may still report the page being left.
+    (addsLocalePrefix ? resolveUrlLocale(url, controls, strategy) : null) ??
+    resolveUrlLocale(url, controls, strategy, resolveLocale);
 
   return {
     input({ url }: { url: URL }): URL | string {
-      const detected = resolveUrlLocale(url, controls, strategy, options?.resolveLocale);
+      const detected = detectLocale(url);
       if (!detected) {
         return url;
       }
@@ -929,7 +952,7 @@ export function createTanStackRewrite<TLocale extends string>(
     },
 
     output({ url }: { url: URL }): URL | string {
-      const detected = resolveUrlLocale(url, controls, strategy, options?.resolveLocale);
+      const detected = detectLocale(url);
       if (!detected) {
         return url;
       }
@@ -940,9 +963,16 @@ export function createTanStackRewrite<TLocale extends string>(
         : url.pathname;
       const localizedInner = manifest.localizePath(innerPath, locale);
 
-      const nextPathname = strippedPrefix
-        ? restoreLeadingLocaleSegment(localizedInner, locale)
-        : localizedInner || "/";
+      let nextPathname = localizedInner || "/";
+      if (strippedPrefix) {
+        nextPathname = restoreLeadingLocaleSegment(localizedInner, locale);
+      } else if (addsLocalePrefix) {
+        // The internal root becomes `/{locale}`, the form `canonicalUrl()` returns.
+        nextPathname = restoreLeadingLocaleSegment(
+          localizedInner === "/" ? "" : localizedInner,
+          locale,
+        );
+      }
 
       const next = new URL(url.href);
       next.pathname = nextPathname;

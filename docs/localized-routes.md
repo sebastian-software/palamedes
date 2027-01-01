@@ -237,11 +237,35 @@ export function getRouter() {
 
 - `input` rewrites `/de/produkte/widget` to the canonical route
   `/de/products/widget` (or `/products/widget` in host-based `domain`,
-  `subdomain`, and `tld` modes, or when `preserveLocalePrefix: false`).
+  `subdomain`, and `tld` modes).
 - `output` rewrites internal canonical paths back to `/de/produkte/widget`.
 - Cross-locale mismatches (such as `/de/products/widget` when `"products"`
   translates to `"produkte"` in `de`) return the unchanged URL by default so
   your router can 404 or redirect via `onMismatch`.
+
+If your route tree has no `$locale` segment but your URLs do, set
+`preserveLocalePrefix: false`. The router then only sees `/products/widget`, so
+`output` needs `resolveLocale` to know which locale to put back. In TanStack
+Start, take it from the request on the server and from `<html lang>` in the
+browser:
+
+```ts
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+
+const currentLocale = createIsomorphicFn()
+  .server(() => locales.extractLocaleFromPath(new URL(getRequest().url).pathname))
+  .client(() => locales.normalizeLocale(document.documentElement.lang));
+
+const rewrite = createTanStackRewrite(routeManifest, locales, {
+  preserveLocalePrefix: false,
+  resolveLocale: currentLocale,
+});
+```
+
+A URL that already starts with a locale keeps it, and `null` from
+`resolveLocale` leaves a URL unchanged. Link to other languages with a plain
+`<a href>`: client-side navigation would add the current page's locale again.
 
 ### SvelteKit (`createSvelteKitReroute`)
 

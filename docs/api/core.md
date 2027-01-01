@@ -338,7 +338,8 @@ import it pay zero runtime or bundle overhead in `@palamedes/core`,
   [parameter values that equal a route segment](../localized-routes.md#parameter-values-that-equal-a-route-segment)
   untouched.
 - `createTanStackRewrite(manifest, controls, options?)`: builds a `{ input, output }`
-  URL rewrite pair for TanStack Router / Start `rewrite`.
+  URL rewrite pair for TanStack Router / Start `rewrite`. With locale-prefixed
+  URLs, `preserveLocalePrefix: false` requires `resolveLocale`.
 - `createSvelteKitReroute(manifest, controls, options?)`: builds a `reroute`
   function for SvelteKit `src/hooks.ts`.
 - `expandLocalizedRoutes(manifest, routes, options?)`: pure build-time helper

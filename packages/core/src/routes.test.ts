@@ -602,6 +602,81 @@ describe("createTanStackRewrite", () => {
     );
   });
 
+  describe("with preserveLocalePrefix: false in route mode", () => {
+    const controls = defineLocaleControls({
+      locales: ["en", "de", "fr"] as const,
+      defaultLocale: "en",
+    });
+    const path = (result: URL | string): string => (result as URL).href.slice(19);
+    const at = (pathname: string): { url: URL } => ({
+      url: new URL(pathname, "https://example.com"),
+    });
+
+    it("restores the locale prefix that input removed", () => {
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+      });
+
+      for (const [external, internal] of [
+        ["/de/produkte/widget?tab=specs#reviews", "/products/widget?tab=specs#reviews"],
+        ["/de/preise/", "/pricing/"],
+        ["/de/health", "/health"],
+        ["/de", "/"],
+      ] as const) {
+        expect(path(rewrite.input(at(external)))).toBe(internal);
+        expect(path(rewrite.output(at(internal)))).toBe(external);
+      }
+      // `/de/` and `/de` are the same page, so its links use one form.
+      expect(path(rewrite.input(at("/de/")))).toBe("/");
+    });
+
+    it("prefers a locale in the path over the resolver", () => {
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: () => "de",
+      });
+
+      expect(path(rewrite.input(at("/fr/produits/widget")))).toBe("/products/widget");
+      // A mismatched URL stays prefixed, and output corrects it instead of adding a second prefix.
+      const mismatched = at("/de/products/widget");
+      expect(rewrite.input(mismatched)).toBe(mismatched.url);
+      expect(path(rewrite.output(mismatched))).toBe("/de/produkte/widget");
+    });
+
+    it("asks the resolver for URLs without a locale and accepts null", () => {
+      const seen: string[] = [];
+      const rewrite = createTanStackRewrite(manifest, controls, {
+        preserveLocalePrefix: false,
+        resolveLocale: (url) => {
+          seen.push(url.pathname);
+          return url.pathname.startsWith("/api/") ? null : "de";
+        },
+      });
+
+      const api = at("/api/health");
+      expect(rewrite.input(api)).toBe(api.url);
+      expect(rewrite.output(api)).toBe(api.url);
+      expect(path(rewrite.input(at("/produkte/widget")))).toBe("/products/widget");
+      expect(seen).toStrictEqual(["/api/health", "/api/health", "/produkte/widget"]);
+    });
+
+    it("requires a resolver, because internal URLs have no locale", () => {
+      expect(() =>
+        createTanStackRewrite(manifest, controls, { preserveLocalePrefix: false }),
+      ).toThrow(/requires resolveLocale/u);
+      // With the locale in the host there is no prefix to restore.
+      const subdomains = defineLocaleControls({
+        locales: ["en", "de", "fr"] as const,
+        defaultLocale: "en",
+        hosts: { mode: "subdomain" },
+      });
+      expect(() =>
+        createTanStackRewrite(manifest, subdomains, { preserveLocalePrefix: false }),
+      ).not.toThrow();
+    });
+  });
+
   it("handles cross-locale mismatches cleanly with optional onMismatch hook", () => {
     const controls = defineLocaleControls({
       locales: ["en", "de", "fr"] as const,
