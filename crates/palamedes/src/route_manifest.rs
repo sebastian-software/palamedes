@@ -109,14 +109,13 @@ pub struct RouteManifestResult {
     pub code: Option<String>,
 }
 
-/// Validates a localized URL slug and the canonical segment it belongs to.
-///
-/// The canonical segment becomes a key of an object literal in the generated
+/// A canonical segment becomes a key of an object literal in the generated
 /// module, where `__proto__` would set the prototype and vanish without a trace.
 pub(crate) fn is_reserved_route_segment(canonical: &str) -> bool {
     canonical == "__proto__"
 }
 
+/// Validates a localized URL slug and the canonical segment it belongs to.
 pub(crate) fn validate_route_slug(canonical: &str, localized: &str) -> Result<(), &'static str> {
     if is_reserved_route_segment(canonical) {
         return Err("a route segment must not be called '__proto__'");
