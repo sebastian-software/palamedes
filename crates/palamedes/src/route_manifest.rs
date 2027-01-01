@@ -77,12 +77,16 @@ pub struct RouteManifestDiagnostic {
 pub struct RouteManifestData {
     /// Compiled locales in deterministic order.
     pub locales: Vec<String>,
-    /// Default locale for route resolution.
-    pub default_locale: String,
+    /// Source locale, if it is one of the compiled `locales`.
+    ///
+    /// `createRouteManifest()` rejects a source locale without its own map in
+    /// `segments_by_locale`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_locale: Option<String>,
     /// Explicit `locale -> (canonicalSegment -> localizedSegment)` maps.
     ///
-    /// Every locale in `locales`, including `default_locale` and every
-    /// catalog's source locale, has an explicit map entry.
+    /// Every locale in `locales`, including `source_locale`, has an explicit
+    /// map entry.
     pub segments_by_locale: BTreeMap<String, BTreeMap<String, String>>,
 }
 
@@ -413,7 +417,9 @@ pub fn compile_route_manifest(
     } else {
         Some(render_route_manifest_module(&RouteManifestData {
             locales: locales.clone(),
-            default_locale: default_locale.clone(),
+            source_locale: locales
+                .contains(&default_locale)
+                .then(|| default_locale.clone()),
             segments_by_locale: segments_by_locale.clone(),
         })?)
     };

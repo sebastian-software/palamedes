@@ -134,7 +134,8 @@ import routeManifest, { routeManifestData } from "palamedes:routes";
   only when a module imports `palamedes:routes`.
 - **Compact and parser-free:** the generated module imports only
   `createRouteManifest` from `@palamedes/core/routes` and contains only static
-  `segmentsByLocale` maps—zero UI strings and zero ICU formatters.
+  `segmentsByLocale` maps—zero UI strings and zero ICU formatters. Extracted MDX
+  slugs are part of these maps.
 - **TypeScript support:** `@palamedes/vite-plugin` ships ambient declarations
   for `palamedes:routes` with its package types (if your application source
   files do not reference `@palamedes/vite-plugin`, add
@@ -156,7 +157,8 @@ pnpm exec pmds catalog compile \
   --routes-out .palamedes/routes.mjs
 ```
 
-Then instantiate `createRouteManifest()` from `@palamedes/core/routes`:
+The module exports the same `routeManifestData` as `palamedes:routes`. Pass it to
+`createRouteManifest()` from `@palamedes/core/routes`:
 
 ```ts
 import { createRouteManifest } from "@palamedes/core/routes";
@@ -283,12 +285,22 @@ const suggestion = locales.suggest({
 - `suggest()` uses `pathnames[recommendedLocale]` for `recommendedUrl` and
   returns `null` if the recommended locale is absent from `pathnames`.
 
-**Keep large content slug tables off the browser:** static application route
-segments (`segmentsByLocale`) are tiny and parser-free. If your site also has
-hundreds or thousands of MDX/CMS article slugs (`contentSlugsByLocale`), keep
-that table on the server or build side (`localizeSlug()` / `delocalizeSlug()`)
-and serialize only the current page's `routeManifest.alternates(...)` payload
-to browser components such as locale switchers.
+### What Ends Up In The Client Bundle
+
+A compiled manifest has a single table, `segmentsByLocale`. It holds the segments
+from `defineRoute()` and, with `mdx.extract-slugs: true`, the slug of every MDX
+page in every locale. TanStack Router and SvelteKit run their rewrite hooks in
+the browser as well, so importing `palamedes:routes` there puts the whole table
+into the client bundle, and every new page makes it larger.
+
+- Components that only link to the current page in other locales, such as a
+  locale switcher, don't need the manifest. Call `routeManifest.alternates(...)`
+  on the server and send them the result.
+- Keep hundreds of article slugs out of the compiled table: leave
+  `mdx.extract-slugs` off and pass the slugs as `contentSlugsByLocale` to your own
+  `createRouteManifest()` call, in a module that only server code imports.
+  `localizeSlug()` and `delocalizeSlug()` read that table. A compiled manifest
+  never contains it, so both return `null` there.
 
 ## 7. Guard Published URLs With `diffPublishedRoutes`
 
