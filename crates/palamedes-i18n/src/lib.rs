@@ -294,18 +294,6 @@ enum PreparedBody {
     Program(Vec<program::Step>),
 }
 
-impl PreparedMessage {
-    /// Whether the values name every argument exactly once and nothing else.
-    fn accepts(&self, values: &[(&str, String)]) -> bool {
-        // The schema's arguments are unique, so equal counts rule out extras.
-        values.len() == self.arguments.len()
-            && self
-                .arguments
-                .iter()
-                .all(|argument| values.iter().any(|(name, _)| name == argument))
-    }
-}
-
 impl Catalog {
     /// Decode and validate external bytes against the program's schema.
     pub fn from_bytes(bytes: &[u8], locale: &str, schema: Schema) -> Result<Self, Error> {
@@ -393,11 +381,13 @@ impl Catalog {
             .into_values()
             .zip(artifact.messages.into_values())
             .map(|(spec, message)| {
+                let arguments = spec.arguments;
                 let body = match message {
                     Message::Literal(value) => PreparedBody::Literal(value),
-                    Message::Program(program) => PreparedBody::Program(program::prepare(program)),
+                    Message::Program(program) => {
+                        PreparedBody::Program(program::prepare(program, arguments))
+                    }
                 };
-                let arguments = spec.arguments;
                 (spec.id, PreparedMessage { arguments, body })
             })
             .collect();
@@ -441,14 +431,13 @@ impl Catalog {
             .messages
             .get(id)
             .ok_or_else(|| Error::MissingMessage(id.into()))?;
-        if !message.accepts(values) {
-            return Err(Error::Arguments(id.into()));
-        }
+        let values = program::Values::new(values, message.arguments)
+            .ok_or_else(|| Error::Arguments(id.into()))?;
         match &message.body {
             PreparedBody::Literal(value) => Ok(value.clone()),
             PreparedBody::Program(program) => {
                 let mut output = String::new();
-                program::execute(program, values, &self.plural_rules, &mut output, None)?;
+                program::execute(program, &values, &self.plural_rules, &mut output, None)?;
                 Ok(output)
             }
         }
