@@ -1,6 +1,6 @@
 [package]
 name = "palamedes-i18n"
-version = "2.7.0"
+version = "2.8.0"
 authors.workspace = true
 homepage.workspace = true
 repository.workspace = true
