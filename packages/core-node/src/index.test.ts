@@ -1633,7 +1633,7 @@ function Selection({ count }) { return t\`Imported \${count} record(s)\`; }`;
       'import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";',
     );
     expect(code).toContain('(v,r)=>r.join("Hallo ",r.value(v,"name"));');
-    expect(code).toContain('["plain"]:"Willkommen"');
+    expect(code).toContain('"plain":"Willkommen"');
   });
 
   it("parses PO content across the NAPI boundary", () => {
@@ -3274,7 +3274,7 @@ msgstr "${lineSeparators}"
         .replaceAll("\u2028", "\\u2028")
         .replaceAll("\u2029", "\\u2029");
     const entries = Object.entries(artifact.messages)
-      .map(([id, message]) => `[${escapeJsString(id)}]:${escapeJsString(message)}`)
+      .map(([id, message]) => `${escapeJsString(id)}:${escapeJsString(message)}`)
       .join(",");
     expect(module.code).toBe(
       `import{defineCompiledCatalog as __palamedesDefineCompiledCatalog}from"@palamedes/core/compiled";\nexport const messages=__palamedesDefineCompiledCatalog({${entries}});export default { messages };`,

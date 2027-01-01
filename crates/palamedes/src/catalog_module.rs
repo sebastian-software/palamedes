@@ -36,7 +36,7 @@ pub fn render_catalog_module(
     };
 
     for (id, pattern) in messages {
-        let key = render_javascript_string(id, locale, resource_path)?;
+        let key = render_property_key(id, locale, resource_path)?;
         let value = match compiled.get(id) {
             None => render_javascript_string(pattern, locale, resource_path)?,
             Some(RuntimeCompiledMessage::Lazy) => {
@@ -53,7 +53,7 @@ pub fn render_catalog_module(
                 renderer.render_message(nodes, &context)?
             }
         };
-        entries.push(format!("[{key}]:{value}"));
+        entries.push(format!("{key}:{value}"));
     }
 
     Ok(format!(
@@ -208,8 +208,8 @@ impl RuntimeModuleRenderer {
             self.declarations
                 .push_str(&format!("const {branch_name}=(v,r,p)=>{expression};"));
             option_entries.push(format!(
-                "[{}]:{branch_name}",
-                render_javascript_string(selector, context.locale, context.resource_path)?
+                "{}:{branch_name}",
+                render_property_key(selector, context.locale, context.resource_path)?
             ));
         }
 
@@ -240,6 +240,18 @@ impl RuntimeModuleRenderer {
         self.next_message += 1;
         name
     }
+}
+
+/// Engines evaluate an object literal with static keys faster than one with
+/// computed keys. Only `__proto__` stays computed, because as a static key it
+/// sets the prototype instead of defining a property.
+fn render_property_key(key: &str, locale: &str, resource_path: &str) -> Result<String> {
+    let rendered = render_javascript_string(key, locale, resource_path)?;
+    Ok(if key == "__proto__" {
+        format!("[{rendered}]")
+    } else {
+        rendered
+    })
 }
 
 fn render_javascript_string(value: &str, locale: &str, resource_path: &str) -> Result<String> {
@@ -376,6 +388,31 @@ mod tests {
             parsed.diagnostics.is_empty(),
             "rendered catalog module must be valid JS: {:?}\n{code}",
             parsed.diagnostics
+        );
+    }
+
+    #[test]
+    fn emits_static_keys_except_for_the_prototype_setter() {
+        let messages = BTreeMap::from([
+            ("__proto__".to_owned(), "Prototype".to_owned()),
+            ("a \"quoted\" id".to_owned(), "Text".to_owned()),
+            (
+                "choice".to_owned(),
+                "{kind, select, __proto__ {P} other {O}}".to_owned(),
+            ),
+        ]);
+
+        let code = render_catalog_module(&messages, "en", "en.po").expect("module should render");
+
+        assert!(
+            code.contains(r#"={["__proto__"]:__pb0,"other":__pb1};"#),
+            "{code}"
+        );
+        assert!(
+            code.contains(
+                r#"({["__proto__"]:"Prototype","a \"quoted\" id":"Text","choice":__pm0});"#
+            ),
+            "{code}"
         );
     }
 
