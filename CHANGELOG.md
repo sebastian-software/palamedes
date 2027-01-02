@@ -117,6 +117,21 @@ history and use the migration guide for 2.0 behavior.
   bounded lazy parser and existing fallback behavior. Native and TypeScript
   entry points share one Ferrocat-backed code generator.
 
+## [2.9.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.8.0...palamedes-v2.9.0) (2027-01-02)
+
+
+### Features
+
+* **site:** keep the thread to three places on the home page ([#1651](https://github.com/sebastian-software/palamedes/issues/1651)) ([7b50e09](https://github.com/sebastian-software/palamedes/commit/7b50e09f56641ec532caff9e5e48dd8cb67a3933))
+* **site:** run the thread along the first four stops again ([#1654](https://github.com/sebastian-software/palamedes/issues/1654)) ([a6b594b](https://github.com/sebastian-software/palamedes/commit/a6b594b182f226f72ad958debcc1d00af7f0ac01))
+* **site:** run the thread through the whole page on wide screens ([#1656](https://github.com/sebastian-software/palamedes/issues/1656)) ([f342ad4](https://github.com/sebastian-software/palamedes/commit/f342ad4a8e73a8ca578f6fb7fcec35b66e91a181))
+
+
+### Bug Fixes
+
+* **site:** quiet the sign-up field in the footer ([#1655](https://github.com/sebastian-software/palamedes/issues/1655)) ([c8a5ef8](https://github.com/sebastian-software/palamedes/commit/c8a5ef8ab6e3cf15e939023cd7924069ced54396))
+* **site:** restore the space above the closing button ([#1653](https://github.com/sebastian-software/palamedes/issues/1653)) ([9673d1e](https://github.com/sebastian-software/palamedes/commit/9673d1e046f7aa0bcb90d7ed5ee92afd224d3b09))
+
 ## [2.8.0](https://github.com/sebastian-software/palamedes/compare/palamedes-v2.7.0...palamedes-v2.8.0) (2027-01-01)
 
 
