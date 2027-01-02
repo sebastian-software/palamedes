@@ -1,3 +1,4 @@
+import type { CSSProperties } from "ardo/react";
 import { Term } from "kerameikos/ui";
 import { StoryImage } from "./StoryImage";
 import { WEAVE } from "~/data/home";
@@ -8,14 +9,6 @@ export function Arrival() {
       <section className="arrival" id="read" aria-labelledby="read-title">
         <div className="journey journey--green">
           <div className="bridge" data-to="r">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>{" "}
-            <span className="bridge__draw" aria-hidden="true">
-              <svg className="bridge__line" viewBox="0 -22 100 122" preserveAspectRatio="none">
-                <path d="M6,-22 L6,0 C6,36 54,8 54,54 L54,100" vectorEffect="non-scaling-stroke" />
-              </svg>
-            </span>{" "}
             <span className="cranes" style={{ left: "74%", top: "6%" }} aria-hidden="true">
               <img
                 src="/storyline/crane-1-light.png"
@@ -48,9 +41,6 @@ export function Arrival() {
             </p>
           </div>
           <div className="station rail-r station--read">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>
             <div className="station__text">
               <div className="read__head">
                 <p className="stop">
@@ -277,20 +267,9 @@ export function Arrival() {
             </div>
           </div>
           <div className="bridge" data-to="l">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>{" "}
-            <span className="bridge__draw" aria-hidden="true">
-              <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-                <path d="M54,0 C54,36 6,8 6,54 L6,100" vectorEffect="non-scaling-stroke" />
-              </svg>
-            </span>
             <p className="bridge__say">What had to be true for that.</p>
           </div>
           <div className="station station--hinge" id="wiring">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>
             <div className="hinge">
               <p className="hinge__line">The hard part isn’t translating. It’s the wiring.</p>
               <div className="hinge__text">
@@ -381,9 +360,6 @@ export function Arrival() {
             </div>
           </section>
           <div className="bridge bridge--fan" data-to="l">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>{" "}
             <span className="bridge__draw" aria-hidden="true">
               <svg
                 className="bridge__line"
@@ -399,9 +375,6 @@ export function Arrival() {
             </span>
           </div>
           <div className="loom" id="demos">
-            <span className="rail loom__rail" aria-hidden="true">
-              <i />
-            </span>
             <div className="loom__how">
               <h3 className="behind__title">The language in the address</h3>
               <p>
@@ -414,7 +387,7 @@ export function Arrival() {
                 </a>
               </p>
             </div>
-            <table className="weave">
+            <table className="weave scene">
               <caption className="sr">
                 Live demos by framework and address strategy. Every link leaves this page.
               </caption>
@@ -468,8 +441,8 @@ export function Arrival() {
                 </tr>
               </thead>
               <tbody>
-                {WEAVE.map((row) => (
-                  <tr key={row.slug}>
+                {WEAVE.map((row, index) => (
+                  <tr key={row.slug} style={{ "--nth": index } as CSSProperties}>
                     <th scope="row" className="warp">
                       <a href={row.href}>
                         <span className="logo">
@@ -563,9 +536,6 @@ export function Arrival() {
             </aside>
           </div>
           <div className="bridge bridge--gather" data-to="l">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>{" "}
             <span className="bridge__draw" aria-hidden="true">
               <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <path

@@ -1,7 +1,8 @@
 /*
  * The home page's enhancements, ported from the approved draft (draft.js). The page reads
- * completely without them. Nothing runs per scroll frame: reveals are one-shot class changes
- * from an IntersectionObserver. Automated browsers get the still state unless the address
+ * completely without them. Most of it stands still: the thread is drawn at three places
+ * (thread.ts), a few scenes play once where the text describes them, and nothing here runs per
+ * scroll frame. Automated browsers get the still state unless the address
  * carries ?motion, so checks and screenshots see the finished page.
  *
  * The header menus and the sign-up form belong to the family frame, and the term bubbles to
@@ -20,7 +21,7 @@ export function startMotion(): Cleanup {
     reduce || (navigator.webdriver && !/[?&]motion\b/u.test(search)) || /[?&]still\b/u.test(search);
   // The thread draws with the scroll in CSS alone. In the still state it is drawn completely.
   if (still) root.classList.add("is-still");
-  cleanups.push(() => root.classList.remove("is-still", "tips", "has-motion", "has-thread"));
+  cleanups.push(() => root.classList.remove("is-still", "tips"));
 
   cleanups.push(questionBubbles(root));
   cleanups.push(slip(reduce, still));
@@ -28,10 +29,9 @@ export function startMotion(): Cleanup {
   cleanups.push(tieCarriers());
   cleanups.push(hangOpeningPhoto());
 
-  // Labels and tags answer once as you walk down.
   if (!still && "IntersectionObserver" in window) {
-    cleanups.push(arrivals(root));
-    cleanups.push(reached(root));
+    cleanups.push(reached());
+    cleanups.push(scenes());
     cleanups.push(measurements());
   }
   return () => {
@@ -404,66 +404,69 @@ function visitorSwitch(): Cleanup {
   return () => box.removeEventListener("click", onClick);
 }
 
-/*
- * Things with the character of a card arrive with a small shift, once. Nothing that already
- * stands in the first window moves. Photographs come from the side they stand on, cards and
- * tablets from below.
- */
-function arrivals(root: HTMLElement): Cleanup {
-  const selector =
-    ".photo, .carriers__photo, .weighed__band, .why__relief, .sheet, .wax, .note, .plaque, .card, .carrier, .quote, .screen--es, .screen--fr";
-  const elements = all<HTMLElement>(selector).filter(
-    (element) => !element.closest(".crossing") && !element.parentElement?.closest(selector),
-  );
-  const height = window.innerHeight;
-  const width = root.clientWidth;
-  const groups = new Map<Element | null, number>();
-  const arrive = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add("is-in");
-        arrive.unobserve(entry.target);
-      }
-    },
-    { rootMargin: "0px 0px -7% 0px", threshold: 0.12 },
-  );
-  for (const element of elements) {
-    const rect = element.getBoundingClientRect();
-    if (rect.top < height || rect.width === 0) continue;
-    if (element.matches(".photo, .carriers__photo, .weighed__band, .why__relief")) {
-      element.style.setProperty("--mx", `${rect.left + rect.width / 2 < width / 2 ? -18 : 18}px`);
-      element.style.setProperty("--my", "0px");
-    }
-    const n = groups.get(element.parentElement) ?? 0;
-    groups.set(element.parentElement, n + 1);
-    if (element.matches(".card, .carrier")) {
-      element.style.setProperty("--md", `${Math.min(300, n * 50)}ms`);
-    }
-    element.classList.add("mv");
-    arrive.observe(element);
-  }
-  root.classList.add("has-motion");
-  return () => arrive.disconnect();
-}
-
-/* Stop labels fill and sentence tags arrive when the drawing front of the thread reaches them. */
-function reached(root: HTMLElement): Cleanup {
-  root.classList.add("has-thread");
+/* The label at the end of a drawn stretch fills when the drawing front of the thread reaches it. */
+function reached(): Cleanup {
+  const line = 0.58;
+  const stations = all(".station--written, .station--carried").filter((station) => {
+    const from = station.querySelector(":scope > .rail");
+    // on a narrow screen no thread leads to VIII
+    if (from && getComputedStyle(from).display === "none") return false;
+    return station.getBoundingClientRect().top > window.innerHeight * line;
+  });
   const reach = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        // still below the fold
+        // still below the line
         if (!entry.isIntersecting && entry.boundingClientRect.top > 0) continue;
-        entry.target.classList.add("is-reached");
+        entry.target.classList.remove("awaits-yarn");
         reach.unobserve(entry.target);
       }
     },
     // the same line the drawing front of the thread follows
-    { rootMargin: "0px 0px -42% 0px" },
+    { rootMargin: `0px 0px ${Math.round(line * 100) - 100}% 0px` },
   );
-  for (const element of all(".station, .tagline")) reach.observe(element);
-  return () => reach.disconnect();
+  for (const station of stations) {
+    station.classList.add("awaits-yarn");
+    reach.observe(station);
+  }
+  return () => {
+    reach.disconnect();
+    for (const station of stations) station.classList.remove("awaits-yarn");
+  };
+}
+
+/*
+ * The scenes play once, each where the text says what happens: the sentence is written into the
+ * catalog (II), its translation replaces the empty line (III), it shrinks to its ID (IV), on a
+ * narrow screen the warps are drawn into the loom (VII), and the close. What already stands in
+ * the window is never emptied again. After the last animation the classes go, so the page is
+ * the one without script.
+ */
+function scenes(): Cleanup {
+  const armed = all(".scene").filter(
+    (scene) => scene.getBoundingClientRect().top > window.innerHeight,
+  );
+  const rest = (scene: Element) => scene.classList.remove("is-armed", "is-playing");
+  const seen = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        seen.unobserve(target);
+        target.classList.add("is-playing");
+        const running = target.getAnimations({ subtree: true }).map(({ finished }) => finished);
+        void Promise.allSettled(running).then(() => rest(target));
+      }
+    },
+    { rootMargin: "0px 0px -14% 0px", threshold: 0.4 },
+  );
+  for (const scene of armed) {
+    scene.classList.add("is-armed");
+    seen.observe(scene);
+  }
+  return () => {
+    seen.disconnect();
+    armed.forEach(rest);
+  };
 }
 
 /* The measurements move once, when they come into view. */

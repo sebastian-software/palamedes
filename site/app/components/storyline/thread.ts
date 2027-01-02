@@ -11,7 +11,8 @@
  * windows high), out of the flow, and scrolls natively; it is moved and redrawn before the
  * visible area reaches its edge. Geometry is read from the DOM: the curve paths and the rails
  * are sampled into ribbons that carry arc length and a cross coordinate, so only ribbon pixels
- * are shaded. At the top of the page nothing is drawn.
+ * are shaded. At the top of the page nothing is drawn, and between the places that carry the
+ * thread the loop sleeps until the next scroll.
  */
 
 type Point = [number, number];
@@ -69,8 +70,7 @@ const WIDTH = 24;
 /** Milliseconds between frames when nothing but the idle motion happens. */
 const IDLE = 90;
 /** What lies above the thread: the thread passes behind these, so the ribbon is cut at their edges. */
-const OCCLUDERS =
-  ".stop__tag, .tag, .photo img, .opening__photo img, .carriers__photo img, .weighed__band img, .wax pre, .sheet, .note, .screen, .slip, .card, .carrier, .plaque, .fired";
+const OCCLUDERS = ".stop__tag, .opening__photo img, .slip";
 
 function rgb(value: string | null): [number, number, number] {
   const m = (value ?? "").match(/[\d.]+/gu) ?? ["181", "82", "46"];
@@ -94,29 +94,13 @@ export interface ThreadOptions {
  * `data-thread-shore` one whose upper edge is a wave.
  */
 
-/** The arrival shift of `.mv` elements, so geometry is read where they will come to rest. */
-function shift(element: Element): Point {
-  let x = 0;
-  let y = 0;
-  for (let e: Element | null = element; e && e !== document.body; e = e.parentElement) {
-    if (!e.classList.contains("mv")) continue;
-    const t = getComputedStyle(e).translate;
-    if (t && t !== "none") {
-      const parts = t.split(" ");
-      x += Number.parseFloat(parts[0] ?? "") || 0;
-      y += Number.parseFloat(parts[1] ?? "") || 0;
-    }
-  }
-  return [x, y];
-}
 function pageRect(element: Element): Rect {
   const r = element.getBoundingClientRect();
-  const d = shift(element);
   return {
-    l: r.left + scrollX - d[0],
-    t: r.top + scrollY - d[1],
-    r: r.right + scrollX - d[0],
-    b: r.bottom + scrollY - d[1],
+    l: r.left + scrollX,
+    t: r.top + scrollY,
+    r: r.right + scrollX,
+    b: r.bottom + scrollY,
     el: element,
   };
 }
@@ -149,7 +133,7 @@ function railColor(element: Element): [number, number, number] {
   const yarn = (element as HTMLElement).dataset.yarn;
   if (yarn === "linen") return LINEN;
   if (yarn === "light") return LIGHT;
-  return element.closest(".fired, .arrival, .close, [data-thread-ground]") ? LIGHT : CLAY;
+  return element.closest(".arrival, [data-thread-ground]") ? LIGHT : CLAY;
 }
 
 function collect(start: string): Line[] {
@@ -202,7 +186,7 @@ function collect(start: string): Line[] {
     const r = pageRect(element);
     const cx = (r.l + r.r) / 2;
     const pts: Point[] = [];
-    for (let y = r.t; y < r.b; y += 5)
+    for (let y = r.t; y < r.b; y += 2)
       pts.push([cx + 0.62 * Math.sin(((y - r.t) / 260) * 6.2832), y]);
     pts.push([cx + 0.62 * Math.sin(((r.b - r.t) / 260) * 6.2832), r.b]);
     lines.push({
@@ -216,17 +200,19 @@ function collect(start: string): Line[] {
 }
 
 function occluders(covers: string): Rect[] {
-  const list = [...document.querySelectorAll(covers)].filter(shown).map(pageRect);
-  // The two green sections end in a wave. Threads outside them are covered where the green is;
-  // threads inside them end where the green ends, so the colour changes at one place.
-  for (const element of document.querySelectorAll<HTMLElement>(".arrival, .close")) {
+  const list = [...document.querySelectorAll(covers)].filter(shown).map((element) => {
     const r = pageRect(element);
-    if (element.classList.contains("arrival")) {
-      const shore = Number.parseFloat(getComputedStyle(element).paddingTop) || 60;
-      r.t += shore * 0.46;
-      r.b -= shore * 0.42;
-      r.clip = true;
-    }
+    // the yarn reaches a little over the edge of a label, so it ends at the label, not before it
+    return element.matches(".stop__tag") ? { ...r, t: r.t + 4, b: r.b - 4 } : r;
+  });
+  // The green section ends in a wave. Threads outside it are covered where the green is;
+  // threads inside it end where the green ends, so the colour changes at one place.
+  for (const element of document.querySelectorAll<HTMLElement>(".arrival")) {
+    const r = pageRect(element);
+    const shore = Number.parseFloat(getComputedStyle(element).paddingTop) || 60;
+    r.t += shore * 0.46;
+    r.b -= shore * 0.42;
+    r.clip = true;
     list.push(r);
   }
   for (const element of document.querySelectorAll<HTMLElement>("[data-thread-ground]")) {
@@ -261,6 +247,7 @@ export function startThread({
   let lastT = 0;
   let lastDraw = 0;
   let needsBuild = true;
+  let drawn = false;
   let lost = false;
   let rebuild = 0;
   const t0 = performance.now();
@@ -456,6 +443,7 @@ export function startThread({
     canvas.style.transform = `translate3d(0,${top}px,0)`;
     gl.viewport(0, 0, w, h);
   }
+  const inCanvas = (r: Run) => r.y1 >= top - 40 && r.y0 <= top + cssH + 40 && r.y0 <= front + 120;
   function draw(now: number) {
     if (!gl) return;
     const pr = getProgram();
@@ -478,10 +466,7 @@ export function startThread({
     gl.uniform1f(pr.u.uFront ?? null, front);
     gl.uniform1f(pr.u.uTime ?? null, (now - t0) / 1000);
     gl.uniform1f(pr.u.uW ?? null, WIDTH);
-    for (const r of runs) {
-      if (r.y1 < top - 40 || r.y0 > top + cssH + 40 || r.y0 > front + 120) continue;
-      gl.drawArrays(gl.TRIANGLE_STRIP, r.first, r.n);
-    }
+    for (const r of runs) if (inCanvas(r)) gl.drawArrays(gl.TRIANGLE_STRIP, r.first, r.n);
     lastDraw = now;
   }
   // At the top nothing is drawn: the yarn starts at the note once scrolling begins and catches
@@ -509,8 +494,11 @@ export function startThread({
     // eases after the scroll
     if (moving) front += (target - front) * (1 - Math.exp(-dt * 8.5));
     else front = target;
-    if (moving || now - lastDraw >= IDLE) draw(now);
-    raf = requestAnimationFrame(frame);
+    const yarn = runs.some(inCanvas);
+    // the last frame of a stretch leaves the canvas empty
+    if ((yarn || drawn) && (moving || now - lastDraw >= IDLE)) draw(now);
+    drawn = yarn;
+    if (yarn || moving) raf = requestAnimationFrame(frame);
   }
   function wake() {
     if (!raf && mode !== "svg" && !lost && gl && !document.hidden) {

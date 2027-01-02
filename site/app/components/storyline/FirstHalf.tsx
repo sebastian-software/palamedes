@@ -1,5 +1,6 @@
 import type { CSSProperties } from "ardo/react";
 import { Term } from "kerameikos/ui";
+import { Became, Typed } from "./Scene";
 import { StoryImage } from "./StoryImage";
 import { numberWord, RACE, RUNTIME } from "~/data/home";
 
@@ -7,10 +8,7 @@ export function FirstHalf() {
   return (
     <>
       <div className="journey">
-        <div className="bridge" data-to="l">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
+        <div className="bridge bridge--opening" data-to="l">
           <span className="bridge__draw" aria-hidden="true">
             <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
               <path d="M60,0 C60,36 6,8 6,54 L6,100" vectorEffect="non-scaling-stroke" />
@@ -56,10 +54,7 @@ export function FirstHalf() {
           </p>
         </div>
         {/* I — Written */}
-        <section className="station" id="written" aria-labelledby="written-title">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
+        <section className="station station--written" id="written" aria-labelledby="written-title">
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -180,23 +175,12 @@ export function FirstHalf() {
           </div>
         </section>
         <div className="bridge" data-to="r">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M6,0 C6,36 54,8 54,54 L54,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>
           <p className="bridge__say">
             So far the sentence lives in one file. Now it has to leave your editor.
           </p>
         </div>
         {/* II — Collected */}
         <section className="station rail-r" id="collected" aria-labelledby="collected-title">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -265,7 +249,7 @@ export function FirstHalf() {
             </p>
           </div>
           <div className="station__more">
-            <figure className="sheet">
+            <figure className="sheet sheet--new scene">
               <figcaption>
                 <code>src/locales/de.po</code>
                 {" — a new entry, waiting"}
@@ -274,8 +258,13 @@ export function FirstHalf() {
                 <code>
                   <i>#: src/TripCard.tsx</i>
                   {'\nmsgid "'}
-                  <mark>Your trip starts tomorrow.</mark>
-                  {'"\nmsgstr ""'}
+                  <Typed>
+                    <mark>Your trip starts tomorrow.</mark>"
+                  </Typed>
+                  {"\n"}
+                  <span className="sheet__empty">
+                    msgstr "<span className="caret" aria-hidden="true" />"
+                  </span>
                 </code>
               </pre>
             </figure>
@@ -289,13 +278,10 @@ export function FirstHalf() {
             </div>
           </div>
           <div className="fired fired--time">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>
             <div className="fired__grid">
               <div className="measure-claim">
                 <p className="measure-kind">How long that takes</p>
-                <p className="pull hang">
+                <p className="pull">
                   <b className="num">{RACE.palamedes.value}</b> <span>{RACE.palamedes.unit}</span>
                 </p>
                 <p>
@@ -367,14 +353,6 @@ export function FirstHalf() {
           </div>
         </section>
         <div className="bridge" data-to="l">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M54,0 C54,36 6,8 6,54 L6,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>
           <p className="bridge__say">
             The catalog now holds an English sentence with an empty line beneath it. Someone has to
             translate it.
@@ -382,9 +360,6 @@ export function FirstHalf() {
         </div>
         {/* III — Translated */}
         <section className="station" id="translated" aria-labelledby="translated-title">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -440,7 +415,7 @@ export function FirstHalf() {
                 alt="The scribe and a young man sit at a wooden table and lean over the same wax tablet; the older man writes, the younger one follows the line."
               />
             </figure>
-            <figure className="sheet sheet--diff">
+            <figure className="sheet sheet--diff scene">
               <figcaption>
                 <code>src/locales/de.po</code>
                 {" — what the reviewer sees"}
@@ -453,11 +428,14 @@ export function FirstHalf() {
                   </span>
                   <span className="ctx">{'  msgid "Your trip starts tomorrow."'}</span>
                   <span className="del">
-                    <span className="sr">{"removed: "}</span>− msgstr ""
+                    <span className="sr">{"removed: "}</span>
+                    <span className="sheet__op">−</span> msgstr ""
                   </span>
                   <span className="add">
                     <span className="sr">{"added: "}</span>+ msgstr "
-                    <mark>Deine Reise beginnt morgen.</mark>"
+                    <Typed>
+                      <mark>Deine Reise beginnt morgen.</mark>"
+                    </Typed>
                   </span>
                 </code>
               </pre>
@@ -500,14 +478,6 @@ export function FirstHalf() {
           </div>
         </section>
         <div className="bridge" data-to="r">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M6,0 C6,36 54,8 54,54 L54,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>{" "}
           <span className="cranes" style={{ left: "24%", top: "44%" }} aria-hidden="true">
             <img
               src="/storyline/crane-1-blue.png"
@@ -546,9 +516,6 @@ export function FirstHalf() {
           id="compiled"
           aria-labelledby="compiled-title"
         >
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -611,7 +578,7 @@ export function FirstHalf() {
             />
           </figure>
           <div className="compiled__wide">
-            <figure className="wax wax--after">
+            <figure className="wax wax--after scene">
               <figcaption>Your component after the build</figcaption>
               <pre tabIndex={0}>
                 <code>
@@ -624,9 +591,13 @@ export function FirstHalf() {
                   <i>number</i>
                   {" }) {\n  "}
                   <i>return</i>
-                  {' (\n    <article>\n      <h3><Trans id="'}
-                  <mark>rPAYxZI1G3I</mark>
-                  {'" /></h3>\n      <p>{getI18n()._('}
+                  {" (\n    <article>\n      <h3><Trans"}
+                  <Became from=">" to=' id="' />
+                  <mark>
+                    <Became from="Your trip starts tomorrow." to="rPAYxZI1G3I" />
+                  </mark>
+                  <Became from="</Trans>" to='" />' />
+                  {"</h3>\n      <p>{getI18n()._("}
                   <u>"vqH_FEPt0Hs"</u>
                   {", { seats })}</p>\n    </article>\n  )\n}"}
                 </code>
@@ -668,14 +639,6 @@ export function FirstHalf() {
           </div>
         </section>
         <div className="bridge bridge--handover" data-to="l">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M54,0 C54,36 6,8 6,54 L6,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>
           <figure className="photo photo--handover">
             <StoryImage
               decoding="async"
@@ -693,9 +656,6 @@ export function FirstHalf() {
         </div>
         {/* V — Shipped */}
         <section className="station station--shipped" id="shipped" aria-labelledby="shipped-title">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -760,9 +720,6 @@ export function FirstHalf() {
             />
           </figure>
           <div className="fired fired--weight" id="weight">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>
             <div className="fired__grid">
               <div className="measure-claim measure-claim--size">
                 <p className="measure-kind">What the browser has to carry</p>
@@ -902,9 +859,6 @@ export function FirstHalf() {
           </div>
         </section>
         <figure className="crossing">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
           <StoryImage
             decoding="async"
             src="/storyline/ueberfahrt-2000.jpg"

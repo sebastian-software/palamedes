@@ -4,15 +4,12 @@ export function Close() {
       <section className="close" aria-labelledby="close-title">
         <div className="close__inner">
           <div className="close__head">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>
             <h2 id="close-title">
               Write one sentence.
               <br />
               <em>Watch it speak German.</em>
             </h2>
-            <p className="close__pair" aria-hidden="true">
+            <p className="close__pair scene" aria-hidden="true">
               <span>Your trip starts tomorrow.</span>
               <svg viewBox="0 0 120 20" preserveAspectRatio="none">
                 <path

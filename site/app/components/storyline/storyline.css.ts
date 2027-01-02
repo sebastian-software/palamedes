@@ -325,7 +325,6 @@ globalStyle(`${root} .rail > i`, {
   inset: "0",
   background: "var(--rail-img) repeat-y center top",
 });
-globalStyle(`${root} .bridge > .rail`, { display: "none" });
 globalStyle(`${root} .bridge__draw`, { position: "absolute", inset: "0", overflow: "clip" });
 globalStyle(`${root} .bridge__line`, {
   position: "absolute",
@@ -334,7 +333,8 @@ globalStyle(`${root} .bridge__line`, {
   height: "100%",
   overflow: "visible",
 });
-globalStyle(`${root} .arrival .journey > .bridge:first-child .bridge__draw`, { top: "-22%" });
+/* The yarn runs on until it is under the label. */
+globalStyle(`${root} .bridge--opening .bridge__draw`, { bottom: "-1rem" });
 globalStyle(`${root} .bridge__line path`, {
   fill: "none",
   stroke: "var(--line)",
@@ -374,14 +374,13 @@ globalStyle(`${root} .station`, {
   gridTemplateColumns: "6% 4% 40% 4% 4% 38% 4%",
   rowGap: "2.6667rem",
   padding: "0.3556rem 0 1.9556rem",
-  vars: { "--rail": "6%", "--rail-cq": "6cqw" },
 });
-globalStyle(`${root} .station.rail-r`, { vars: { "--rail": "54%", "--rail-cq": "54cqw" } });
+/* The thread leaves the label of VII and runs down to the loom. */
 globalStyle(`${root} .station > .rail`, {
   position: "absolute",
   zIndex: "0",
-  left: "var(--rail)",
-  top: "0",
+  left: "6%",
+  top: "1.65rem",
   bottom: "0",
   width: "14px",
   marginLeft: "-7px",
@@ -426,29 +425,6 @@ globalStyle(`${root} .stop__no`, {
 });
 globalStyle(`${root} .stop__name`, { padding: "0.66rem 1.05rem 0.52rem 0.9rem" });
 globalStyle(`${root} .tagline`, { position: "relative", marginTop: "1.6889rem" });
-globalStyle(`${root} .tagline::before`, {
-  content: '""',
-  position: "absolute",
-  left: "calc(-1 * var(--gap))",
-  top: "50%",
-  width: "var(--gap)",
-  height: "2.2px",
-  marginTop: "-1px",
-  background: "var(--line)",
-  borderRadius: "2px",
-  transform: "rotate(-1.2deg)",
-  transformOrigin: "left center",
-});
-globalStyle(`${root} .tagline::after`, {
-  content: '""',
-  position: "absolute",
-  left: "calc(-1 * var(--gap) - 5px)",
-  top: "calc(50% - 5px)",
-  width: "10px",
-  height: "10px",
-  borderRadius: "50%",
-  background: "var(--line)",
-});
 globalStyle(`${root} .tag`, {
   position: "relative",
   display: "inline-flex",
@@ -754,23 +730,7 @@ globalStyle(`${root} .station--read .station__text > p, ${root} .read__head > p`
 globalStyle(`${root} .read__head`, { position: "relative" });
 globalStyle(`${root} .read__head > p`, { maxWidth: "29.3333rem" });
 globalStyle(`${root} .read__head > p:last-child`, { marginBottom: "0" });
-globalStyle(`${root} .read__head > .rail`, {
-  position: "absolute",
-  left: "calc(-1 * var(--gap) - 7px)",
-  top: "0",
-  bottom: "-3.9112rem",
-  width: "14px",
-});
 globalStyle(`${root} .tagline--end`, { margin: "1.9556rem 0 1.7778rem" });
-globalStyle(`${root} .tagline--end::before`, { top: "1.9556rem" });
-globalStyle(`${root} .tagline--end::after`, {
-  left: "calc(-1 * var(--gap) - 8px)",
-  top: "calc(1.9556rem - 8px)",
-  width: "16px",
-  height: "16px",
-  background: "var(--green-deep)",
-  border: "2.4px solid var(--line)",
-});
 globalStyle(`${root} .screen`, {
   position: "relative",
   width: "min(20.4444rem, 100%)",
@@ -1083,15 +1043,6 @@ globalStyle(`${root} .fired`, {
     "inset 0 14px 18px -16px rgba(40, 12, 4, 0.55), inset 0 -14px 18px -16px rgba(40, 12, 4, 0.45)",
   vars: { "--line": "#f3b793", "--small": "#fbece0" },
 });
-globalStyle(`${root} .fired > .rail`, {
-  position: "absolute",
-  top: "0",
-  bottom: "0",
-  left: "calc((100vw - 100cqw) / 2 + var(--rail-cq))",
-  width: "14px",
-  marginLeft: "-7px",
-});
-globalStyle(`${root} .fired > .rail > i`, { backgroundImage: "var(--rail-img-light)" });
 globalStyle(`${root} .fired--time`, { gridRow: "3", marginTop: "1.3333rem" });
 globalStyle(`${root} .fired--weight`, {
   gridRow: "2",
@@ -1138,28 +1089,6 @@ globalStyle(`${root} .pull b`, {
 });
 globalStyle(`${root} .pull span`, {
   font: "italic 400 clamp(1.3rem, 2.2cqw, var(--step-3))/1 var(--voice)",
-});
-globalStyle(`${root} .hang::before`, {
-  content: '""',
-  position: "absolute",
-  left: "calc(-1 * var(--gap))",
-  top: "52%",
-  width: "calc(var(--gap) - 0.8rem)",
-  height: "2.2px",
-  borderRadius: "2px",
-  background: "var(--line)",
-  transform: "rotate(-1.2deg)",
-  transformOrigin: "left center",
-});
-globalStyle(`${root} .hang::after`, {
-  content: '""',
-  position: "absolute",
-  left: "calc(-1 * var(--gap) - 5px)",
-  top: "calc(52% - 5px)",
-  width: "10px",
-  height: "10px",
-  borderRadius: "50%",
-  background: "var(--line)",
 });
 globalStyle(`${root} .fired--time .measure-claim`, { gridColumn: "6 / 7", gridRow: "1" });
 globalStyle(`${root} .fired--time .race`, { gridColumn: "2 / 4", gridRow: "1" });
@@ -1504,7 +1433,6 @@ globalStyle(`${root} .ask--faq`, {
   vars: { "--ground": "var(--sage-light)" },
 });
 globalStyle(`${root} .close__inner`, { alignItems: "start" });
-globalStyle(`${root} .close__act`, { marginTop: "2.3111rem" });
 globalStyle(`${root} .close .close__act .actions`, { marginTop: "0" });
 globalStyle(`${root} .close__stuck`, {
   margin: "1.5111rem 0 0",
@@ -1514,7 +1442,7 @@ globalStyle(`${root} .close__stuck`, {
 globalStyle(`${root} .close__stuck .sign`, { marginLeft: "0.1778rem" });
 globalStyle(`${root} .starts li`, { padding: "0.2667rem 0" });
 globalStyle(`${root} .starts .preview`, { marginLeft: "0.2667rem" });
-/* Narrow screens: the thread becomes the left margin */
+/* Narrow screens: one column over the whole width, the thread only under the opening note */
 globalStyle(`${root} .opening`, {
   "@media": {
     "(max-width: 59.9375em)": {
@@ -1559,42 +1487,41 @@ globalStyle(`${root} .slip`, {
 globalStyle(`${root} .opening__drop`, {
   "@media": {
     "(max-width: 59.9375em)": {
-      left: "calc(var(--edge) + 0.1882rem)",
+      left: "calc(54% + var(--edge) + 1.15rem)",
       top: "auto",
-      height: "11.2941rem",
-      marginLeft: "0",
+      height: "6rem",
     },
   },
 });
 globalStyle(`${root} .journey`, {
-  "@media": { "(max-width: 59.9375em)": { vars: { "--gap": "2.3529rem" } } },
+  "@media": { "(max-width: 59.9375em)": { vars: { "--gap": "0rem" } } },
 });
 globalStyle(`${root} .bridge`, {
   "@media": {
     "(max-width: 59.9375em)": {
       height: "auto",
-      padding: "2.4471rem var(--edge) 2.6353rem calc(var(--edge) + var(--gap) + 0.1882rem)",
+      padding: "2.4471rem var(--edge) 2.6353rem",
     },
   },
 });
-globalStyle(`${root} .bridge > .rail, ${root} .station > .rail`, {
+globalStyle(`${root} .bridge__draw, ${root} .station > .rail`, {
+  "@media": { "(max-width: 59.9375em)": { display: "none" } },
+});
+/* From the note across the page to the middle of the first label's number. */
+globalStyle(`${root} .bridge--opening`, {
   "@media": {
-    "(max-width: 59.9375em)": { left: "calc(var(--edge) + 0.1882rem)", marginLeft: "0" },
+    "(max-width: 59.9375em)": { padding: "8.6rem var(--edge) 1.5rem calc(var(--edge) + 2.3rem)" },
   },
 });
-globalStyle(`${root} .bridge > .rail`, {
+globalStyle(`${root} .bridge--opening .bridge__draw`, {
   "@media": {
     "(max-width: 59.9375em)": {
       display: "block",
-      position: "absolute",
-      top: "0",
-      bottom: "0",
-      width: "14px",
+      left: "calc(var(--edge) + 1.15rem - 6%)",
+      right: "auto",
+      width: "100%",
     },
   },
-});
-globalStyle(`${root} .bridge__draw`, {
-  "@media": { "(max-width: 59.9375em)": { display: "none" } },
 });
 globalStyle(`${root} .bridge__say, ${root} .bridge[data-to] .bridge__say`, {
   "@media": {
@@ -1620,14 +1547,14 @@ globalStyle(`${root} .station, ${root} .station.rail-r`, {
   "@media": {
     "(max-width: 59.9375em)": {
       display: "block",
-      padding: "0 var(--edge) 2.3529rem calc(var(--edge) + var(--gap) + 0.1882rem)",
+      padding: "0 var(--edge) 2.3529rem",
     },
   },
 });
 globalStyle(`${root} .stop__tag`, {
   "@media": {
     "(max-width: 59.9375em)": {
-      left: "calc(-1 * var(--gap) + 7px - 1.15rem)",
+      left: "0",
       fontSize: "var(--step--1)",
     },
   },
@@ -1635,12 +1562,6 @@ globalStyle(`${root} .stop__tag`, {
 globalStyle(`${root} .stop__no`, { "@media": { "(max-width: 59.9375em)": { width: "2.3rem" } } });
 globalStyle(`${root} .stop__name`, {
   "@media": { "(max-width: 59.9375em)": { paddingInline: "0.75rem 0.9rem" } },
-});
-globalStyle(`${root} .tagline::before`, {
-  "@media": { "(max-width: 59.9375em)": { marginLeft: "7px", width: "calc(var(--gap) - 7px)" } },
-});
-globalStyle(`${root} .tagline::after`, {
-  "@media": { "(max-width: 59.9375em)": { marginLeft: "7px" } },
 });
 globalStyle(
   `${root} .station__show, ${root} .station__more, ${root} .checks, ${root} .also, ${root} .compiled__wide, ${root} .wax--after, ${root} .photo--tools, ${root} .photo--einsatz`,
@@ -1706,17 +1627,10 @@ globalStyle(`${root} .trips__do`, {
 globalStyle(`${root} .trips__get`, {
   "@media": { "(max-width: 59.9375em)": { textAlign: "left" } },
 });
-globalStyle(`${root} .tagline--end::after`, {
-  "@media": { "(max-width: 59.9375em)": { marginLeft: "7px" } },
-});
-globalStyle(`${root} .read__head > .rail`, {
-  "@media": { "(max-width: 59.9375em)": { left: "calc(-1 * var(--gap))" } },
-});
 globalStyle(`${root} .station__show--read`, {
   "@media": {
     "(max-width: 59.9375em)": {
-      margin:
-        "2.4471rem calc(-1 * var(--edge)) 0 calc(-1 * (var(--edge) + var(--gap) + 0.1882rem))",
+      margin: "2.4471rem calc(-1 * var(--edge)) 0",
       paddingBottom: "0",
     },
   },
@@ -1802,33 +1716,19 @@ globalStyle(`${root} .station--shipped`, {
 globalStyle(`${root} .fired, ${root} .fired--time, ${root} .fired--weight`, {
   "@media": {
     "(max-width: 59.9375em)": {
-      margin:
-        "2.4471rem calc(-1 * var(--edge)) 0 calc(-1 * (var(--edge) + var(--gap) + 0.1882rem))",
-      padding: "2.8235rem var(--edge) 3.0118rem calc(var(--edge) + var(--gap) + 0.1882rem)",
+      margin: "2.4471rem calc(-1 * var(--edge)) 0",
+      padding: "2.8235rem var(--edge) 3.0118rem",
     },
   },
 });
 globalStyle(`${root} .fired--weight`, {
   "@media": { "(max-width: 59.9375em)": { paddingBottom: "6.1176rem" } },
 });
-globalStyle(`${root} .fired > .rail`, {
-  "@media": {
-    "(max-width: 59.9375em)": { left: "calc(var(--edge) + 0.1882rem)", marginLeft: "0" },
-  },
-});
 globalStyle(`${root} .fired__grid`, {
   "@media": { "(max-width: 59.9375em)": { display: "block" } },
 });
 globalStyle(`${root} .fired__grid > * + *`, {
   "@media": { "(max-width: 59.9375em)": { marginTop: "2.4471rem" } },
-});
-globalStyle(`${root} .hang::before`, {
-  "@media": {
-    "(max-width: 59.9375em)": { marginLeft: "7px", width: "calc(var(--gap) - 7px - 0.5647rem)" },
-  },
-});
-globalStyle(`${root} .hang::after`, {
-  "@media": { "(max-width: 59.9375em)": { marginLeft: "7px" } },
 });
 globalStyle(`${root} .pull b`, {
   "@media": { "(max-width: 59.9375em)": { fontSize: "clamp(3.2rem, 17vw, 4.4rem)" } },
@@ -1848,9 +1748,6 @@ globalStyle(`${root} .race-val`, {
 });
 globalStyle(`${root} .wax--cmd pre`, {
   "@media": { "(max-width: 59.9375em)": { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
-});
-globalStyle(`${root} .arrival .journey > .bridge:first-child > .rail`, {
-  "@media": { "(max-width: 59.9375em)": { top: "-2.6rem" } },
 });
 globalStyle(`${root} .matrix`, { "@media": { "(max-width: 59.9375em)": { display: "block" } } });
 globalStyle(`${root} .matrix table`, {
@@ -1939,9 +1836,6 @@ globalStyle(`${root} .photo--apprentice`, {
 });
 globalStyle(`${root} .cmds code`, {
   "@media": { "(max-width: 59.9375em)": { whiteSpace: "normal", overflowWrap: "anywhere" } },
-});
-globalStyle(`${root} .close__act`, {
-  "@media": { "(max-width: 59.9375em)": { marginTop: "2.0706rem" } },
 });
 globalStyle(`${root} .checks dl > div`, {
   "@media": {
@@ -2194,39 +2088,6 @@ globalStyle(`${root} .race.is-armed .race-bar`, {
 globalStyle(`${root} .race.is-running .race-bar`, {
   animation: "race-run var(--t, 1s) linear both",
 });
-globalStyle(`${root} .has-thread .stop__tag`, {
-  transition: "background-color 0.45s ease, color 0.45s ease, box-shadow 0.45s ease",
-});
-globalStyle(`${root} .has-thread .station:not(.is-reached) .stop__tag`, {
-  background: "var(--stone)",
-  color: "var(--clay-deep)",
-  boxShadow: "inset 0 0 0 2.2px var(--clay-line)",
-});
-globalStyle(`${root} .has-thread .station:not(.is-reached) .stop__no`, {
-  borderRightColor: "var(--clay-line)",
-});
-globalStyle(`${root} .has-thread .arrival .station:not(.is-reached) .stop__tag`, {
-  background: "var(--green-deep)",
-  color: "var(--green-light)",
-  boxShadow: "inset 0 0 0 2.2px var(--green-light)",
-});
-globalStyle(`${root} .has-thread .arrival .station:not(.is-reached) .stop__no`, {
-  borderRightColor: "var(--green-light)",
-});
-globalStyle(`${root} .has-thread .tagline .tag, ${root} .has-thread .tagline--end .screen`, {
-  transition: "opacity 0.5s ease, translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1)",
-});
-globalStyle(`${root} .has-thread .tagline::before`, {
-  transition: "scale 0.4s ease",
-  transformOrigin: "left center",
-});
-globalStyle(`${root} .has-thread .tagline::after`, { transition: "opacity 0.3s ease" });
-globalStyle(
-  `${root} .has-thread .tagline:not(.is-reached) .tag, ${root} .has-thread .tagline--end:not(.is-reached) .screen`,
-  { opacity: "0", translate: "-0.9rem 0" },
-);
-globalStyle(`${root} .has-thread .tagline:not(.is-reached)::before`, { scale: "0 1" });
-globalStyle(`${root} .has-thread .tagline:not(.is-reached)::after`, { opacity: "0" });
 globalStyle(`${root} .faq`, {
   "@media": { "(max-width: 59.9375em)": { gridTemplateColumns: "minmax(0, 1fr)" } },
 });
@@ -2461,15 +2322,6 @@ globalStyle(`${root} .crossing img`, {
   objectFit: "cover",
   objectPosition: "50% 60%",
 });
-globalStyle(`${root} .crossing > .rail`, {
-  position: "absolute",
-  zIndex: "1",
-  top: "0",
-  bottom: "0",
-  left: "calc((100vw - 100cqw) / 2 + 6cqw)",
-  width: "14px",
-  marginLeft: "-7px",
-});
 globalStyle(`${root} .ask__band img`, { objectPosition: "50% 58%" });
 globalStyle(`${root} .photo--carriers`, { margin: "2.1rem 0 0" });
 globalStyle(`${root} .photo--carriers img`, {
@@ -2584,11 +2436,6 @@ globalStyle(`${root} .bridge--handover[data-to] .bridge__say`, {
 globalStyle(`${root} .crossing`, { "@media": { "(max-width: 59.9375em)": { margin: "0" } } });
 globalStyle(`${root} .crossing img`, {
   "@media": { "(max-width: 59.9375em)": { height: "54vw" } },
-});
-globalStyle(`${root} .crossing > .rail`, {
-  "@media": {
-    "(max-width: 59.9375em)": { left: "calc(var(--edge) + 0.1882rem)", marginLeft: "0" },
-  },
 });
 globalStyle(`${root} .photo--carriers img`, {
   "@media": { "(max-width: 59.9375em)": { aspectRatio: "16 / 10", objectPosition: "50% 100%" } },
@@ -3190,21 +3037,18 @@ globalStyle(`${root} .opening__text`, {
 globalStyle(`${root} .opening__text`, {
   "@media": { "(max-width: 59.9375em)": { paddingTop: "2.1rem" } },
 });
-globalStyle(
-  `html:not(.is-still) ${root} :is(.bridge, .station, .fired, .crossing, .read__head, .close__head, .loom__how, .loom)`,
-  {
-    "@supports": {
-      "(animation-timeline: view()) and (animation-range: entry-crossing 0% entry-crossing 100%)": {
-        "@media": {
-          "screen and (prefers-reduced-motion: no-preference)": {
-            viewTimeline: "--thread block",
-            viewTimelineInset: "0% 42%",
-          },
+globalStyle(`html:not(.is-still) ${root} :is(.bridge, .station)`, {
+  "@supports": {
+    "(animation-timeline: view()) and (animation-range: entry-crossing 0% entry-crossing 100%)": {
+      "@media": {
+        "screen and (prefers-reduced-motion: no-preference)": {
+          viewTimeline: "--thread block",
+          viewTimelineInset: "0% 42%",
         },
       },
     },
   },
-);
+});
 globalStyle(
   `html:not(.is-still) ${root} .rail > i, html:not(.is-still) ${root} .bridge__draw, html:not(.is-still) ${root} .bridge__draw > .bridge__line`,
   {
@@ -3231,7 +3075,7 @@ globalStyle(`html:not(.is-still) ${root} .bridge__draw > .bridge__line`, {
     },
   },
 });
-/* Version 6: the sentence lives on. Stops VII to XII on the same thread */
+/* Version 6: the sentence lives on. Stops VII to XII */
 globalStyle(`${root} .arrival`, {
   paddingBottom: "calc(var(--shore) + 0.4rem)",
   WebkitMask:
@@ -3239,7 +3083,6 @@ globalStyle(`${root} .arrival`, {
   mask: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 70' preserveAspectRatio='none'%3E%3Cpath d='M0 70V40c120-16 210 14 340 2S560 8 700 24s230 30 360 12 230-6 340-16v50Z'/%3E%3C/svg%3E\") top center / 100% var(--shore) no-repeat,\n    url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 70' preserveAspectRatio='none'%3E%3Cpath d='M0 0V34c130 18 230-12 360 0s210 30 350 16 220-34 350-18 230 10 340 0V0Z'/%3E%3C/svg%3E\") bottom center / 100% var(--shore) no-repeat,\n    linear-gradient(#000, #000) 0 calc(var(--shore) - 1px) / 100% calc(100% - 2 * var(--shore) + 2px) no-repeat",
 });
 globalStyle(`${root} .station--read`, { paddingBottom: "2.2rem" });
-globalStyle(`${root} .read__head > .rail`, { display: "none" });
 /* The hinge: one sentence is a thread, an app is a cloth */
 globalStyle(`${root} .station--hinge`, {
   paddingTop: "0.6rem",
@@ -3293,7 +3136,6 @@ globalStyle(`${root} .crossings__thread`, {
   borderRadius: "2px",
   background: "var(--clay-light)",
 });
-globalStyle(`${root} .loom > .rail`, { display: "none" });
 globalStyle(`${root} .tag--small`, {
   width: "max-content",
   whiteSpace: "nowrap",
@@ -3394,13 +3236,6 @@ globalStyle(`${root} .loom__how`, {
   width: "19cqw",
   height: "var(--head)",
   paddingLeft: "2.2cqw",
-});
-globalStyle(`${root} .loom__how > .rail`, {
-  position: "absolute",
-  left: "-7px",
-  top: "0",
-  bottom: "0",
-  width: "14px",
 });
 globalStyle(`${root} .loom__how .signs`, { marginTop: "0.5rem" });
 globalStyle(`${root} .loom__how p`, {
@@ -3663,8 +3498,11 @@ globalStyle(`${root} .bridge.bridge--gather .bridge__say`, {
 });
 /* after the cloth: stone again */
 globalStyle(`${root} .journey--after`, { paddingTop: "0.2rem" });
-globalStyle(`${root} .journey--after > .station:first-child > .rail`, {
+/* From the shore to the middle of the label of VIII, where the thread ends. */
+globalStyle(`${root} .station--carried > .rail`, {
   top: "calc(-1 * 3.5556rem - 1rem)",
+  bottom: "auto",
+  height: "6.2rem",
 });
 globalStyle(`${root} .journey--after .station`, { rowGap: "clamp(2rem, 4cqw, 3rem)" });
 globalStyle(
@@ -3980,7 +3818,7 @@ globalStyle(`${root} .station--handed .station__text > p:not(.stop):not(.ask__le
   fontSize: "var(--step--1)",
   lineHeight: "1.55",
 });
-/* the short questions, beside the thread */
+/* the short questions */
 globalStyle(`${root} .station--faq`, { paddingBottom: "clamp(3rem, 7cqw, 5rem)" });
 globalStyle(`${root} .faqwrap`, {
   position: "relative",
@@ -3990,40 +3828,12 @@ globalStyle(`${root} .faqwrap`, {
 });
 globalStyle(`${root} .faqwrap h2`, { marginBottom: "0.6rem" });
 globalStyle(`${root} .faqwrap .faq`, { marginTop: "0.8rem", gap: "0 5cqw" });
-/* the close: the thread ends in the action */
+/* the close */
 globalStyle(`${root} .close`, {
-  vars: { "--rail-img": "var(--rail-img-light)", "--line": "var(--clay-light)" },
+  vars: { "--line": "var(--clay-light)" },
 });
 globalStyle(`${root} .close__inner`, { containerType: "inline-size" });
 globalStyle(`${root} .close__head`, { position: "relative", gridColumn: "1 / -1" });
-globalStyle(`${root} .close__head > .rail`, {
-  position: "absolute",
-  left: "calc(-4cqw - 7px)",
-  top: "calc(-1 * clamp(4rem, 9vw, 7.1111rem))",
-  bottom: "-3.75rem",
-  width: "14px",
-});
-globalStyle(`${root} .close__act`, { position: "relative" });
-globalStyle(`${root} .close__act::before`, {
-  content: '""',
-  position: "absolute",
-  left: "-4cqw",
-  top: "1.42rem",
-  width: "4cqw",
-  height: "2.2px",
-  borderRadius: "2px",
-  background: "var(--clay-light)",
-});
-globalStyle(`${root} .close__act::after`, {
-  content: '""',
-  position: "absolute",
-  left: "calc(-4cqw - 6px)",
-  top: "calc(1.42rem - 5px)",
-  width: "12px",
-  height: "12px",
-  borderRadius: "50%",
-  background: "var(--clay-light)",
-});
 globalStyle(`${root} .hinge`, {
   "@media": { "(min-width: 60em) and (max-width: 73.75em)": { columnGap: "5cqw" } },
 });
@@ -4165,24 +3975,9 @@ globalStyle(`${root} .woven__count`, {
 globalStyle(`${root} .loom`, {
   "@media": {
     "(max-width: 59.9375em)": {
-      margin: "0 var(--edge) 0 calc(var(--edge) + var(--gap) + 0.1882rem)",
+      margin: "0 var(--edge)",
     },
   },
-});
-globalStyle(`${root} .loom > .rail`, {
-  "@media": {
-    "(max-width: 59.9375em)": {
-      display: "block",
-      position: "absolute",
-      left: "calc(-1 * var(--gap))",
-      top: "0",
-      bottom: "0",
-      width: "14px",
-    },
-  },
-});
-globalStyle(`${root} .loom__how > .rail`, {
-  "@media": { "(max-width: 59.9375em)": { display: "none" } },
 });
 globalStyle(`${root} .loom ul.addresses li code`, {
   "@media": { "(max-width: 59.9375em)": { border: "0" } },
@@ -4361,9 +4156,6 @@ globalStyle(`${root} .loom__signs`, {
 globalStyle(`${root} .bridge.bridge--gather`, {
   "@media": { "(max-width: 59.9375em)": { height: "auto" } },
 });
-globalStyle(`${root} .journey--after > .station:first-child > .rail`, {
-  "@media": { "(max-width: 59.9375em)": { top: "-3.6rem" } },
-});
 globalStyle(`${root} .carried__entry`, {
   "@media": { "(max-width: 59.9375em)": { margin: "1.6rem 0 0", transform: "none" } },
 });
@@ -4523,35 +4315,6 @@ globalStyle(`${root} .handed__cmds`, {
   },
 });
 globalStyle(`${root} .faqwrap`, { "@media": { "(max-width: 59.9375em)": { paddingRight: "0" } } });
-globalStyle(`${root} .close__inner`, {
-  "@media": {
-    "(max-width: 59.9375em)": { paddingLeft: "calc(var(--edge) + 2.3529rem + 0.1882rem)" },
-  },
-});
-globalStyle(`${root} .close__head > .rail`, {
-  "@media": { "(max-width: 59.9375em)": { left: "-2.3529rem", top: "-4.2rem", bottom: "-3.3rem" } },
-});
-globalStyle(`${root} .close__act::before`, {
-  "@media": {
-    "(max-width: 59.9375em)": {
-      left: "calc(-2.3529rem + 7px)",
-      width: "calc(2.3529rem - 7px)",
-      top: "1.35rem",
-    },
-  },
-});
-globalStyle(`${root} .close__act::after`, {
-  "@media": {
-    "(max-width: 59.9375em)": { left: "calc(-2.3529rem + 1px)", top: "calc(1.35rem - 5px)" },
-  },
-});
-globalStyle(`${root} .close h2`, {
-  "@media": {
-    "(max-width: 59.9375em)": {
-      fontSize: "min(var(--step-4), calc((100vw - 2.2222rem - 2.5411rem) / 14.3))",
-    },
-  },
-});
 /* Version 8 */
 /* The yarn thread (faden-gl.js): one canvas above the content, the SVG strokes hidden while it runs */
 globalStyle(".faden-canvas", {
@@ -4574,14 +4337,143 @@ globalStyle(`html.faden-gl ${root} .opening__drop`, {
   "@media": { screen: { background: "none" } },
 });
 globalStyle(".faden-canvas", { "@media": { print: { display: "none !important" } } });
-/* Things with the character of a card arrive with a small shift, once (draft.js sets the classes) */
-globalStyle(`html.has-motion ${root} .mv`, {
-  opacity: "0",
-  translate: "var(--mx, 0px) var(--my, 18px)",
-  transition: "opacity 0.5s ease-out, translate 0.55s cubic-bezier(0.2, 0.7, 0.2, 1)",
-  transitionDelay: "var(--md, 0ms)",
+/* A stop label fills when the yarn reaches it (motion.ts sets the class) */
+globalStyle(`${root} .stop__tag`, {
+  transition: "background-color 0.45s ease, color 0.45s ease, box-shadow 0.45s ease",
 });
-globalStyle(`html.has-motion ${root} .mv.is-in`, { opacity: "1", translate: "0px 0px" });
+globalStyle(`${root} .awaits-yarn .stop__tag`, {
+  "@media": {
+    screen: {
+      background: "var(--stone)",
+      color: "var(--clay-deep)",
+      boxShadow: "inset 0 0 0 2.2px var(--clay-line)",
+    },
+  },
+});
+globalStyle(`${root} .awaits-yarn .stop__no`, {
+  "@media": { screen: { borderRightColor: "var(--clay-line)" } },
+});
+/*
+ * Scenes: a few places show once what their text says. motion.ts arms a scene below the window
+ * and plays it when it is in view; the start of every animation is the armed state, its end the
+ * state of the page without script. Paper and a page without script only know that end.
+ */
+const scene = (selector: string) => `${root} .scene.is-armed${selector}`;
+const play = (animation: string) => ({
+  "@media": { screen: { animation, animationPlayState: "var(--play, paused)" } },
+});
+globalStyle(`${root} .scene.is-playing`, { vars: { "--play": "running" } });
+globalKeyframes("scene-appear", { from: { opacity: "0" } });
+globalKeyframes("scene-write", {
+  from: { clipPath: "inset(-0.3em 100% -0.3em 0)" },
+  to: { clipPath: "inset(-0.3em 0 -0.3em 0)" },
+});
+globalKeyframes("scene-pen", {
+  from: { left: "0", opacity: "1" },
+  "99%": { left: "100%", opacity: "1" },
+  to: { left: "100%", opacity: "0" },
+});
+/* II: the sentence is written into the catalog, and an empty line stays behind */
+globalStyle(`${scene(" .typed")}, ${scene(" .caret")}`, {
+  display: "inline-block",
+  position: "relative",
+});
+globalStyle(scene(" .typed__ink"), { display: "inline-block" });
+globalStyle(`${scene(" .typed::after")}, ${scene(" .caret::after")}`, {
+  content: '""',
+  position: "absolute",
+  top: "0.05em",
+  left: "0",
+  width: "1.5px",
+  height: "1.15em",
+  background: "var(--clay-line)",
+  opacity: "0",
+});
+/* between the two quotes there is no text to hang from */
+globalStyle(scene(" .caret::after"), { top: "auto", bottom: "-0.2em" });
+globalStyle(scene(".sheet--new .typed__ink"), play("scene-write 1s steps(27) 0.35s both"));
+globalStyle(scene(".sheet--new .typed::after"), play("scene-pen 1s steps(27) 0.35s backwards"));
+globalStyle(scene(".sheet--new .sheet__empty"), play("scene-appear 0.25s ease 1.5s both"));
+globalKeyframes("scene-blink", { "0%, 55%": { opacity: "1" }, "56%, 100%": { opacity: "0" } });
+globalStyle(scene(".sheet--new .caret::after"), play("scene-blink 0.9s linear 1.7s 3"));
+/* III: the empty line goes, the translation takes its place */
+globalKeyframes("scene-untouched", { from: { background: "transparent", color: "var(--ink)" } });
+globalKeyframes("scene-unroll", {
+  from: { clipPath: "inset(0 100% 0 0)" },
+  to: { clipPath: "inset(0 0 0 0)" },
+});
+globalStyle(scene(".sheet--diff .del"), play("scene-untouched 0.35s ease 0.4s both"));
+globalStyle(scene(".sheet--diff .sheet__op"), play("scene-appear 0.35s ease 0.4s both"));
+globalStyle(scene(".sheet--diff .add"), play("scene-unroll 0.4s ease-out 0.85s both"));
+globalStyle(scene(".sheet--diff .typed__ink"), play("scene-write 1.05s steps(28) 1.3s both"));
+globalStyle(scene(".sheet--diff .typed::after"), play("scene-pen 1.05s steps(28) 1.3s backwards"));
+/* IV: the sentence in the component shrinks to its ID */
+globalKeyframes("scene-narrow", {
+  from: { width: "calc(var(--from) * 1ch)" },
+  to: { width: "calc(var(--to) * 1ch)" },
+});
+globalKeyframes("scene-squeeze", {
+  from: { opacity: "1", transform: "none" },
+  "45%": { opacity: "1" },
+  "72%": { opacity: "0" },
+  to: { opacity: "0", transform: "scaleX(min(1, calc(var(--to) / var(--from))))" },
+});
+globalStyle(scene(" .became"), {
+  display: "inline-block",
+  position: "relative",
+  whiteSpace: "pre",
+});
+globalStyle(scene(" .became"), play("scene-narrow 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.9s both"));
+globalStyle(scene(" .became::before"), {
+  "@media": {
+    screen: {
+      content: "attr(data-from)",
+      position: "absolute",
+      left: "0",
+      top: "0",
+      transformOrigin: "left center",
+      animation: "scene-squeeze 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.9s both",
+      animationPlayState: "var(--play, paused)",
+    },
+  },
+});
+globalStyle(scene(" .became > span"), play("scene-appear 0.35s ease 1.42s both"));
+/* VII on a narrow screen: the ten warps are drawn in, one from the left, the next from the right */
+globalKeyframes("scene-warp", { from: { transform: "scaleX(0)" } });
+globalKeyframes("scene-tie", { from: { opacity: "0", transform: "scale(0.3) rotate(-45deg)" } });
+globalStyle(`${root} .weave td:nth-child(2)`, { vars: { "--col": "0" } });
+globalStyle(`${root} .weave tr:nth-child(even) td:nth-child(2)`, { vars: { "--col": "3" } });
+globalStyle(`${root} .weave td:nth-child(3)`, { vars: { "--col": "1" } });
+globalStyle(`${root} .weave tr:nth-child(even) td:nth-child(3)`, { vars: { "--col": "2" } });
+globalStyle(`${root} .weave td:nth-child(4)`, { vars: { "--col": "2" } });
+globalStyle(`${root} .weave tr:nth-child(even) td:nth-child(4)`, { vars: { "--col": "1" } });
+globalStyle(`${root} .weave td:nth-child(5)`, { vars: { "--col": "3" } });
+globalStyle(`${root} .weave tr:nth-child(even) td:nth-child(5)`, { vars: { "--col": "0" } });
+globalStyle(scene(".weave td::before"), {
+  "@media": {
+    "screen and (max-width: 59.9375em)": {
+      transformOrigin: "left center",
+      animation:
+        "scene-warp 0.11s linear calc(0.2s + var(--nth) * 0.12s + var(--col) * 0.11s) backwards",
+      animationPlayState: "var(--play, paused)",
+    },
+  },
+});
+globalStyle(scene(".weave tr:nth-child(even) td::before"), {
+  "@media": { "screen and (max-width: 59.9375em)": { transformOrigin: "right center" } },
+});
+globalStyle(scene(".weave .knot"), {
+  "@media": {
+    "screen and (max-width: 59.9375em)": {
+      animation:
+        "scene-tie 0.3s ease-out calc(0.35s + var(--nth) * 0.12s + var(--col) * 0.11s) backwards",
+      animationPlayState: "var(--play, paused)",
+    },
+  },
+});
+/* The close: the thread crosses from one language to the other */
+globalStyle(scene(".close__pair svg"), play("scene-write 0.7s ease-in-out 0.3s both"));
+globalStyle(scene(".close__pair span:last-child"), play("scene-appear 0.6s ease 0.95s both"));
 /* Header: a plain stone bar, emblem and wordmark on one axis on the left, the other pages, GitHub
    and the language on the right. The lower edge runs across the whole width. */
 globalStyle(`${root} .ico`, { flex: "none", width: "1.05rem", height: "1.05rem" });
@@ -4820,7 +4712,7 @@ globalStyle(`${root} .quote__link b`, {
   textUnderlineOffset: "0.24em",
 });
 globalStyle(`${root} .quote__link:hover b`, { textDecorationColor: "currentColor" });
-/* XI: the eight samples lie on the stone as paper slips; the wrong-choice tag is tied to the thread */
+/* XI: the eight samples lie on the stone as paper slips; with a wrong-choice tag */
 globalStyle(`${root} .card::before, ${root} .card::after`, { display: "none" });
 globalStyle(`${root} .cards`, { paddingTop: "0.4rem", gap: "1.7rem 2.4cqw" });
 globalStyle(`${root} .card`, {
@@ -4855,12 +4747,6 @@ globalStyle(`${root} .close__inner`, {
   paddingInline: "calc(var(--cw) * 0.1) calc(var(--cw) * 0.06)",
   vars: { "--cw": "min(100vw, 77.7778rem)" },
 });
-globalStyle(`${root} .close__head > .rail`, { left: "calc(var(--cw) * -0.04 - 7px)" });
-globalStyle(`${root} .close__act::before`, {
-  left: "calc(var(--cw) * -0.04)",
-  width: "calc(var(--cw) * 0.04)",
-});
-globalStyle(`${root} .close__act::after`, { left: "calc(var(--cw) * -0.04 - 6px)" });
 /* The race: six rows built alike; how it was measured sits behind one quiet trigger */
 globalStyle(`${root} .race-more`, { margin: "1.1rem 0 0", fontSize: "var(--step--1)" });
 globalStyle(`${root} .race-how`, { color: "#f8f2e4" });
@@ -5253,20 +5139,9 @@ globalStyle(`${root} .term--cranes`, {
 globalStyle(`${root} .close__inner`, {
   "@media": {
     "(max-width: 59.9375em)": {
-      paddingInline: "calc(var(--edge) + 2.3529rem + 0.1882rem) var(--edge)",
+      paddingInline: "var(--edge)",
     },
   },
-});
-globalStyle(`${root} .close__head > .rail`, {
-  "@media": { "(max-width: 59.9375em)": { left: "-2.3529rem" } },
-});
-globalStyle(`${root} .close__act::before`, {
-  "@media": {
-    "(max-width: 59.9375em)": { left: "calc(-2.3529rem + 7px)", width: "calc(2.3529rem - 7px)" },
-  },
-});
-globalStyle(`${root} .close__act::after`, {
-  "@media": { "(max-width: 59.9375em)": { left: "calc(-2.3529rem + 1px)" } },
 });
 /* Version 9: the end of the page; object labels in VIII */
 globalStyle(`${root} .why`, {
