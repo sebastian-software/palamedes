@@ -411,7 +411,8 @@ function visitorSwitch(): Cleanup {
  */
 function reached(): Cleanup {
   const line = 0.58;
-  const drawn = (mark: Element | null) => mark !== null && getComputedStyle(mark).display !== "none";
+  const drawn = (mark: Element | null) =>
+    mark !== null && getComputedStyle(mark).display !== "none";
   // on a narrow screen the thread does not lead to every stop
   const led = (stop: Element) =>
     drawn(stop.querySelector(":scope > .rail")) ||
