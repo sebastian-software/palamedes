@@ -1433,6 +1433,10 @@ globalStyle(`${root} .ask--faq`, {
   vars: { "--ground": "var(--sage-light)" },
 });
 globalStyle(`${root} .close__inner`, { alignItems: "start" });
+globalStyle(`${root} .close__act`, {
+  marginTop: "2.3111rem",
+  "@media": { "(max-width: 59.9375em)": { marginTop: "2.0706rem" } },
+});
 globalStyle(`${root} .close .close__act .actions`, { marginTop: "0" });
 globalStyle(`${root} .close__stuck`, {
   margin: "1.5111rem 0 0",
