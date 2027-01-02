@@ -1,9 +1,10 @@
 /*
  * The home page's enhancements, ported from the approved draft (draft.js). The page reads
- * completely without them. Most of it stands still: the thread is drawn along the first four
- * stops, at the loom and in the close (thread.ts), a few scenes play once where the text
- * describes them, and nothing here runs per scroll frame. Automated browsers get the still
- * state unless the address carries ?motion, so checks and screenshots see the finished page.
+ * completely without them. The thread (thread.ts) runs through the whole page on a wide screen;
+ * a narrow one has no margin for it, so there it only leads from stop to stop up to V and into
+ * the loom. A few scenes play once where the text describes them, and nothing here runs per
+ * scroll frame. Automated browsers get the still state unless the address carries ?motion, so
+ * checks and screenshots see the finished page.
  *
  * The header menus and the sign-up form belong to the family frame, and the term bubbles to
  * the family's Term and Bubble; the question bubbles keep the draft's own placement beside
@@ -410,14 +411,16 @@ function visitorSwitch(): Cleanup {
  */
 function reached(): Cleanup {
   const line = 0.58;
-  const waiting = all(".strung, .strung .tagline, .strung .pull--tied, .station--carried").filter(
-    (place) => {
-      const from = place.querySelector(":scope > .rail");
-      // on a narrow screen no thread leads to VIII
-      if (place.matches(".station--carried") && from && getComputedStyle(from).display === "none")
-        return false;
-      return place.getBoundingClientRect().top > window.innerHeight * line;
-    },
+  const drawn = (mark: Element | null) =>
+    mark !== null && getComputedStyle(mark).display !== "none";
+  // on a narrow screen the thread does not lead to every stop
+  const led = (stop: Element) =>
+    drawn(stop.querySelector(":scope > .rail")) ||
+    all(".bridge__draw", stop.previousElementSibling ?? stop).some(drawn);
+  const waiting = all(".strung, .strung .tagline, .strung .pull--tied").filter(
+    (place) =>
+      (!place.matches(".strung") || led(place)) &&
+      place.getBoundingClientRect().top > window.innerHeight * line,
   );
   const reach = new IntersectionObserver(
     (entries) => {

@@ -17,26 +17,44 @@ export function Rail() {
 const ACROSS = {
   l: "M54,0 C54,36 6,8 6,54 L6,100",
   r: "M6,0 C6,36 54,8 54,54 L54,100",
+  on: "M6,0 L6,100",
 };
 
-/** The way over to the next label; `to` is the side the label stands on. */
-export function Swing({ to }: { to: "l" | "r" }) {
+/**
+ * The way to the next label on a wide screen: over to the side it stands on, or straight on.
+ * `ashore` starts the line above the bridge, where the wave of the green section begins.
+ */
+export function Across({ to, ashore = false }: { to: keyof typeof ACROSS; ashore?: boolean }) {
   return (
-    <>
-      <span className="bridge__draw bridge__draw--wide" aria-hidden="true">
-        <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path d={ACROSS[to]} vectorEffect="non-scaling-stroke" />
-        </svg>
-      </span>
-      <span className="bridge__draw bridge__draw--narrow" aria-hidden="true">
-        <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none" data-run="">
-          <path
-            d="M112,10 C92,0 84,24 62,22 C38,20 6,16 6,58 L6,100"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-      </span>
-    </>
+    <span
+      className={`bridge__draw bridge__draw--wide${ashore ? " bridge__draw--ashore" : ""}`}
+      aria-hidden="true"
+    >
+      <svg
+        className="bridge__line"
+        viewBox={ashore ? "0 -22 100 122" : "0 0 100 100"}
+        preserveAspectRatio="none"
+      >
+        <path
+          d={ashore ? ACROSS[to].replace(",0", ",-22 L6,0") : ACROSS[to]}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    </span>
+  );
+}
+
+/** In from the right edge and down to the next label. Narrow screens only. */
+export function SwingIn() {
+  return (
+    <span className="bridge__draw bridge__draw--narrow" aria-hidden="true">
+      <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none" data-run="">
+        <path
+          d="M112,10 C92,0 84,24 62,22 C38,20 6,16 6,58 L6,100"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    </span>
   );
 }
 

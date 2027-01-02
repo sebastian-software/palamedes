@@ -1,6 +1,7 @@
 import type { CSSProperties } from "ardo/react";
 import { Term } from "kerameikos/ui";
 import { StoryImage } from "./StoryImage";
+import { Across, Rail } from "./Yarn";
 import { WEAVE } from "~/data/home";
 
 export function Arrival() {
@@ -9,6 +10,7 @@ export function Arrival() {
       <section className="arrival" id="read" aria-labelledby="read-title">
         <div className="journey journey--green">
           <div className="bridge" data-to="r">
+            <Across to="r" ashore />
             <span className="cranes" style={{ left: "74%", top: "6%" }} aria-hidden="true">
               <img
                 src="/storyline/crane-1-light.png"
@@ -40,7 +42,8 @@ export function Arrival() {
               else’s screen.
             </p>
           </div>
-          <div className="station rail-r station--read">
+          <div className="station strung rail-r station--read">
+            <Rail />
             <div className="station__text">
               <div className="read__head">
                 <p className="stop">
@@ -267,9 +270,11 @@ export function Arrival() {
             </div>
           </div>
           <div className="bridge" data-to="l">
+            <Across to="l" />
             <p className="bridge__say">What had to be true for that.</p>
           </div>
-          <div className="station station--hinge" id="wiring">
+          <div className="station strung station--hinge" id="wiring">
+            <Rail />
             <div className="hinge">
               <p className="hinge__line">The hard part isn’t translating. It’s the wiring.</p>
               <div className="hinge__text">
@@ -326,10 +331,12 @@ export function Arrival() {
             </div>
           </div>
           {/* VII — Woven in */}
-          <section className="station station--woven" id="woven" aria-labelledby="woven-title">
-            <span className="rail" aria-hidden="true">
-              <i />
-            </span>
+          <section
+            className="station strung station--woven"
+            id="woven"
+            aria-labelledby="woven-title"
+          >
+            <Rail />
             <div className="station__text">
               <p className="stop">
                 <span className="stop__tag">
