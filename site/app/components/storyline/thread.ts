@@ -27,6 +27,8 @@ type Line = {
   stem?: boolean;
   len?: number;
   s0?: number;
+  /** Draws along its length while the page scrolls this far, not by the height of its points. */
+  run?: number;
 };
 type Group = Line[] & { base?: number; first?: Line; pending?: boolean };
 type Run = { first: number; n: number; y0: number; y1: number };
@@ -70,7 +72,7 @@ const WIDTH = 24;
 /** Milliseconds between frames when nothing but the idle motion happens. */
 const IDLE = 90;
 /** What lies above the thread: the thread passes behind these, so the ribbon is cut at their edges. */
-const OCCLUDERS = ".stop__tag, .opening__photo img, .slip";
+const OCCLUDERS = ".stop__tag, .opening__photo img, .slip, .strung .fired";
 
 function rgb(value: string | null): [number, number, number] {
   const m = (value ?? "").match(/[\d.]+/gu) ?? ["181", "82", "46"];
@@ -133,7 +135,7 @@ function railColor(element: Element): [number, number, number] {
   const yarn = (element as HTMLElement).dataset.yarn;
   if (yarn === "linen") return LINEN;
   if (yarn === "light") return LIGHT;
-  return element.closest(".arrival, [data-thread-ground]") ? LIGHT : CLAY;
+  return element.closest(".fired, .arrival, [data-thread-ground]") ? LIGHT : CLAY;
 }
 
 function collect(start: string): Line[] {
@@ -162,12 +164,16 @@ function collect(start: string): Line[] {
         pts.push([m.a * q.x + m.c * q.y + m.e + scrollX, m.b * q.x + m.d * q.y + m.f + scrollY]);
       }
       svg.removeChild(p);
+      // "" : over the height the curve itself covers
+      const { run } = svg.dataset;
+      const height = (pts[pts.length - 1] as Point)[1] - (pts[0] as Point)[1];
       group.push({
         pts: resample(pts, 5),
         col,
         el: svg,
         kind: "curve",
         k: subs.length > 2 ? 0.34 : 1,
+        run: run === undefined ? undefined : Number(run) || height,
       });
     }
     const noStem = svg.dataset.stem === "0";
@@ -412,8 +418,13 @@ export function startThread({
         ty /= tl;
         cur ??= { first: data.length / 9, n: 0, y0: p[1], y1: p[1] };
         const [r, g, bl] = line.col;
-        data.push(p[0] - ty * WIDTH, p[1] + tx * WIDTH, s, -1, p[1], r, g, bl, k);
-        data.push(p[0] + ty * WIDTH, p[1] - tx * WIDTH, s, 1, p[1], r, g, bl, k);
+        // where the drawing front has to be for this point to show
+        const at =
+          line.run === undefined
+            ? p[1]
+            : (pts[0] as Point)[1] + (line.run * (s - (line.s0 ?? 0))) / (line.len || 1);
+        data.push(p[0] - ty * WIDTH, p[1] + tx * WIDTH, s, -1, at, r, g, bl, k);
+        data.push(p[0] + ty * WIDTH, p[1] - tx * WIDTH, s, 1, at, r, g, bl, k);
         cur.n += 2;
         cur.y0 = Math.min(cur.y0, p[1]);
         cur.y1 = Math.max(cur.y1, p[1]);

@@ -1,10 +1,10 @@
 import { Term } from "kerameikos/ui";
 import { FilmStill } from "./Film";
 import { StoryImage } from "./StoryImage";
-import { compareHref, isTimed } from "~/data/home";
+import { compareHref } from "~/data/home";
 import { popoverTarget } from "./popover";
 
-/** The draft's card copy; the link and the timing mark come from the comparison and benchmark data. */
+/** The draft's card copy; the link comes from the comparison data. */
 const COMPARED: { slug: string; name: string; text: string }[] = [
   {
     slug: "lingui",
@@ -591,29 +591,21 @@ export function SecondHalf() {
           </div>
           <div className="samples">
             <ul className="cards">
-              {COMPARED.map((card) => {
-                const timed = isTimed(card.slug);
-                return (
-                  <li key={card.slug} className={timed ? "card card--timed" : "card"}>
-                    <h3 className="card__name">
-                      <a href={compareHref(card.slug)}>{card.name}</a>
-                    </h3>
-                    <p>{card.text}</p>
-                    {timed ? (
-                      <p className="card__timed">
-                        <a href="#collected">timed at stop II</a>
-                      </p>
-                    ) : null}
-                  </li>
-                );
-              })}
+              {COMPARED.map((card) => (
+                <li key={card.slug} className="card">
+                  <h3 className="card__name">
+                    <a href={compareHref(card.slug)}>{card.name}</a>
+                  </h3>
+                  <p>{card.text}</p>
+                </li>
+              ))}
             </ul>
           </div>
           <p className="others__measured">
             {
-              "Extraction speed was measured for four of these: Lingui, React Intl, fbtee and i18next, with its CLI. The numbers are at "
+              "Four of these were also measured for how fast they extract messages: Lingui, React Intl, fbtee and i18next, with its CLI. The times are further up, under "
             }
-            <a href="#collected">stop II</a>. The other four were not measured.
+            <a href="#collected">Collected</a>. The other four were not measured.
           </p>
           <div className="moving">
             <h3 className="also__head">Moving over</h3>

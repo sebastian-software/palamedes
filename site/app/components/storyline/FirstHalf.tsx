@@ -2,6 +2,7 @@ import type { CSSProperties } from "ardo/react";
 import { Term } from "kerameikos/ui";
 import { Became, Typed } from "./Scene";
 import { StoryImage } from "./StoryImage";
+import { Leave, Rail, Swing } from "./Yarn";
 import { numberWord, RACE, RUNTIME } from "~/data/home";
 
 export function FirstHalf() {
@@ -54,7 +55,8 @@ export function FirstHalf() {
           </p>
         </div>
         {/* I — Written */}
-        <section className="station station--written" id="written" aria-labelledby="written-title">
+        <section className="station strung" id="written" aria-labelledby="written-title">
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -66,6 +68,7 @@ export function FirstHalf() {
                   Written
                 </span>
               </span>
+              <Leave />
             </p>
             <h2 id="written-title">It starts as a sentence, not a key.</h2>
             <p>
@@ -174,13 +177,15 @@ export function FirstHalf() {
             </div>
           </div>
         </section>
-        <div className="bridge" data-to="r">
+        <div className="bridge bridge--strung" data-to="r">
+          <Swing to="r" />
           <p className="bridge__say">
             So far the sentence lives in one file. Now it has to leave your editor.
           </p>
         </div>
         {/* II — Collected */}
-        <section className="station rail-r" id="collected" aria-labelledby="collected-title">
+        <section className="station strung rail-r" id="collected" aria-labelledby="collected-title">
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -192,6 +197,7 @@ export function FirstHalf() {
                   Collected
                 </span>
               </span>
+              <Leave />
             </p>
             <h2 id="collected-title">One command finds every sentence.</h2>
             <p>
@@ -278,10 +284,11 @@ export function FirstHalf() {
             </div>
           </div>
           <div className="fired fired--time">
+            <Rail />
             <div className="fired__grid">
               <div className="measure-claim">
                 <p className="measure-kind">How long that takes</p>
-                <p className="pull">
+                <p className="pull pull--tied">
                   <b className="num">{RACE.palamedes.value}</b> <span>{RACE.palamedes.unit}</span>
                 </p>
                 <p>
@@ -352,14 +359,16 @@ export function FirstHalf() {
             </div>
           </div>
         </section>
-        <div className="bridge" data-to="l">
+        <div className="bridge bridge--strung" data-to="l">
+          <Swing to="l" />
           <p className="bridge__say">
             The catalog now holds an English sentence with an empty line beneath it. Someone has to
             translate it.
           </p>
         </div>
         {/* III — Translated */}
-        <section className="station" id="translated" aria-labelledby="translated-title">
+        <section className="station strung" id="translated" aria-labelledby="translated-title">
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -371,6 +380,7 @@ export function FirstHalf() {
                   Translated
                 </span>
               </span>
+              <Leave />
             </p>
             <h2 id="translated-title">
               The translator gets the whole sentence, and where it lives.
@@ -477,7 +487,8 @@ export function FirstHalf() {
             </div>
           </div>
         </section>
-        <div className="bridge" data-to="r">
+        <div className="bridge bridge--strung" data-to="r">
+          <Swing to="r" />
           <span className="cranes" style={{ left: "24%", top: "44%" }} aria-hidden="true">
             <img
               src="/storyline/crane-1-blue.png"
@@ -512,7 +523,7 @@ export function FirstHalf() {
         </div>
         {/* IV — Compiled */}
         <section
-          className="station rail-r station--compiled"
+          className="station strung rail-r station--compiled"
           id="compiled"
           aria-labelledby="compiled-title"
         >
@@ -564,6 +575,7 @@ export function FirstHalf() {
                 </code>
               </p>
             </div>
+            <Rail />
           </div>
           <figure className="station__show photo photo--siegeln">
             <StoryImage

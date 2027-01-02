@@ -139,21 +139,7 @@ export const WEAVE = [...FRAMEWORKS]
     };
   });
 
-/** The benchmark row behind each comparison, where the checked harness measured that tool. */
-const BENCH_TOOL_FOR_RIVAL: Partial<Record<string, string>> = {
-  lingui: "Lingui",
-  i18next: "i18next-cli",
-  "react-intl": "React Intl",
-  fbtee: "fbtee",
-};
-
 /** The comparison page for a tool; throws when the site has none, so the card cannot dangle. */
 export function compareHref(slug: string): string {
   return `/compare/${rivalBySlug(slug).slug}`;
-}
-
-/** Whether the tool appears in the race at stop II. */
-export function isTimed(slug: string): boolean {
-  const tool = BENCH_TOOL_FOR_RIVAL[slug];
-  return Boolean(tool && BENCH_REALISTIC.rows.some((row) => row.tool === tool));
 }

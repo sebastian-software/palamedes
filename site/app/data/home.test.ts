@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { CATALOG_UPDATE_KEYS, displayFactorRange } from "./bench";
-import { compareHref, isTimed, RACE, RUNTIME, WEAVE } from "./home";
+import { compareHref, RACE, RUNTIME, WEAVE } from "./home";
 
 describe("home page figures", () => {
   it("draws the race from the realistic benchmark, fastest first", () => {
@@ -41,17 +41,28 @@ describe("home page figures", () => {
     expect(RUNTIME.react).toMatch(/^\d+\.\d kB$/u);
   });
 
-  // The prose under the cards names these four as measured.
-  it("marks exactly the timed comparisons", () => {
-    const compared = ["lingui", "i18next", "next-intl", "react-intl"];
-    const rest = ["fbtee", "paraglide", "tolgee", "intlayer"];
-    expect([...compared, ...rest].filter(isTimed)).toEqual([
+  // The prose under the cards names these four of the eight as measured.
+  it("races exactly the compared tools the prose names", () => {
+    const measured = ["Lingui", "React Intl", "fbtee", "i18next-cli"];
+    const others = ["next-intl", "Paraglide", "Tolgee", "Intlayer"];
+    const raced = RACE.rows.map((row) => row.tool.toLowerCase());
+    for (const tool of measured) expect(raced).toContain(tool.toLowerCase());
+    for (const tool of others) expect(raced).not.toContain(tool.toLowerCase());
+  });
+
+  it("links every card to its comparison", () => {
+    for (const slug of [
       "lingui",
       "i18next",
+      "next-intl",
       "react-intl",
       "fbtee",
-    ]);
-    for (const slug of [...compared, ...rest]) expect(compareHref(slug)).toBe(`/compare/${slug}`);
+      "paraglide",
+      "tolgee",
+      "intlayer",
+    ]) {
+      expect(compareHref(slug)).toBe(`/compare/${slug}`);
+    }
   });
 
   it("weaves every framework with every strategy", () => {

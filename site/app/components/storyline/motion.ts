@@ -1,9 +1,9 @@
 /*
  * The home page's enhancements, ported from the approved draft (draft.js). The page reads
- * completely without them. Most of it stands still: the thread is drawn at three places
- * (thread.ts), a few scenes play once where the text describes them, and nothing here runs per
- * scroll frame. Automated browsers get the still state unless the address
- * carries ?motion, so checks and screenshots see the finished page.
+ * completely without them. Most of it stands still: the thread is drawn along the first four
+ * stops, at the loom and in the close (thread.ts), a few scenes play once where the text
+ * describes them, and nothing here runs per scroll frame. Automated browsers get the still
+ * state unless the address carries ?motion, so checks and screenshots see the finished page.
  *
  * The header menus and the sign-up form belong to the family frame, and the term bubbles to
  * the family's Term and Bubble; the question bubbles keep the draft's own placement beside
@@ -404,34 +404,40 @@ function visitorSwitch(): Cleanup {
   return () => box.removeEventListener("click", onClick);
 }
 
-/* The label at the end of a drawn stretch fills when the drawing front of the thread reaches it. */
+/*
+ * The label at the end of a drawn stretch fills when the drawing front of the thread reaches it;
+ * on a wide screen the tags and the figure along the thread are tied to it the same way.
+ */
 function reached(): Cleanup {
   const line = 0.58;
-  const stations = all(".station--written, .station--carried").filter((station) => {
-    const from = station.querySelector(":scope > .rail");
-    // on a narrow screen no thread leads to VIII
-    if (from && getComputedStyle(from).display === "none") return false;
-    return station.getBoundingClientRect().top > window.innerHeight * line;
-  });
+  const waiting = all(".strung, .strung .tagline, .strung .pull--tied, .station--carried").filter(
+    (place) => {
+      const from = place.querySelector(":scope > .rail");
+      // on a narrow screen no thread leads to VIII
+      if (place.matches(".station--carried") && from && getComputedStyle(from).display === "none")
+        return false;
+      return place.getBoundingClientRect().top > window.innerHeight * line;
+    },
+  );
   const reach = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        // still below the line
-        if (!entry.isIntersecting && entry.boundingClientRect.top > 0) continue;
+        if (!entry.isIntersecting) continue;
         entry.target.classList.remove("awaits-yarn");
         reach.unobserve(entry.target);
       }
     },
-    // the same line the drawing front of the thread follows
-    { rootMargin: `0px 0px ${Math.round(line * 100) - 100}% 0px` },
+    // The same line the drawing front of the thread follows; everything above it counts, so a
+    // jump down the page leaves nothing waiting behind it.
+    { rootMargin: `999999px 0px ${Math.round(line * 100) - 100}% 0px` },
   );
-  for (const station of stations) {
-    station.classList.add("awaits-yarn");
-    reach.observe(station);
+  for (const place of waiting) {
+    place.classList.add("awaits-yarn");
+    reach.observe(place);
   }
   return () => {
     reach.disconnect();
-    for (const station of stations) station.classList.remove("awaits-yarn");
+    for (const place of waiting) place.classList.remove("awaits-yarn");
   };
 }
 
