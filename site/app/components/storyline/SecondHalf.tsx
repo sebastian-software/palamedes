@@ -279,14 +279,6 @@ export function SecondHalf() {
           </div>
         </section>
         <div className="bridge" data-to="r">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M6,0 C6,36 54,8 54,54 L54,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>
           <p className="bridge__say">
             It runs in more places than you need today. A foundation has to hold on the day you do
             need them.
@@ -294,9 +286,6 @@ export function SecondHalf() {
         </div>
         {/* IX — Kept */}
         <section className="station rail-r station--kept" id="later" aria-labelledby="later-title">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -467,14 +456,6 @@ export function SecondHalf() {
           </div>
         </section>
         <div className="bridge" data-to="l">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M54,0 C54,36 6,8 6,54 L6,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>
           <p className="bridge__say">
             Before a tool becomes a foundation, it runs on your laptop and in your CI. Fair to ask
             what it does there.
@@ -482,9 +463,6 @@ export function SecondHalf() {
         </div>
         {/* X — Guarded */}
         <section className="station station--guarded" id="machine" aria-labelledby="machine-title">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -573,14 +551,6 @@ export function SecondHalf() {
           </div>
         </section>
         <div className="bridge" data-to="r">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M6,0 C6,36 54,8 54,54 L54,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>
           <p className="bridge__say">So much for a fresh start. Most teams do not have one.</p>
         </div>
         {/* XI — Weighed */}
@@ -589,9 +559,6 @@ export function SecondHalf() {
           id="others"
           aria-labelledby="others-title"
         >
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <figure className="weighed__band">
             <StoryImage
               decoding="async"
@@ -667,21 +634,10 @@ export function SecondHalf() {
           </div>
         </section>
         <div className="bridge" data-to="l">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M54,0 C54,36 6,8 6,54 L6,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>
           <p className="bridge__say">If you do move, the next question is who does the setup.</p>
         </div>
         {/* XII — Handed on */}
         <section className="station station--handed" id="agent" aria-labelledby="agent-title">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -741,21 +697,10 @@ export function SecondHalf() {
           <FilmStill />
         </section>
         <div className="bridge bridge--straight" data-to="l">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>{" "}
-          <span className="bridge__draw" aria-hidden="true">
-            <svg className="bridge__line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M6,0 L6,100" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </span>
           <p className="bridge__say">What is left are the short ones.</p>
         </div>
         {/* The short questions */}
         <section className="station station--faq" id="questions" aria-labelledby="questions-title">
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
           <div className="faqwrap">
             <h2 id="questions-title">Questions teams ask first</h2>
             <ul className="askqs">
