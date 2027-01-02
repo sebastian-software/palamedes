@@ -1,8 +1,9 @@
 import type { CSSProperties } from "ardo/react";
 import { Term } from "kerameikos/ui";
+import { Ring } from "./Ring";
 import { Became, Typed } from "./Scene";
 import { StoryImage } from "./StoryImage";
-import { Leave, Rail, Swing } from "./Yarn";
+import { Across, Leave, Rail, SwingIn } from "./Yarn";
 import { numberWord, RACE, RUNTIME } from "~/data/home";
 
 export function FirstHalf() {
@@ -178,7 +179,8 @@ export function FirstHalf() {
           </div>
         </section>
         <div className="bridge bridge--strung" data-to="r">
-          <Swing to="r" />
+          <Across to="r" />
+          <SwingIn />
           <p className="bridge__say">
             So far the sentence lives in one file. Now it has to leave your editor.
           </p>
@@ -360,7 +362,8 @@ export function FirstHalf() {
           </div>
         </section>
         <div className="bridge bridge--strung" data-to="l">
-          <Swing to="l" />
+          <Across to="l" />
+          <SwingIn />
           <p className="bridge__say">
             The catalog now holds an English sentence with an empty line beneath it. Someone has to
             translate it.
@@ -488,7 +491,8 @@ export function FirstHalf() {
           </div>
         </section>
         <div className="bridge bridge--strung" data-to="r">
-          <Swing to="r" />
+          <Across to="r" />
+          <SwingIn />
           <span className="cranes" style={{ left: "24%", top: "44%" }} aria-hidden="true">
             <img
               src="/storyline/crane-1-blue.png"
@@ -527,6 +531,7 @@ export function FirstHalf() {
           id="compiled"
           aria-labelledby="compiled-title"
         >
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -538,6 +543,7 @@ export function FirstHalf() {
                   Compiled
                 </span>
               </span>
+              <Leave />
             </p>
             <h2 id="compiled-title">Your build turns it into a short ID and a tiny function.</h2>
             <p>
@@ -575,7 +581,6 @@ export function FirstHalf() {
                 </code>
               </p>
             </div>
-            <Rail />
           </div>
           <figure className="station__show photo photo--siegeln">
             <StoryImage
@@ -651,6 +656,7 @@ export function FirstHalf() {
           </div>
         </section>
         <div className="bridge bridge--handover" data-to="l">
+          <Across to="l" />
           <figure className="photo photo--handover">
             <StoryImage
               decoding="async"
@@ -661,13 +667,21 @@ export function FirstHalf() {
               alt="On a stone stair above the reeds an older man in a linen tunic and blue mantle hands a tied writing tablet down to a boatman; a small boat is moored in the channel behind them."
             />
           </figure>
-          <p className="bridge__say">
-            The sentence is now an eleven-character ID and one German string. It can travel: with
-            the screen that needs it, and with no other.
-          </p>
+          <div className="bridge__foot">
+            <SwingIn />
+            <p className="bridge__say">
+              The sentence is now an eleven-character ID and one German string. It can travel: with
+              the screen that needs it, and with no other.
+            </p>
+          </div>
         </div>
         {/* V — Shipped */}
-        <section className="station station--shipped" id="shipped" aria-labelledby="shipped-title">
+        <section
+          className="station strung station--shipped"
+          id="shipped"
+          aria-labelledby="shipped-title"
+        >
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -732,6 +746,7 @@ export function FirstHalf() {
             />
           </figure>
           <div className="fired fired--weight" id="weight">
+            <Rail />
             <div className="fired__grid">
               <div className="measure-claim measure-claim--size">
                 <p className="measure-kind">What the browser has to carry</p>
@@ -753,80 +768,7 @@ export function FirstHalf() {
                   The core runtime, {RUNTIME.core} gzipped, in five parts: two of about a quarter
                   each and three of about a sixth each. They are listed below.
                 </figcaption>
-                <svg
-                  className="pie__svg"
-                  viewBox="0 0 1000 440"
-                  preserveAspectRatio="xMidYMid slice"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <g fill="none" strokeWidth="56">
-                    <circle
-                      className="pie__seg pie__seg--1"
-                      cx="500"
-                      cy="220"
-                      r="150"
-                      pathLength="100"
-                      stroke="#fbf5e8"
-                      strokeDasharray="23.9 76.1"
-                      transform="rotate(-88.92 500 220)"
-                    />
-                    <circle
-                      className="pie__seg pie__seg--2"
-                      cx="500"
-                      cy="220"
-                      r="150"
-                      pathLength="100"
-                      stroke="#f1e5cb"
-                      strokeDasharray="23.9 76.1"
-                      transform="rotate(-0.72 500 220)"
-                    />
-                    <circle
-                      className="pie__seg pie__seg--3"
-                      cx="500"
-                      cy="220"
-                      r="150"
-                      pathLength="100"
-                      stroke="#e7d6b4"
-                      strokeDasharray="16.4 83.6"
-                      transform="rotate(87.48 500 220)"
-                    />
-                    <circle
-                      className="pie__seg pie__seg--4"
-                      cx="500"
-                      cy="220"
-                      r="150"
-                      pathLength="100"
-                      stroke="#dcc79f"
-                      strokeDasharray="16.4 83.6"
-                      transform="rotate(148.68 500 220)"
-                    />
-                    <circle
-                      className="pie__seg pie__seg--5"
-                      cx="500"
-                      cy="220"
-                      r="150"
-                      pathLength="100"
-                      stroke="#d1b88a"
-                      strokeDasharray="16.4 83.6"
-                      transform="rotate(209.88 500 220)"
-                    />
-                  </g>
-                  <g className="pie__lead" fill="none">
-                    <path d="M629.5,86.4 L690,70 H760" />
-                    <path d="M637.6,345.2 L690,370 H760" />
-                    <path d="M415.6,385.7 L340,400 H240" />
-                    <path d="M314.1,225.8 H240" />
-                    <path d="M405.3,59.9 L330,50 H240" />
-                  </g>
-                  <g className="pie__dots">
-                    <circle cx="629.5" cy="86.4" r="3.4" />
-                    <circle cx="637.6" cy="345.2" r="3.4" />
-                    <circle cx="415.6" cy="385.7" r="3.4" />
-                    <circle cx="314.1" cy="225.8" r="3.4" />
-                    <circle cx="405.3" cy="59.9" r="3.4" />
-                  </g>
-                </svg>
+                <Ring />
                 <p className="pie__mid">
                   <b className="num">{RUNTIME.core.replace(" kB", "")}</b> <span>kB</span>
                   <small>core runtime, gzipped</small>
@@ -871,6 +813,7 @@ export function FirstHalf() {
           </div>
         </section>
         <figure className="crossing">
+          <Rail />
           <StoryImage
             decoding="async"
             src="/storyline/ueberfahrt-2000.jpg"

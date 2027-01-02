@@ -40,6 +40,8 @@ globalStyle(`${root} .photoplay`, {
   color: "#fff8ef",
   textDecoration: "none",
 });
+/* The page's links turn clay on hover, which is hard to read on this dark label. */
+globalStyle(`${root} .photoplay:hover`, { color: "#fff8ef" });
 globalStyle(`${root} .photoplay__label`, {
   position: "absolute",
   right: "clamp(1rem, 5%, 3rem)",
@@ -111,9 +113,10 @@ globalStyle(`${root} .film__still`, {
   "@media": { [NARROW]: { transform: "none", borderWidth: "7px" } },
 });
 globalStyle(`${root} .film__still img`, { width: "100%" });
+/* bottom right: the slip with the request lies in the other corner of the still */
 globalStyle(`${root} .film__play`, {
   position: "absolute",
-  left: "0",
+  right: "0",
   bottom: "0",
   padding: "0.7rem 1.1rem 0.74rem 2.5rem",
   background: "var(--clay-tex), var(--clay)",

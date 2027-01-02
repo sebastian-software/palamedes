@@ -1,6 +1,7 @@
 import { Term } from "kerameikos/ui";
 import { FilmStill } from "./Film";
 import { StoryImage } from "./StoryImage";
+import { Across, Rail } from "./Yarn";
 import { compareHref } from "~/data/home";
 import { popoverTarget } from "./popover";
 
@@ -54,13 +55,11 @@ export function SecondHalf() {
       <div className="journey journey--after">
         {/* VIII — Carried further */}
         <section
-          className="station station--carried"
+          className="station strung station--carried"
           id="elsewhere"
           aria-labelledby="elsewhere-title"
         >
-          <span className="rail" aria-hidden="true">
-            <i />
-          </span>
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -279,13 +278,19 @@ export function SecondHalf() {
           </div>
         </section>
         <div className="bridge" data-to="r">
+          <Across to="r" />
           <p className="bridge__say">
             It runs in more places than you need today. A foundation has to hold on the day you do
             need them.
           </p>
         </div>
         {/* IX — Kept */}
-        <section className="station rail-r station--kept" id="later" aria-labelledby="later-title">
+        <section
+          className="station strung rail-r station--kept"
+          id="later"
+          aria-labelledby="later-title"
+        >
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -456,13 +461,19 @@ export function SecondHalf() {
           </div>
         </section>
         <div className="bridge" data-to="l">
+          <Across to="l" />
           <p className="bridge__say">
             Before a tool becomes a foundation, it runs on your laptop and in your CI. Fair to ask
             what it does there.
           </p>
         </div>
         {/* X — Guarded */}
-        <section className="station station--guarded" id="machine" aria-labelledby="machine-title">
+        <section
+          className="station strung station--guarded"
+          id="machine"
+          aria-labelledby="machine-title"
+        >
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -524,17 +535,12 @@ export function SecondHalf() {
               <figcaption>Check the first rule yourself</figcaption>
               <pre tabIndex={0}>
                 <code>
-                  <i>$</i>
-                  {" pmds telemetry status   "}
-                  <i># answers locally, without a request</i>
-                  {"\n"}
-                  <i>$</i>
-                  {" pmds telemetry preview  "}
-                  <i># shows what would be sent, and sends nothing</i>
-                  {"\n"}
-                  <i>$</i>
-                  {" pmds telemetry enable   "}
-                  <i># is where opting in starts</i>
+                  <i>{"# answers locally, without a request\n$"}</i>
+                  {" pmds telemetry status\n\n"}
+                  <i>{"# shows what would be sent, and sends nothing\n$"}</i>
+                  {" pmds telemetry preview\n\n"}
+                  <i>{"# is where opting in starts\n$"}</i>
+                  {" pmds telemetry enable"}
                 </code>
               </pre>
             </figure>
@@ -551,14 +557,16 @@ export function SecondHalf() {
           </div>
         </section>
         <div className="bridge" data-to="r">
+          <Across to="r" />
           <p className="bridge__say">So much for a fresh start. Most teams do not have one.</p>
         </div>
         {/* XI — Weighed */}
         <section
-          className="station rail-r station--weighed"
+          className="station strung rail-r station--weighed"
           id="others"
           aria-labelledby="others-title"
         >
+          <Rail />
           <figure className="weighed__band">
             <StoryImage
               decoding="async"
@@ -626,10 +634,16 @@ export function SecondHalf() {
           </div>
         </section>
         <div className="bridge" data-to="l">
+          <Across to="l" />
           <p className="bridge__say">If you do move, the next question is who does the setup.</p>
         </div>
         {/* XII — Handed on */}
-        <section className="station station--handed" id="agent" aria-labelledby="agent-title">
+        <section
+          className="station strung station--handed"
+          id="agent"
+          aria-labelledby="agent-title"
+        >
+          <Rail />
           <div className="station__text">
             <p className="stop">
               <span className="stop__tag">
@@ -689,10 +703,16 @@ export function SecondHalf() {
           <FilmStill />
         </section>
         <div className="bridge bridge--straight" data-to="l">
+          <Across to="on" />
           <p className="bridge__say">What is left are the short ones.</p>
         </div>
         {/* The short questions */}
-        <section className="station station--faq" id="questions" aria-labelledby="questions-title">
+        <section
+          className="station strung station--faq"
+          id="questions"
+          aria-labelledby="questions-title"
+        >
+          <Rail />
           <div className="faqwrap">
             <h2 id="questions-title">Questions teams ask first</h2>
             <ul className="askqs">

@@ -72,7 +72,8 @@ const WIDTH = 24;
 /** Milliseconds between frames when nothing but the idle motion happens. */
 const IDLE = 90;
 /** What lies above the thread: the thread passes behind these, so the ribbon is cut at their edges. */
-const OCCLUDERS = ".stop__tag, .opening__photo img, .slip, .strung .fired";
+const OCCLUDERS =
+  ".stop__tag, .tag, .photo img, .opening__photo img, .carriers__photo img, .weighed__band img, .wax pre, .sheet, .note, .screen, .slip, .card, .carrier, .plaque, .fired";
 
 function rgb(value: string | null): [number, number, number] {
   const m = (value ?? "").match(/[\d.]+/gu) ?? ["181", "82", "46"];
@@ -135,7 +136,7 @@ function railColor(element: Element): [number, number, number] {
   const yarn = (element as HTMLElement).dataset.yarn;
   if (yarn === "linen") return LINEN;
   if (yarn === "light") return LIGHT;
-  return element.closest(".fired, .arrival, [data-thread-ground]") ? LIGHT : CLAY;
+  return element.closest(".fired, .arrival, .close, [data-thread-ground]") ? LIGHT : CLAY;
 }
 
 function collect(start: string): Line[] {
@@ -211,14 +212,16 @@ function occluders(covers: string): Rect[] {
     // the yarn reaches a little over the edge of a label, so it ends at the label, not before it
     return element.matches(".stop__tag") ? { ...r, t: r.t + 4, b: r.b - 4 } : r;
   });
-  // The green section ends in a wave. Threads outside it are covered where the green is;
-  // threads inside it end where the green ends, so the colour changes at one place.
-  for (const element of document.querySelectorAll<HTMLElement>(".arrival")) {
+  // Threads outside the two green sections are covered where the green is. The first one ends in
+  // a wave: threads inside it end where the green ends, so the colour changes at one place.
+  for (const element of document.querySelectorAll<HTMLElement>(".arrival, .close")) {
     const r = pageRect(element);
-    const shore = Number.parseFloat(getComputedStyle(element).paddingTop) || 60;
-    r.t += shore * 0.46;
-    r.b -= shore * 0.42;
-    r.clip = true;
+    if (element.classList.contains("arrival")) {
+      const shore = Number.parseFloat(getComputedStyle(element).paddingTop) || 60;
+      r.t += shore * 0.46;
+      r.b -= shore * 0.42;
+      r.clip = true;
+    }
     list.push(r);
   }
   for (const element of document.querySelectorAll<HTMLElement>("[data-thread-ground]")) {

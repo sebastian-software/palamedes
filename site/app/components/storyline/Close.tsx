@@ -1,9 +1,12 @@
+import { Rail } from "./Yarn";
+
 export function Close() {
   return (
     <>
       <section className="close" aria-labelledby="close-title">
         <div className="close__inner">
           <div className="close__head">
+            <Rail />
             <h2 id="close-title">
               Write one sentence.
               <br />
